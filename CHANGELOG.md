@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.13
+
+Import simplifié : bouton « Coller ma liste », ouverture ou glisser-déposer d'un fichier .txt, aide quand on colle un lien Moxfield (import direct par le lien dans l'APK). Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.13.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.13.apk)
+
 ## 4.12
 
 Interface en anglais : anglais automatique si l'appareil n'est pas en français, sélecteur FR/EN en haut à droite (mémorisé). Chiffres identiques en français sur les 4 decks de test.

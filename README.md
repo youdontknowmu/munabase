@@ -1,6 +1,6 @@
 # Manabase
 
-**Version 4.12**
+**Version 4.13**
 
 Collez votre liste de deck Magic: The Gathering : chaque sort reçoit ses chances d'être lancé à temps avec vos terrains, chaque terrain reçoit une note, et l'outil propose les terrains à ajouter ou à échanger. Un optimiseur peut aussi construire toute la manabase. Tout est calculé sur votre appareil, rien n'est envoyé.
 
@@ -12,7 +12,7 @@ Collez votre liste de deck Magic: The Gathering : chaque sort reçoit ses chance
 
 ## Guide rapide
 
-1. **Collez votre liste** (une carte par ligne, comme « 4 Lightning Bolt ») et cliquez sur **Analyser**.
+1. **Collez votre liste** (une carte par ligne, comme « 4 Lightning Bolt ») et cliquez sur **Analyser**. Depuis Moxfield : More → Export, un bouton Copy, puis **📋 Coller ma liste** sur la page. Un fichier .txt exporté s'ouvre aussi directement.
 2. **Lisez le pourcentage de chaque sort** : sa chance d'être lancé au tour égal à son coût. Vert, ça va ; orange ou rouge, la carte souffre.
 3. **Suivez les suggestions** : quel terrain ajouter ou échanger, avec le gain en points. Touchez un sort pour voir ce qui l'aide, lui.
 4. **Le plus simple : « Optimiser la manabase »**. Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 garde un terrain que vous ne voulez pas retirer.
@@ -21,7 +21,7 @@ Astuce : l'onglet **Terrains suggérés** limite les propositions à votre budge
 
 ## Quick guide
 
-1. **Paste your list** (one card per line, like "4 Lightning Bolt") and click **Analyse**.
+1. **Paste your list** (one card per line, like "4 Lightning Bolt") and click **Analyse**. From Moxfield: More → Export, a Copy button, then **📋 Paste my list** on the page. An exported .txt file can be opened directly too.
 2. **Read each spell's percentage**: its chance of being cast on the turn equal to its cost. Green is fine; orange or red means the card struggles.
 3. **Follow the suggestions**: which land to add or swap, with the gain in points. Tap a spell to see what helps that card.
 4. **Easiest: "Optimise the mana base"**. Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 keeps a land you don't want cut.
