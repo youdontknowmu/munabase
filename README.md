@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.21.1 / What's new
+## ✨ Nouveautés de la version 4.21.2 / What's new
 
-Mise à jour de la base Scryfall réparée : Scryfall ne fournit plus le grand fichier JSON (`download_uri`) mais un fichier JSON Lines compressé (`jsonl_download_uri`, environ 25 Mo). Le bouton et la méthode par fichier lisent maintenant .jsonl.gz, .jsonl et l'ancien .json, en flux (moins de mémoire). Chiffres identiques sur les 4 decks de test.
+Base Scryfall : la section Domaine (et « Accélérer le domaine ») n'apparaissait plus après une mise à jour, car la conversion Scryfall ne repérait pas les cartes à domaine (Scion of Draco comptée à plein coût). Elle les repère maintenant comme extract.py. Avec une base Scryfall, la lecture Scryfall de chaque carte compte (nouvelles cartes, errata) et la base intégrée complète ce qu'elle aurait raté (dork, rock, accélération, domaine) ; les bases déjà importées en profitent sans les retélécharger. Chiffres identiques sur les 4 decks de test.
 
 ---
 
