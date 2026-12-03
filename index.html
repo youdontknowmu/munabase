@@ -2434,7 +2434,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> and creatures that untap a land: one more mana, of the colour of a Forest in play (any land for Voyaging Satyr), from the next turn.</li>
     <li><b>0-cost moxen</b>: played as soon as they are drawn, useful the same turn. Mox Diamond discards a land from your hand (if you have one to spare); Chrome Mox is counted without the exiled card.</li>
     <li><b>Lotus Petal</b>: single use. The tool keeps it for the spell being checked and never uses it to cast other ramp cards.</li>
-    <li><b>Cards that put a land in play</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…): one more land from the next turn, of the most useful colour among the lands they can fetch in your list. The land Cultivate or Kodama's Reach puts in your hand counts as a card drawn.</li></ul>
+    <li><b>Cards that put a land in play</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…): one more land from the next turn, of the most useful colour among the lands they can fetch in your list. The land Cultivate or Kodama's Reach puts in your hand is one more sure land, on top of your normal draws: it secures your next land drop.</li></ul>
     <h3>How it is computed</h3><ul>
     <li>Each turn, the tool checks the spells first, then casts the ramp cards in hand, cheapest first, with that turn's mana and if the colours allow it.</li>
     <li>Each spell is checked on its own, as for the overall P1. Mulligans don't change: a hand is kept on its land count.</li></ul>
@@ -2453,7 +2453,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> et les créatures qui dégagent un terrain : un mana de plus, de la couleur d'une Forêt en jeu (n'importe quel terrain pour Voyaging Satyr), à partir du tour suivant.</li>
     <li><b>Mox à 0 mana</b> : posés dès qu'on les pioche et utiles le tour même. Mox Diamond défausse un terrain de la main (s'il y en a un en trop) ; Chrome Mox est compté sans la carte exilée.</li>
     <li><b>Lotus Petal</b> : ne sert qu'une fois. L'outil le garde pour le sort vérifié et ne s'en sert jamais pour lancer d'autres cartes d'accélération.</li>
-    <li><b>Cartes qui mettent un terrain en jeu</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…) : un terrain de plus à partir du tour suivant, de la couleur la plus utile parmi les terrains qu'elles peuvent aller chercher dans votre liste. Le terrain que Cultivate ou Kodama's Reach met en main compte comme une carte piochée.</li></ul>
+    <li><b>Cartes qui mettent un terrain en jeu</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…) : un terrain de plus à partir du tour suivant, de la couleur la plus utile parmi les terrains qu'elles peuvent aller chercher dans votre liste. Le terrain que Cultivate ou Kodama's Reach met en main est un terrain de plus, sûr, en plus de votre pioche normale : il assure le land drop suivant.</li></ul>
     <h3>Comment c'est calculé</h3><ul>
     <li>À chaque tour, l'outil vérifie d'abord les sorts, puis lance les cartes d'accélération de la main, la moins chère d'abord, avec le mana du tour et si les couleurs le permettent.</li>
     <li>Chaque sort est vérifié seul, comme pour le P1 global. Les mulligans ne changent pas : une main se garde selon son nombre de terrains.</li></ul>
