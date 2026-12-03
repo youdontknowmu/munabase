@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.15
+
+Cartes à deux sorts (split, aventure) : la seconde face s'affiche « Ice (Fire // Ice) », « Stomp (Bonecrusher Giant // Stomp) » au lieu de « Fire — Ice », qui laissait croire qu'on lançait les deux. Chaque face était déjà calculée à part ; chiffres inchangés.
+
+Télécharger / Download : [Manabase-4.15.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.15.apk)
+
 ## 4.14
 
 Onglet renommé « Terrains suggérés (budget) » / « Suggested lands (budget) » pour qu'on trouve tout de suite le choix du budget.
