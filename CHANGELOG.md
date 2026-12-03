@@ -1,0 +1,185 @@
+# Changelog
+
+Historique complet de Manabase, du plus récent au plus ancien. Les APK sont téléchargeables à partir de la 4.9 dans les [releases](https://github.com/youdontknowmu/munabase/releases).
+
+*Full version history (in French). APKs from 4.9 onwards are in the releases.*
+
+## 4.12
+
+Interface en anglais : anglais automatique si l'appareil n'est pas en français, sélecteur FR/EN en haut à droite (mémorisé). Chiffres identiques en français sur les 4 decks de test.
+
+## 4.11.1
+
+Pied de page : numéro de version (à mettre à jour à chaque version) et liens de dons PayPal et Ko-fi (ouverts dans le navigateur depuis l'APK).
+
+## 4.11
+
+« Construire la manabase » : N terrains à partir des seuls sorts (basiques + familles cochées, puis optimisation).
+
+## 4.10.2
+
+Palier 80-85 % à 2 par point (au lieu de 2,5).
+
+## 4.10.1
+
+Cadenas 🔒 sur les terrains, optimiseur masqué en Commander.
+
+## 4.10
+
+Optimiseur de manabase : cartes urgentes ★, recherche itérative d'échanges de terrains, terrain de plus à la place d'un sort au choix, « Appliquer à la liste ». Chiffres existants inchangés sur les 4 decks de test.
+
+## 4.9.1
+
+Reprise du projet (3/12/2026) : HTML et APK reconstruits depuis les sources, sans changement. HTML identique octet pour octet à la 4.9, résultats identiques sur les 4 decks de test.
+
+## 4.9
+
+Sélecteur de commandant, case 61e carte corrigée et masquée en Commander.
+
+## 4.8
+
+Urborg / Yavimaya, Smothering Tithe.
+
+## 4.7
+
+Tableau Commander : retard moyen, rocks et dorks détectés. Battlebond dégagés en Commander.
+
+## 4.4-4.6
+
+« Accélérer le domaine » : bouton, triomes et bilands séparés, classement domaine + jouabilité (un échange gagnant-gagnant doit toujours passer devant).
+
+## 4.3
+
+Tri-lands sans type en Économique.
+
+## 4.1-4.2
+
+Parties sur 10 commencées avec une bonne main, à 7, 6 ou 5 cartes.
+
+## 4.0
+
+Nouvelle échelle de couleurs, P1 encadré quand les deux problèmes se cumulent.
+
+## 3.9
+
+« + » sous 76 % seulement à partir de 3 mana. Option 61e carte.
+
+## 3.8
+
+Fourchette de terrains réglable, 1er mulligan gratuit.
+
+## 3.7
+
+Mulligans simulés : l'outil était trop pessimiste sans eux.
+
+## 3.6
+
+Seuils des signaux : 90 % (2 mana et moins) / 85 % (3 mana et plus).
+
+## 3.5
+
+Règle du « + » alignée sur celle du point 3 (cas Questing Beast).
+
+## 3.4
+
+Top 5 / réserve / badges dans l'onglet.
+
+## 3.3
+
+Les terrains suggérés deviennent des cibles de fetch (erreur de calcul corrigée).
+
+## 3.2
+
+Point 3 « Cartes les plus limitées par le nombre de terrains ».
+
+## 3.1
+
+Liste « aide » triée par gain × poids (Shardless Agent remonte).
+
+## 3.0
+
+Couleurs d'abord, nombre de terrains ensuite.
+
+## 2.9
+
+Couleurs classées sur le gain au-delà d'un terrain quelconque (les 4-drops limités par les terrains tiraient vers rouge/vert).
+
+## 2.8
+
+Suggestions regroupées par combinaison de couleurs, premier tri plus précis (le bruit inversait le classement).
+
+## 2.7
+
+Une seule couleur entourée, demandé pour la lisibilité.
+
+## 2.6
+
+Rond et « + » affichables ensemble.
+
+## 2.5
+
+Ordre fixe des cartes : mêmes chiffres sur PC et téléphone.
+
+## 2.4
+
+Nouvel ordre de la page, types de terrain en haut.
+
+## 2.3
+
+Préréglages Économique / Intermédiaire / No-Limit, mode Commander, 5 000 mains par défaut.
+
+## 2.2
+
+4 familles par combinaison, familles fetchlands et fetchs de basiques.
+
+## 2.1
+
+Onglet « Terrains suggérés » : familles cochables et classables.
+
+## 2.0
+
+Section « Types de terrain » et cibles des fetchs. Correction du départage des égalités (seuil de 0,15 pt).
+
+## 1.9
+
+Section « Suggestions de terrains » en 2 blocs clairs.
+
+## 1.8
+
+Test direct de vrais terrains : l'outil proposait Karplusan Forest à tort, car il choisissait la paire couleur par couleur. Domaine replié.
+
+## 1.7
+
+Objectif « priorité aux cartes peu jouables », cartes ignorées, section Domaine.
+
+## 1.6
+
+Détail par carte : quoi ajouter, quoi retirer.
+
+## 1.5
+
+Échanges avec painland, puis shockland, puis basique pour la paire limitante (decks avec peu de basiques).
+
+## 1.4
+
+Échanges de terrains (remplacement par des basiques).
+
+## 1.3
+
+Symbole entouré / « + » par sort, bilan « ce qui aiderait ».
+
+## 1.2
+
+Conditions des cibles de fetch évaluées main par main.
+
+## 1.1
+
+Fetchs : couleurs dégagées / engagées selon les cibles.
+
+## (entre 1.0 et 1.1)
+
+Verges : seconde couleur seulement si un terrain du bon type est en jeu (plus juste que « à partir du T2 »). Import de la base Scryfall par fichier. Fichier HTML autonome. APK avec import Moxfield.
+
+## 1.0
+
+Première page : base Forge, P1/P2 Monte-Carlo, terrains conditionnels, fetchs, correction manuelle des entrées, écarts entre analyses.
