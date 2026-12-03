@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.16 / What's new
 
-8 familles de terrains en plus dans l'onglet budget, décochées partout (duals originales en 7e position du No-Limit) : duals originales, horizon lands, snarls / reveal lands, battlebond, Turbulent lands, manlands, filter lands, bouncelands. Turbulent lands dégagées dès le tour 4 en Commander (avant : toujours engagées). Filter lands calculées pour de vrai (bug : elles comptaient comme des doubles gratuites). Bouncelands comptées prudemment, avec avertissement. Candidats battlebond correctement dégagés en Commander. Base Forge du 03/12/2026. Chiffres des 4 decks de test inchangés.
+8 familles de terrains en plus dans l'onglet budget, décochées partout (duals originales en 7e position du No-Limit) : duals originales, horizon lands, snarls / reveal lands, battlebond, Turbulent lands, manlands, filter lands, bouncelands. Turbulent lands dégagées dès le tour 4 en Commander (avant : toujours engagées). Filter lands calculées pour de vrai (bug : elles comptaient comme des doubles gratuites). Bouncelands comptées prudemment, avec avertissement. Candidats battlebond correctement dégagés en Commander. En Commander, familles pouvant arriver dégagées et triomes testées d'office, familles toujours engagées seulement si cochées. Base Forge du 03/12/2026. P1 des 4 decks de test inchangés (seules les suggestions Commander changent).
 
 ---
 
