@@ -1678,20 +1678,40 @@ async function lookupMissing(names) {
   return found > 0;
 }
 
+const notJson = step => tt(`${step} : Scryfall a renvoyé une page web au lieu des données (serveur indisponible ou vérification anti-robots)`, `${step}: Scryfall sent back a web page instead of the data (server unavailable or anti-bot check)`);
+async function scryJSON(url, step) {
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  const txt = await r.text();
+  if (!/^\s*[\[{]/.test(txt)) throw new Error(notJson(step) + (r.ok ? '' : ', ' + tt('erreur ', 'error ') + r.status));
+  const j = JSON.parse(txt);
+  if (!r.ok || j.object === 'error') throw new Error(step + ' : ' + (j.details || tt('erreur ', 'error ') + r.status));
+  return j;
+}
+// address of the latest Oracle Cards file: the direct entry, or the full list of bulk files if that one fails
+async function scryMeta() {
+  const step = tt('recherche de la dernière version', 'looking for the latest version');
+  try { const m = await scryJSON('https://api.scryfall.com/bulk-data/oracle-cards', step); if (m.download_uri) return m; } catch (e) { var first = e; }
+  try { const l = await scryJSON('https://api.scryfall.com/bulk-data', step); const m = (l.data || []).find(x => x.type === 'oracle_cards'); if (m && m.download_uri) return m; } catch (e) {}
+  throw first || new Error(step);
+}
 /* standalone file only: one-click download of Scryfall's Oracle Cards bulk file */
 async function updateOnline() {
   const msg = $('#updmsg'), btn = $('#dl');
   btn.disabled = true;
   try {
     msg.textContent = tt('Recherche de la dernière version…', 'Looking for the latest version…');
-    const meta = await (await fetch('https://api.scryfall.com/bulk-data/oracle-cards', { headers: { Accept: 'application/json' } })).json();
+    // 4.21: each step checks it really got JSON (Scryfall can answer with a web page: error, anti-bot check…) and says which step failed
+    const meta = await scryMeta();
     const res = await fetch(meta.download_uri);
+    if (!res.ok) throw new Error(tt('fichier Scryfall : erreur ', 'Scryfall file: error ') + res.status);
     const total = +res.headers.get('content-length') || meta.size || 0, reader = res.body.getReader(), parts = [];
     let got = 0;
     for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
       msg.textContent = tt('Téléchargement : ', 'Downloading: ') + Math.round(got / 1e6) + (total ? ' / ' + Math.round(total / 1e6) : '') + tt(' Mo', ' MB'); }
     msg.textContent = tt('Conversion…', 'Converting…'); await new Promise(r => setTimeout(r, 30));
-    const raw = JSON.parse(await new Blob(parts).text());
+    const txt = await new Blob(parts).text();
+    if (!/^\s*[\[{]/.test(txt)) throw new Error(notJson(tt('fichier Scryfall', 'Scryfall file')));
+    const raw = JSON.parse(txt);
     const d = Manabase.fromScryfall(raw);
     const date = new Date(meta.updated_at || Date.now()).toLocaleDateString(tt('fr-FR', 'en-GB'));
     try { await idb('readwrite', st => st.put({ db: d, date }, 'db')); await idb('readwrite', st => st.delete('extra')); EXTRA = {}; msg.textContent = tt('Base mise à jour.', 'Database updated.'); }
