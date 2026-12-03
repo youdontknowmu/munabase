@@ -2037,7 +2037,7 @@ function domainHTML(r) {
   const D = r.domain; if (!D) return '';
   const T = [1, 2, 3, 4, 5, 6], cell = p => `<td style="color:${tone(p)}">${pct(p)}</td>`;
   const head = '<tr><th></th>' + T.map(t => `<th>T${t}</th>`).join('') + '</tr>';
-  const rows = [5, 4, 3].map(k => `<tr><td>${k === 5 ? tt('les 5 types', 'all 5 types') : k + tt(' types ou plus', ' types or more')}</td>${T.map(t => cell(D.types[t][k])).join('')}</tr>`).join('');
+  const rows = [5, 4].map(k => `<tr><td>${k === 5 ? tt('les 5 types', 'all 5 types') : k + tt(' types ou plus', ' types or more')}</td>${T.map(t => cell(D.types[t][k])).join('')}</tr>`).join('');
   const sp = D.spells.length ? `<h3 style="font:600 14px Inter;margin:16px 0 6px">${tt('Sorts à coût réduit : jouables au plus tard au tour…', 'Cost-reduced spells: castable at the latest on turn…')}</h3><div class="scroll"><table class="dom">${head}${D.spells.map(x => `<tr><td>${esc(x.name)}</td>${T.map(t => cell(x.byTurn[t])).join('')}</tr>`).join('')}</table></div>` : '';
   return `<details class="panel" id="domaine" ${store.get('domOpen', false) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Domaine', 'Domain')}</h2></summary><div class="scroll" style="margin-top:10px"><table class="dom">${head}${rows}</table></div>
     <p class="note">${tt("Probabilité d'avoir au moins ce nombre de types de terrains de base en jeu, avec un terrain posé par tour (une fetch compte pour le meilleur terrain qu'elle peut encore aller chercher dans la bibliothèque).", 'Probability of having at least this many basic land types in play, with one land played per turn (a fetch counts as the best land it can still fetch from the library).')}</p>${sp}${domSearchHTML()}</details>`;

@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.19 / What's new
 
-Module Domaine : « Accélérer le domaine » devient en 60 cartes un compromis domaine et jouabilité (l'optimiseur avec une ligne « 5 types aux tours 2 et 3 » comptée comme une carte en 4 exemplaires, ★ et 🔒 respectés, case « ★ Priorité au domaine »), aide « ? » ; l'ancienne recherche « domaine seul » est supprimée, et rien n'est proposé en Commander. « Accélérer le domaine » teste tous les terrains à types de base, cochés ou non (duals originales et Turbulent lands si cochées). Battle lands : 5 paires ennemies ajoutées. Fetchs : la cible quitte la bibliothèque, chaque fetch prend son exemplaire, une fetch sans cible ne produit rien ; les recherches ne laissent jamais plus de fetchs que de cibles. Pictogramme de montagne sur les familles à types de base. Chiffres identiques sur les 4 decks de test.
+Module Domaine : « Accélérer le domaine » devient en 60 cartes un compromis domaine et jouabilité (l'optimiseur avec une ligne « 5 types aux tours 2 et 3 » comptée comme une carte en 4 exemplaires, ★ et 🔒 respectés, case « ★ Priorité au domaine »), aide « ? » ; l'ancienne recherche « domaine seul » est supprimée, et rien n'est proposé en Commander. « Accélérer le domaine » teste tous les terrains à types de base, cochés ou non (duals originales et Turbulent lands si cochées). Battle lands : 5 paires ennemies ajoutées. Fetchs : la cible quitte la bibliothèque, chaque fetch prend son exemplaire, une fetch sans cible ne produit rien ; les recherches ne laissent jamais plus de fetchs que de cibles. Pictogramme de montagne sur les familles à types de base. Tableau du domaine : ligne « 3 types ou plus » retirée. Chiffres identiques sur les 4 decks de test.
 
 ---
 
@@ -87,7 +87,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Mise à jour en un clic** depuis Scryfall : les nouveaux terrains sont lus directement depuis leur texte, et leur entrée en jeu est reconnue s'ils reprennent une tournure connue (engagé, fastland, checkland…). Les familles proposées dans l'onglet budget, elles, s'enrichissent avec les mises à jour de l'appli.
 
 ### Et aussi
-- **Module Domaine** pour les decks qui en jouent : chances d'avoir 3, 4 ou 5 types de base, et meilleurs échanges pour avoir les 5 types aux tours 2 et 3 **sans sacrifier vos sorts ni vos cartes ★**.
+- **Module Domaine** pour les decks qui en jouent : chances d'avoir 4 ou 5 types de base, et meilleurs échanges pour avoir les 5 types aux tours 2 et 3 **sans sacrifier vos sorts ni vos cartes ★**.
 - **Français et anglais**, choisis selon votre appareil.
 - **Calcul sur votre appareil** : pas de compte, pas d'inscription.
 - **Dans l'APK**, import direct d'un deck Moxfield par son lien.
@@ -150,7 +150,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **One-click update** from Scryfall: new lands are read from their text, and how they enter is recognised when they use a known wording (tapped, fastland, checkland…). The families offered in the budget tab grow with app updates.
 
 ### And also
-- **Domain module** for decks that play it: odds of having 3, 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
+- **Domain module** for decks that play it: odds of having 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
 - **French and English**, chosen from your device.
 - **Runs on your device**: no account, no sign-up.
 - **In the APK**, direct import of a Moxfield deck from its link.
