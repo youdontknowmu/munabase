@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.18 / What's new
+## ✨ Nouveautés de la version 4.19 / What's new
 
-Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Boutons « ? » qui ouvrent une aide courte (accélération, suggestions de terrains, optimiseur avec le tableau des coûts par paliers), en plus des textes déjà présents ; « Comment lire les chiffres » complété. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
+Module Domaine : « Accélérer le domaine » devient en 60 cartes un compromis domaine et jouabilité (l'optimiseur avec une ligne « 5 types aux tours 2 et 3 » comptée comme une carte en 4 exemplaires, ★ et 🔒 respectés, case « ★ Priorité au domaine »), aide « ? » ; l'ancienne recherche « domaine seul » est supprimée, et rien n'est proposé en Commander. « Accélérer le domaine » teste tous les terrains à types de base, cochés ou non (duals originales et Turbulent lands si cochées). Battle lands : 5 paires ennemies ajoutées. Fetchs : la cible quitte la bibliothèque, chaque fetch prend son exemplaire, une fetch sans cible ne produit rien ; les recherches ne laissent jamais plus de fetchs que de cibles. Pictogramme de montagne sur les familles à types de base. Tableau du domaine : ligne « 3 types ou plus » retirée. Chiffres identiques sur les 4 decks de test.
 
 ---
 
@@ -47,7 +47,7 @@ Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide �
 ### Améliorer la manabase
 - **Suggestions en trois points** : les couleurs qui manquent, le terrain à échanger, et les cartes limitées par le nombre de terrains.
 - **Un terrain de plus, deux façons** : à la place d'un sort que vous choisissez dans un menu, ou en **61ᵉ carte**. Un terrain en plus dilue un tout petit peu vos sorts mais les rend tous plus jouables, et Manabase chiffre les deux options côte à côte.
-- **Fetchlands calculées automatiquement** : leurs couleurs dépendent des terrains qu'elles peuvent vraiment aller chercher dans votre liste, et de leur entrée en jeu dégagée ou engagée.
+- **Fetchlands calculées automatiquement** : leurs couleurs dépendent des terrains qu'elles peuvent vraiment aller chercher dans votre liste, et de leur entrée en jeu dégagée ou engagée. Une cible déjà piochée ou déjà cherchée par une autre fetch n'est plus disponible.
 - **Terrains conditionnels pris en compte** : fastlands, slowlands, checklands, Verges, battle lands, pathways…, évalués main par main.
 
 ### L'optimiseur (decks de 60 cartes)
@@ -87,7 +87,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Mise à jour en un clic** depuis Scryfall : les nouveaux terrains sont lus directement depuis leur texte, et leur entrée en jeu est reconnue s'ils reprennent une tournure connue (engagé, fastland, checkland…). Les familles proposées dans l'onglet budget, elles, s'enrichissent avec les mises à jour de l'appli.
 
 ### Et aussi
-- **Module Domaine** pour les decks qui en jouent : chances d'avoir 3, 4 ou 5 types de base, et meilleurs échanges pour les avoir plus tôt.
+- **Module Domaine** pour les decks qui en jouent : chances d'avoir 4 ou 5 types de base, et meilleurs échanges pour avoir les 5 types aux tours 2 et 3 **sans sacrifier vos sorts ni vos cartes ★**.
 - **Français et anglais**, choisis selon votre appareil.
 - **Calcul sur votre appareil** : pas de compte, pas d'inscription.
 - **Dans l'APK**, import direct d'un deck Moxfield par son lien.
@@ -110,7 +110,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 ### Improve the mana base
 - **Suggestions in three points**: missing colours, the land to swap, and cards held back by the land count.
 - **One more land, two ways**: instead of a spell you pick from a menu, or as a **61st card**. An extra land dilutes your spells a tiny bit but makes them all more castable, and Manabase puts numbers on both options side by side.
-- **Fetchlands computed automatically**: their colours depend on the lands they can actually fetch in your list, and on whether those enter tapped or untapped.
+- **Fetchlands computed automatically**: their colours depend on the lands they can actually fetch in your list, and on whether those enter tapped or untapped. A target already drawn or already fetched by another fetch is no longer available.
 - **Conditional lands handled**: fastlands, slowlands, checklands, Verges, battle lands, pathways…, checked hand by hand.
 
 ### The optimiser (60-card decks)
@@ -150,7 +150,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **One-click update** from Scryfall: new lands are read from their text, and how they enter is recognised when they use a known wording (tapped, fastland, checkland…). The families offered in the budget tab grow with app updates.
 
 ### And also
-- **Domain module** for decks that play it: odds of having 3, 4 or 5 basic types, and the best swaps to get them sooner.
+- **Domain module** for decks that play it: odds of having 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
 - **French and English**, chosen from your device.
 - **Runs on your device**: no account, no sign-up.
 - **In the APK**, direct import of a Moxfield deck from its link.

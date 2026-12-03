@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.19
+
+Module Domaine : « Accélérer le domaine » devient en 60 cartes un compromis domaine et jouabilité (l'optimiseur avec une ligne « 5 types aux tours 2 et 3 » comptée comme une carte en 4 exemplaires, ★ et 🔒 respectés, case « ★ Priorité au domaine »), aide « ? » ; l'ancienne recherche « domaine seul » est supprimée, et rien n'est proposé en Commander. « Accélérer le domaine » teste tous les terrains à types de base, cochés ou non (duals originales et Turbulent lands si cochées). Battle lands : 5 paires ennemies ajoutées. Fetchs : la cible quitte la bibliothèque, chaque fetch prend son exemplaire, une fetch sans cible ne produit rien ; les recherches ne laissent jamais plus de fetchs que de cibles. Pictogramme de montagne sur les familles à types de base. Tableau du domaine : ligne « 3 types ou plus » retirée. Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.19.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.19.apk)
+
 ## 4.18
 
 Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Boutons « ? » qui ouvrent une aide courte (accélération, suggestions de terrains, optimiseur avec le tableau des coûts par paliers), en plus des textes déjà présents ; « Comment lire les chiffres » complété. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
