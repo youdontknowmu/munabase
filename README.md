@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.17 / What's new
 
-Fabled Passage : la basique arrive dégagée à partir du 4e terrain (code `late4` sur la fetch ; avant : comptée comme Evolving Wilds, toujours engagée). Elven Passage comptée dégagée (les decks Elfes ont toujours un Elfe, avis d'Antoine) ; elle reste hors des suggestions, aucune famille ne la contient. Fabled ajoutée aux familles testées d'office en Commander. Effet léger dans un deck normal, car le modèle suppose déjà qu'on pose la fetch tôt.
+Fabled Passage : la basique arrive dégagée à partir du 4e terrain (code `late4` sur la fetch ; avant : comptée comme Evolving Wilds, toujours engagée). Elven Passage comptée dégagée (on suppose qu'un deck Elfes a un Elfe à montrer) ; elle reste hors des suggestions, aucune famille ne la contient. Fabled ajoutée aux familles testées d'office en Commander. Effet léger dans un deck normal, car le modèle suppose déjà qu'on pose la fetch tôt.
 
 ---
 
