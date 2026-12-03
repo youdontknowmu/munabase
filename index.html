@@ -1787,7 +1787,7 @@ const FAMILIES = [
   { id: 'path', label: 'Pathways', note: 'une des deux couleurs, au choix', noteEn: 'one of the two colours, your choice', on: false, map: { WU: 'Hengegate Pathway', UB: 'Clearwater Pathway', BR: 'Blightstep Pathway', RG: 'Cragcrown Pathway', WG: 'Branchloft Pathway', WB: 'Brightclimb Pathway', UR: 'Riverglide Pathway', BG: 'Darkbore Pathway', WR: 'Needleverge Pathway', UG: 'Barkchannel Pathway' } },
   { id: 'battle', label: 'Battle lands', note: 'dégagées avec 2 basiques, 5 paires alliées', noteEn: 'untapped with 2 basics, 5 allied pairs', on: false, map: { WU: 'Prairie Stream', UB: 'Sunken Hollow', BR: 'Smoldering Marsh', RG: 'Cinder Glade', WG: 'Canopy Vista' } },
   { id: 'tri', label: 'Tri-lands sans type', labelEn: 'Typeless tri-lands', note: 'engagés, pas fetchables', noteEn: 'tapped, not fetchable', on: false, map: { WUB: 'Arcane Sanctum', UBR: 'Crumbling Necropolis', BRG: 'Savage Lands', WRG: 'Jungle Shrine', WUG: 'Seaside Citadel', WBR: 'Nomad Outpost', UBG: 'Opulent Palace', WBG: 'Sandsteppe Citadel', URG: 'Frontier Bivouac', WUR: 'Mystic Monastery' } },
-  // 4.16: families added unchecked in every preset (Antoine's presets unchanged; original duals listed unchecked in No-Limit)
+  // 4.16: families added unchecked in every preset (existing presets unchanged; original duals listed unchecked in No-Limit)
   { id: 'dual', label: 'Duals originales', labelEn: 'Original duals', note: 'dégagées, deux types, sans contrepartie (très chères)', noteEn: 'untapped, two types, no drawback (very expensive)', on: false, map: { WU: 'Tundra', UB: 'Underground Sea', BR: 'Badlands', RG: 'Taiga', WG: 'Savannah', WB: 'Scrubland', UR: 'Volcanic Island', BG: 'Bayou', WR: 'Plateau', UG: 'Tropical Island' } },
   { id: 'horizon', label: 'Horizon lands', note: 'dégagées, coût en PV non compté, 7 paires', noteEn: 'untapped, life cost not counted, 7 pairs', on: false, map: { WG: 'Horizon Canopy', RG: 'Grove of the Burnwillows', BG: 'Nurturing Peatland', WB: 'Silent Clearing', UR: 'Fiery Islet', WR: 'Sunbaked Canyon', UG: 'Waterlogged Grove' } },
   { id: 'snarl', label: 'Snarls / reveal lands', note: 'dégagées si vous montrez une carte du bon type', noteEn: 'untapped if you reveal a card of the right type', on: false, map: { WU: 'Port Town', UB: 'Choked Estuary', BR: 'Foreboding Ruins', RG: 'Game Trail', WG: 'Fortified Village', WB: 'Shineshadow Snarl', UR: 'Frostboil Snarl', BG: 'Necroblossom Snarl', WR: 'Furycalm Snarl', UG: 'Vineglimmer Snarl' } },
@@ -1799,7 +1799,7 @@ const FAMILIES = [
   { id: 'basic', label: 'Basiques', labelEn: 'Basics', note: 'une couleur, un type', noteEn: 'one colour, one type', on: true, map: { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' } },
 ];
 const PER_COMBO = 5;
-/* Commander (4.16, Antoine's rule): families that can enter untapped, plus triomes, are tested even unchecked;
+/* Commander (4.16): families that can enter untapped, plus triomes, are tested even unchecked;
    always-tapped families (and original duals) only when checked */
 const CMD_AUTO = new Set(['shock', 'pain', 'fast', 'check', 'slow', 'verge', 'fetch', 'vista', 'path', 'battle', 'fabled', 'horizon', 'snarl', 'crowd', 'turbulent', 'filter', 'triome', 'basic']);
 const famTested = (p, cmd) => p.on || (cmd && CMD_AUTO.has(p.id));
