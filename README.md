@@ -1,6 +1,6 @@
 # Manabase
 
-**Version 4.13**
+**Version 4.14**
 
 Collez votre liste de deck Magic: The Gathering : chaque sort reçoit ses chances d'être lancé à temps avec vos terrains, chaque terrain reçoit une note, et l'outil propose les terrains à ajouter ou à échanger. Un optimiseur peut aussi construire toute la manabase. Tout est calculé sur votre appareil, rien n'est envoyé.
 
@@ -17,7 +17,7 @@ Collez votre liste de deck Magic: The Gathering : chaque sort reçoit ses chance
 3. **Suivez les suggestions** : quel terrain ajouter ou échanger, avec le gain en points. Touchez un sort pour voir ce qui l'aide, lui.
 4. **Le plus simple : « Optimiser la manabase »**. Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 garde un terrain que vous ne voulez pas retirer.
 
-Astuce : l'onglet **Terrains suggérés** limite les propositions à votre budget (Économique, Intermédiaire, No-Limit).
+Astuce : l'onglet **Terrains suggérés (budget)** limite les propositions à votre budget (Économique, Intermédiaire, No-Limit).
 
 ## Quick guide
 
@@ -26,7 +26,7 @@ Astuce : l'onglet **Terrains suggérés** limite les propositions à votre budge
 3. **Follow the suggestions**: which land to add or swap, with the gain in points. Tap a spell to see what helps that card.
 4. **Easiest: "Optimise the mana base"**. Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 keeps a land you don't want cut.
 
-Tip: the **Suggested lands** tab limits suggestions to your budget (Budget, Mid-range, No-Limit).
+Tip: the **Suggested lands (budget)** tab limits suggestions to your budget (Budget, Mid-range, No-Limit).
 
 Pour installer l'APK, téléchargez `Manabase.apk` avec le lien ci-dessus, puis autorisez l'installation depuis votre navigateur ou votre gestionnaire de fichiers. Une nouvelle version s'installe par-dessus l'ancienne sans perdre vos réglages.
 
