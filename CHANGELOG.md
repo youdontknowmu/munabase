@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.20
+
+Optimiseur : case « Optimisation renforcée » (cochée par défaut) qui ajoute une seconde passe plus large (12 candidats au lieu de 5) avant de s'arrêter, et les fetchs refusées par la règle des cibles ne prennent plus de place. Sur le deck Domaine de test, coût du deck 333 → 313 (457 → 405 avec 3 cartes ★), calcul environ 3 fois plus long. Le compromis domaine en profite aussi (plus long). Chiffres de l'analyse identiques.
+
+Télécharger / Download : [Manabase-4.20.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.20.apk)
+
 ## 4.19
 
 Module Domaine : « Accélérer le domaine » devient en 60 cartes un compromis domaine et jouabilité (l'optimiseur avec une ligne « 5 types aux tours 2 et 3 » comptée comme une carte en 4 exemplaires, ★ et 🔒 respectés, case « ★ Priorité au domaine »), aide « ? » ; l'ancienne recherche « domaine seul » est supprimée, et rien n'est proposé en Commander. « Accélérer le domaine » teste tous les terrains à types de base, cochés ou non (duals originales et Turbulent lands si cochées). Battle lands : 5 paires ennemies ajoutées. Fetchs : la cible quitte la bibliothèque, chaque fetch prend son exemplaire, une fetch sans cible ne produit rien ; les recherches ne laissent jamais plus de fetchs que de cibles. Pictogramme de montagne sur les familles à types de base. Tableau du domaine : ligne « 3 types ou plus » retirée. Chiffres identiques sur les 4 decks de test.
