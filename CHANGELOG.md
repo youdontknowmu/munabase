@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.16
+
+8 familles de terrains en plus dans l'onglet budget, décochées partout (duals originales en 7e position du No-Limit) : duals originales, horizon lands, snarls / reveal lands, battlebond, Turbulent lands, manlands, filter lands, bouncelands. Turbulent lands dégagées dès le tour 4 en Commander (avant : toujours engagées). Filter lands calculées pour de vrai (bug : elles comptaient comme des doubles gratuites). Bouncelands comptées prudemment, avec avertissement. Candidats battlebond correctement dégagés en Commander. Base Forge du 03/12/2026. Chiffres des 4 decks de test inchangés.
+
+Télécharger / Download : [Manabase-4.16.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.16.apk)
+
 ## 4.15
 
 Cartes à deux sorts (split, aventure) : la seconde face s'affiche « Ice (Fire // Ice) », « Stomp (Bonecrusher Giant // Stomp) » au lieu de « Fire — Ice », qui laissait croire qu'on lançait les deux. Chaque face était déjà calculée à part ; chiffres inchangés.

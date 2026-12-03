@@ -1,6 +1,6 @@
 # Manabase
 
-**Version 4.15**
+**Version 4.16**
 
 Collez votre liste de deck Magic: The Gathering : chaque sort reçoit ses chances d'être lancé à temps avec vos terrains, chaque terrain reçoit une note, et l'outil propose les terrains à ajouter ou à échanger. Un optimiseur peut aussi construire toute la manabase. Tout est calculé sur votre appareil, rien n'est envoyé.
 
