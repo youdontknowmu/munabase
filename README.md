@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.15 / What's new
+## ✨ Nouveautés de la version 4.16 / What's new
 
-Cartes à deux sorts (split, aventure) : la seconde face s'affiche « Ice (Fire // Ice) », « Stomp (Bonecrusher Giant // Stomp) » au lieu de « Fire — Ice », qui laissait croire qu'on lançait les deux. Chaque face était déjà calculée à part ; chiffres inchangés.
+8 familles de terrains en plus dans l'onglet budget, décochées partout (duals originales en 7e position du No-Limit) : duals originales, horizon lands, snarls / reveal lands, battlebond, Turbulent lands, manlands, filter lands, bouncelands. Turbulent lands dégagées dès le tour 4 en Commander (avant : toujours engagées). Filter lands calculées pour de vrai (bug : elles comptaient comme des doubles gratuites). Bouncelands comptées prudemment, avec avertissement. Candidats battlebond correctement dégagés en Commander. En Commander, familles pouvant arriver dégagées et triomes testées d'office, familles toujours engagées seulement si cochées. Base Forge du 03/12/2026. P1 des 4 decks de test inchangés (seules les suggestions Commander changent).
 
 ---
 
@@ -57,6 +57,7 @@ Cartes à deux sorts (split, aventure) : la seconde face s'affiche « Ice (Fire 
 ### Budget et familles de terrains
 - **Trois préréglages** : Économique, Intermédiaire, No-Limit.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
+- **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
 
 ### Base de cartes
 - **Environ 34 500 cartes** intégrées. Une carte inconnue est cherchée sur Scryfall automatiquement.
@@ -96,6 +97,7 @@ Cartes à deux sorts (split, aventure) : la seconde face s'affiche « Ice (Fire 
 ### Budget and land families
 - **Three presets**: Budget, Mid-range, No-Limit.
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
+- **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 
 ### Card database
 - **About 34,500 cards** built in. An unknown card is looked up on Scryfall automatically.
