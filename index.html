@@ -1969,88 +1969,21 @@ function domainCandidates(r) {
   }
   return out;
 }
-// a swap never adds fetches beyond the lands they can fetch (4.19); from: class losing one copy, or null (a spell)
-function domCapOk(r, cls, from) {
-  const all = r.classes.concat([cls]), counts = all.map((c, i) => i < r.classes.length ? c.count : 1);
-  if (from != null) counts[from]--;
-  return Manabase.fetchExcess(all, counts) <= Math.max(0, Manabase.fetchExcess(r.classes, r.classes.map(c => c.count)));
-}
-function startDomainSearch() {
-  const mine = last, r = mine.r;
-  if (!r.diag) return;
-  const S1 = 2000, S2 = 3000;
-  const DS = mine.dom = { stage: 1, cands: domainCandidates(r).filter(c => domCapOk(r, c.cls, null)), done: 0, swaps: [] };
-  const base1 = Manabase.domainScore(Manabase.domainRun(r, null, null, S1));
-  const queue = DS.cands.slice();
-  let jobs = null, base2 = null;
-  const step = () => {
-    if (last !== mine) return;
-    if (DS.stage === 1) {
-      const c = queue.shift();
-      if (c) { try { c.g = Manabase.domainScore(Manabase.domainRun(r, c.cls, null, S1)) - base1; } catch (e) { c.g = -1; } DS.done++; if (DS.done % 4 === 0) render(); setTimeout(step, 0); return; }
-      // two lists: the 2 best lands with 3+ types, and the 2 best with fewer (duals, fetches, basics)
-      const ranked = DS.cands.slice().sort((a, b) => b.g - a.g), nt = c => bitc(c.cls.types);
-      // keep lands that bring different basic types (Godless Shrine and Shadowy Backstreet count the same for domain)
-      const pick = list => { const out = []; for (const c of list) { if (out.length < 2 && !out.some(o => o.cls.types === c.cls.types)) out.push(c); } return out; };
-      DS.top = pick(ranked.filter(c => nt(c) >= 3)).concat(pick(ranked.filter(c => nt(c) < 3)));
-      base2 = Manabase.domainRun(r, null, null, S2);
-      jobs = []; DS.top.forEach(c => r.classes.forEach((cl, i) => { if (!cl.members.some(m => r.lands[m].name === c.name) && domCapOk(r, c.cls, i)) jobs.push([c, i]); }));
-      DS.stage = 2; DS.total = jobs.length; DS.done = 0; render();
-    }
-    if (DS.stage === 2) {
-      const j = jobs.shift();
-      if (j) {
-        try {
-          const d = Manabase.domainRun(r, j[0].cls, j[1], S2);
-          const g = Manabase.domainScore(d) - Manabase.domainScore(base2), play = Manabase.swapGain(r, j[1], j[0].cls, S2);
-          // ranked on domain + playability, equal weight: a swap that helps both always comes first
-          DS.swaps.push({ c: j[0], from: j[1], g, play, total: g + play, t: [2, 3, 4].map(t => d.types[t][5] - base2.types[t][5]) });
-        } catch (e) {}
-        DS.done++; if (DS.done % 4 === 0) render(); setTimeout(step, 0); return;
-      }
-      // the 2 best removals for each of the 3 best lands, best land first
-      DS.best = DS.top.flatMap(c => DS.swaps.filter(x => x.c === c).sort((a, b) => b.total - a.total).slice(0, 2));
-      DS.stage = 4; render();
-    }
-  };
-  render(); setTimeout(step, 0);
-}
 function domSearchHTML() {
-  const DS = last.dom, r = last.r;
-  let h = `<h3 class="sub" style="margin-top:18px;display:flex;align-items:center;gap:8px">${tt('Accélérer le domaine', 'Speed up domain')} <button type="button" class="qm" data-help="dom" aria-label="${tt('Aide : les deux modes du domaine', 'Help: the two domain modes')}">?</button></h3>
-    <p class="note" style="margin-top:0">${tt("Candidats : tous les terrains qui apportent des types de base (shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands si elles sont cochées), cochés ou non. Jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.", 'Candidates: every land that brings basic types (shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands when checked), checked or not. Never more fetches than lands they can fetch.')}</p>
-    <h3 class="sub">${tt('1. Domaine maximum', '1. Maximum domain')}</h3>`;
-  h += domMaxHTML(DS, r);
-  return h + domCompHTML();
-}
-function domMaxHTML(DS, r) {
-  let h = '';
-  if (!DS) return h + `<p class="note" style="margin-top:0">${tt("Cherche le terrain à ajouter et celui à retirer pour avoir plus vite les 5 types (score : moyenne des chances d'avoir les 5 types aux tours 2, 3 et 4), sans regarder les cartes ★. Quelques secondes à une minute.", 'Finds the land to add and the one to cut to get all 5 types sooner (score: average chance of having all 5 types on turns 2, 3 and 4), without looking at ★ cards. A few seconds to a minute.')}</p><button type="button" class="go" id="domGo" style="width:auto;padding:0 18px">${tt('Chercher les meilleurs échanges', 'Find the best swaps')}</button>`;
-  if (DS.stage === 1) return h + `<p class="note">${tt('Test des terrains candidats…', 'Testing candidate lands…')} ${DS.done} / ${DS.cands.length}</p>`;
-  if (DS.stage === 2) return h + `<p class="note">${tt('Test des échanges (domaine et jouabilité)…', 'Testing swaps (domain and castability)…')} ${DS.done} / ${DS.total}</p>`;
-  const name = i => r.classes[i].members.map(m => r.lands[m].name).join(' / ');
-  const f = x => fmtPts(x).replace(' pt', '');
-  const row = x => `<div><span>${tt('mettre', 'play')} <b style="color:var(--ink)">${esc(x.c.name)}</b> ${x.c.colors.map(k => pip(PIPC[k], '')).join('')} ${tt("à la place d'1 ×", 'instead of 1 ×')} ${esc(name(x.from))}</span> <b>${fmtPts(x.total)}</b></div>
-    <div style="padding-left:14px" class="note">${tt('domaine', 'domain')} ${fmtPts(x.g)} (${tt('5 types au', '5 types on')} T2 ${f(x.t[0])} · T3 ${f(x.t[1])} · T4 ${f(x.t[2])}) · ${tt('jouabilité des sorts', 'spell castability')} <b style="color:${x.play < -0.0015 ? 'var(--bad)' : x.play > 0.0015 ? 'var(--ok)' : 'var(--mute)'}">${fmtPts(x.play)}</b></div>`;
-  const nt = x => bitc(x.c.cls.types);
-  const tri = DS.best.filter(x => nt(x) >= 3 && x.g >= 0.002), bi = DS.best.filter(x => nt(x) < 3 && x.g >= 0.002);
-  if (!tri.length && !bi.length) return h + `<p class="note">${tt("Aucun échange n'accélère le domaine de façon mesurable.", 'No swap speeds up domain measurably.')}</p>`;
-  if (tri.length) h += `<p class="note" style="margin:6px 0">${tt('Terrains à trois types (triomes) :', 'Three-type lands (triomes):')}</p><div class="gains">` + tri.map(row).join('') + '</div>';
-  if (bi.length) h += `<p class="note" style="margin:14px 0 6px">${tt('Bilands, fetchs et basiques :', 'Duals, fetches and basics:')}</p><div class="gains">` + bi.map(row).join('') + '</div>';
-  return h + `<p class="note">${tt("Chiffre en orange : gain de domaine (moyenne des chances d'avoir les 5 types aux tours 2 à 4) + effet sur la jouabilité des sorts (score des suggestions, objectif choisi), à poids égal. Un échange qui améliore les deux passe donc devant. Jouabilité en rouge si l'échange dégrade les sorts.", 'Orange figure: domain gain (average chance of having all 5 types on turns 2 to 4) + effect on spell castability (suggestion score, chosen objective), with equal weight. A swap that improves both comes first. Castability in red if the swap hurts the spells.')}</p>`;
-}
-/* ---------- domain compromise (4.19): the optimiser with "all 5 types on turns 2-3" counted as one more card ---------- */
-function domCompHTML() {
   const r = last.r;
-  let h = `<h3 class="sub">${tt('2. Compromis domaine et jouabilité', '2. Domain and castability compromise')}</h3>`;
-  if (isCommander(r)) return h + `<p class="note" style="margin-top:0">${tt("Pas encore proposé en Commander, comme l'optimiseur.", 'Not offered in Commander yet, like the optimiser.')}</p>`;
+  if (isCommander(r)) return '';
+  let h = `<h3 class="sub" style="margin-top:18px;display:flex;align-items:center;gap:8px">${tt('Accélérer le domaine', 'Speed up domain')} <button type="button" class="qm" data-help="dom" aria-label="${tt('Aide : comment le domaine est accéléré', 'Help: how domain is sped up')}">?</button></h3>
+    <p class="note" style="margin-top:0">${tt("Candidats : tous les terrains qui apportent des types de base (shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands si elles sont cochées), cochés ou non. Jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.", 'Candidates: every land that brings basic types (shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands when checked), checked or not. Never more fetches than lands they can fetch.')}</p>
+`;
+  // 4.19: the compromise replaces the domain-only search; not offered in Commander (no ★, no optimiser there)
   return h + `<div id="domcBody">${domCompBody()}</div>`;
 }
+/* ---------- domain compromise (4.19): the optimiser with "all 5 types on turns 2-3" counted as one more card ---------- */
 function domCompBody() {
   const r = last.r, C = last.domc, star = !!store.get('domStar', false);
   if (!C) return `<p class="note" style="margin-top:0">${tt("Enchaîne des échanges de terrains comme l'optimiseur (mêmes coûts par paliers, cartes ★ triples, terrains 🔒 gardés), en comptant aussi une ligne « 5 types » : la moyenne des chances d'avoir les 5 types aux tours 2 et 3, qui pèse comme une carte jouée en 4 exemplaires. Une à deux minutes.", 'Chains land swaps like the optimiser (same tiered costs, ★ cards triple, 🔒 lands kept), also counting an "all 5 types" line: the average chance of having all 5 types on turns 2 and 3, weighted like a card played as 4 copies. One to two minutes.')}</p>
     <label class="note" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="domStar" ${star ? 'checked' : ''}> ${tt('★ Priorité au domaine (la ligne « 5 types » compte triple)', '★ Domain first (the "all 5 types" line counts triple)')}</label>
-    ${last.gains ? `<button type="button" class="go" data-domc="go" style="width:auto;padding:0 18px"${r.landCount ? '' : ' disabled'}>${tt('Chercher le compromis', 'Find the compromise')}</button>` : `<p class="note">${tt("Disponible à la fin de l'analyse…", 'Available once the analysis is done…')}</p>`}`;
+    ${last.gains ? `<button type="button" class="go" data-domc="go" style="width:auto;padding:0 18px"${r.landCount ? '' : ' disabled'}>${tt('Chercher les meilleurs échanges', 'Find the best swaps')}</button>` : `<p class="note">${tt("Disponible à la fin de l'analyse…", 'Available once the analysis is done…')}</p>`}`;
   if (C.running) {
     const t = Math.round((Date.now() - C.t0) / 1000);
     return `<p class="note" style="margin-top:0">${tt('Recherche, étape', 'Searching, step')} ${(C.round || 0) + 1}… ${C.evals} simulations, ${t} s.</p><progress></progress>
@@ -2627,21 +2560,21 @@ function accHelpHTML() {
 }
 const zonesTable = () => `<table style="margin:6px 0"><thead><tr><th>${tt('Jouabilité de la carte', 'Card castability')}</th><th class="n">${tt("Coût d'un point manquant", 'Cost of one missing point')}</th></tr></thead><tbody>${[['95–100 %', '0,1', '0.1'], ['90–95 %', '0,3', '0.3'], ['85–90 %', '1', '1'], ['80–85 %', '2', '2'], ['76–80 %', '2,5', '2.5'], [tt('sous 76 %', 'under 76%'), '4', '4']].map(([z, f, e]) => `<tr><td>${z}</td><td class="n">${tt(f, e)}</td></tr>`).join('')}</tbody></table>`;
 const HELP = {
-  dom: () => LANG === 'en' ? `<h2 id="helpDlgT">The two domain modes</h2>
-    <p><b>1. Maximum domain</b> looks only at domain: it ranks the swaps that give all 5 basic types soonest (average of turns 2, 3 and 4). The effect on your spells is shown next to each swap, but ★ cards are not taken into account.</p>
-    <p><b>2. Compromise</b> is the optimiser (same tiered costs, ★ cards count triple, 🔒 lands are never cut) with one more line in the deck's cost: <b>"all 5 types"</b>, the average chance of having the 5 types on turns 2 and 3. That line is priced like a card played as 4 copies, on the same scale as your spells:</p>${zonesTable()}
+  dom: () => LANG === 'en' ? `<h2 id="helpDlgT">Speeding up domain</h2>
+    <p>The search is the optimiser (same tiered costs, ★ cards count triple, 🔒 lands are never cut) with one more line in the deck's cost: <b>"all 5 types"</b>, the average chance of having the 5 types on turns 2 and 3. That line is priced like a card played as 4 copies, on the same scale as your spells:</p>${zonesTable()}
     <ul><li>When domain is low, each point gained is worth a lot, so the search accepts small losses on very comfortable cards.</li>
     <li>When domain is already very high, a point is worth almost nothing: the search stops sacrificing your spells for it.</li>
     <li><b>★ Domain first</b>: the "all 5 types" line counts triple, like a ★ card.</li></ul>
-    <p><b>Candidates (both modes)</b>: every land with basic types, checked or not: shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands only when checked. A swap never leaves more fetches than lands they can fetch.</p>
+    <p>The result lists the swaps in order, the odds of all 5 types on turns 2, 3 and 4 before and after, and each spell before and after. Not offered in Commander.</p>
+    <p><b>Candidates</b>: every land with basic types, checked or not: shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands only when checked. A swap never leaves more fetches than lands they can fetch.</p>
     <p><b>Fetches</b>: a fetch only brings a land still in the library, each fetch takes its own copy, and a fetch with nothing left to fetch makes no mana. Triomes enter tapped: one fetched on turn 1 is untapped on turn 2, one fetched on the turn it is needed is not.</p>`
-  : `<h2 id="helpDlgT">Les deux modes du domaine</h2>
-    <p><b>1. Domaine maximum</b> ne regarde que le domaine : il classe les échanges qui donnent le plus vite les 5 types de base (moyenne des tours 2, 3 et 4). L'effet sur vos sorts est affiché à côté de chaque échange, mais les cartes ★ ne sont pas prises en compte.</p>
-    <p><b>2. Compromis</b>, c'est l'optimiseur (mêmes coûts par paliers, cartes ★ triples, terrains 🔒 jamais retirés) avec une ligne de plus dans le coût du deck : <b>« 5 types »</b>, la moyenne des chances d'avoir les 5 types aux tours 2 et 3. Cette ligne est chiffrée comme une carte jouée en 4 exemplaires, sur la même échelle que vos sorts :</p>${zonesTable()}
+  : `<h2 id="helpDlgT">Accélérer le domaine</h2>
+    <p>La recherche, c'est l'optimiseur (mêmes coûts par paliers, cartes ★ triples, terrains 🔒 jamais retirés) avec une ligne de plus dans le coût du deck : <b>« 5 types »</b>, la moyenne des chances d'avoir les 5 types aux tours 2 et 3. Cette ligne est chiffrée comme une carte jouée en 4 exemplaires, sur la même échelle que vos sorts :</p>${zonesTable()}
     <ul><li>Quand le domaine est bas, chaque point gagné vaut cher : la recherche accepte de petites pertes sur des cartes très confortables.</li>
     <li>Quand le domaine est déjà très haut, un point ne vaut presque plus rien : la recherche arrête de sacrifier vos sorts pour lui.</li>
     <li><b>★ Priorité au domaine</b> : la ligne « 5 types » compte triple, comme une carte ★.</li></ul>
-    <p><b>Candidats (les deux modes)</b> : tous les terrains à types de base, cochés ou non : shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands seulement si elles sont cochées. Un échange ne laisse jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.</p>
+    <p>Le résultat montre les échanges dans l'ordre, les chances d'avoir les 5 types aux tours 2, 3 et 4 avant et après, et chaque sort avant et après. Pas proposé en Commander.</p>
+    <p><b>Candidats</b> : tous les terrains à types de base, cochés ou non : shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands seulement si elles sont cochées. Un échange ne laisse jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.</p>
     <p><b>Fetchs</b> : une fetch ne va chercher qu'un terrain encore dans la bibliothèque, chacune prend son propre exemplaire, et une fetch qui n'a plus rien à chercher ne produit rien. Les triomes arrivent engagés : cherché au tour 1, il est dégagé au tour 2 ; cherché le tour où on en a besoin, il ne l'est pas.</p>`,
   acc: accHelpHTML,
   opt: () => LANG === 'en' ? `<h2 id="helpDlgT">How the optimiser makes its choices</h2>
@@ -2749,7 +2682,6 @@ function render() {
 $('#out').addEventListener('toggle', e => { if (e.target.id === 'domaine') store.set('domOpen', e.target.open); if (e.target.id === 'optim') store.set('optOpen', e.target.open); }, true);
 $('#out').addEventListener('click', e => {
   const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); e.stopPropagation(); openHelp(hb.dataset.help); return; }
-  if (e.target.id === 'domGo') { startDomainSearch(); return; }
   const vw = e.target.closest('[data-view]'); if (vw) { store.set('cmdView', vw.dataset.view); render(); return; }
   if (e.target.closest('a[href="#domaine"]')) { const d = $('#domaine'); if (d) { d.open = true; store.set('domOpen', true); } return; }
   const b = e.target.closest('button[data-cand]');
