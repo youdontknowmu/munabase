@@ -6,7 +6,7 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 ## 4.18
 
-Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
+Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Boutons « ? » qui ouvrent une aide courte (accélération, suggestions de terrains, optimiseur avec le tableau des coûts par paliers), en plus des textes déjà présents ; « Comment lire les chiffres » complété. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
 
 Télécharger / Download : [Manabase-4.18.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.18.apk)
 

@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.18 / What's new
 
-Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
+Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide « ? ») : colonne « P1 avec accélération » sur les mêmes mains, avec dorks, rocks, enchantements de terrain (Utopia Sprawl…), Arbor Elf, Mox, Lotus Petal et cartes qui mettent un terrain en jeu (Rampant Growth, Cultivate…). Cartes détectées listées, chacune ignorable. Suggestions et optimiseur restent 100 % terrains. Boutons « ? » qui ouvrent une aide courte (accélération, suggestions de terrains, optimiseur avec le tableau des coûts par paliers), en plus des textes déjà présents ; « Comment lire les chiffres » complété. Reflecting Pool, Horizon of Progress et Cactus Preserve ne produisent plus que les couleurs des autres terrains en jeu (avant : 5 couleurs d'office). P1 inchangés sur les decks de test sans ces terrains ; en Commander, seuls les decks avec Horizon of Progress bougent un peu.
 
 ---
 
@@ -35,6 +35,7 @@ Case « Compter l'accélération » en 60 cartes (décochée par défaut, aide �
 ### Comprendre son deck, même sans rien changer
 - **Détection automatique du format** : deck de 60 cartes, ou Commander dès 99 cartes (commandant compris). En Commander, un tableau dédié donne pour chaque sort ses chances d'être lancé à temps et son retard moyen, avec ou sans vos rocks et dorks (repérés tout seuls).
 - **Accélération en option en 60 cartes** : cochez « Compter l'accélération » pour voir, à côté du pourcentage habituel, vos chances avec vos dorks, rocks, Utopia Sprawl, Mox, Lotus Petal et sorts qui vont chercher un terrain. Le « ? » explique ce qui est compté. Les suggestions, elles, restent 100 % terrains.
+- **Des « ? » pour comprendre** : à côté de l'accélération, des suggestions de terrains et de l'optimiseur, un bouton ouvre une explication courte sans quitter la page.
 - **Un pourcentage par sort**, coloré du vert au violet, plus le nombre de land drops réussis, les sources par couleur et une note pour chaque terrain.
 - **Mêmes mains d'une analyse à l'autre** : quand vous changez un terrain, l'écart affiché à côté de chaque pourcentage vient de votre changement, pas du hasard.
 
@@ -97,6 +98,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 ### Understand your deck, even without changing anything
 - **Automatic format detection**: 60-card deck, or Commander from 99 cards (commander included). In Commander, a dedicated table gives each spell's odds of being cast on time and its average delay, with or without your rocks and dorks (found automatically).
 - **Optional ramp in 60-card decks**: check "Count ramp" to see, next to the usual percentage, your odds with your dorks, rocks, Utopia Sprawl, moxen, Lotus Petal and spells that fetch a land. The "?" explains what is counted. Suggestions stay 100% lands.
+- **"?" buttons to understand**: next to ramp, land suggestions and the optimiser, a button opens a short explanation without leaving the page.
 - **A percentage per spell**, coloured from green to purple, plus land drops made, sources per colour and a rating for each land.
 - **Same hands from one analysis to the next**: when you change a land, the difference shown next to each percentage comes from your change, not from luck.
 
