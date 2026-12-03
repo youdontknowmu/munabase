@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.20 / What's new
+## ✨ Nouveautés de la version 4.21 / What's new
 
-Optimiseur : case « Optimisation renforcée » (cochée par défaut) qui ajoute une seconde passe plus large (12 candidats au lieu de 5) avant de s'arrêter, et les fetchs refusées par la règle des cibles ne prennent plus de place. Sur le deck Domaine de test, coût du deck 333 → 313 (457 → 405 avec 3 cartes ★), calcul environ 3 fois plus long. Le compromis domaine en profite aussi (plus long). Chiffres de l'analyse identiques.
+« Terrains en trop ? » (point 4 des suggestions, decks de 60 cartes, aide « ? ») : le miroir de la 61<sup>e</sup> carte. L'outil remplace un terrain à la fois par un sort, sur les mêmes mains, en gardant chaque fois celui dont le retrait coûte le moins sur l'échelle de l'optimiseur (★ triples, 🔒 jamais retirés). Il s'arrête quand le coût du deck a monté de plus de 8, qu'une carte passerait sous 90 % (une carte déjà sous 90 % ne doit rien perdre), après 4 terrains, ou à 17 terrains (la mesure ne voit pas le besoin de lancer plusieurs sorts dans le même tour). Il indique aussi le CMC max des sorts à mettre à la place (jouables à temps dans 90 % des parties). Affiché seulement quand des terrains peuvent partir : en pratique, decks à sorts de 1-2 mana. Chiffres identiques sur les 4 decks de test.
 
 ---
 
@@ -35,7 +35,7 @@ Optimiseur : case « Optimisation renforcée » (cochée par défaut) qui ajoute
 ### Comprendre son deck, même sans rien changer
 - **Détection automatique du format** : deck de 60 cartes, ou Commander dès 99 cartes (commandant compris). En Commander, un tableau dédié donne pour chaque sort ses chances d'être lancé à temps et son retard moyen, avec ou sans vos rocks et dorks (repérés tout seuls).
 - **Accélération en option en 60 cartes** : cochez « Compter l'accélération » pour voir, à côté du pourcentage habituel, vos chances avec vos dorks, rocks, Utopia Sprawl, Mox, Lotus Petal et sorts qui vont chercher un terrain. Le « ? » explique ce qui est compté. Les suggestions, elles, restent 100 % terrains.
-- **Des « ? » pour comprendre** : à côté de l'accélération, des suggestions de terrains et de l'optimiseur, un bouton ouvre une explication courte sans quitter la page.
+- **Des « ? » pour comprendre** : à côté de l'accélération, des suggestions de terrains, des terrains en trop et de l'optimiseur, un bouton ouvre une explication courte sans quitter la page.
 - **Un pourcentage par sort**, coloré du vert au violet, plus le nombre de land drops réussis, les sources par couleur et une note pour chaque terrain.
 - **Mêmes mains d'une analyse à l'autre** : quand vous changez un terrain, l'écart affiché à côté de chaque pourcentage vient de votre changement, pas du hasard.
 
@@ -45,7 +45,7 @@ Optimiseur : case « Optimisation renforcée » (cochée par défaut) qui ajoute
 - **Des signaux discrets** sur les cartes qui souffrent : la couleur qui leur manque, ou un « + » quand c'est le nombre de terrains qui coince.
 
 ### Améliorer la manabase
-- **Suggestions en trois points** : les couleurs qui manquent, le terrain à échanger, et les cartes limitées par le nombre de terrains.
+- **Suggestions en quatre points** : les couleurs qui manquent, le terrain à échanger, les cartes limitées par le nombre de terrains et, quand toutes vos cartes sont confortables, les **terrains en trop** (combien de terrains pourraient devenir des sorts, et jusqu'à quel coût).
 - **Un terrain de plus, deux façons** : à la place d'un sort que vous choisissez dans un menu, ou en **61ᵉ carte**. Un terrain en plus dilue un tout petit peu vos sorts mais les rend tous plus jouables, et Manabase chiffre les deux options côte à côte.
 - **Fetchlands calculées automatiquement** : leurs couleurs dépendent des terrains qu'elles peuvent vraiment aller chercher dans votre liste, et de leur entrée en jeu dégagée ou engagée. Une cible déjà piochée ou déjà cherchée par une autre fetch n'est plus disponible.
 - **Terrains conditionnels pris en compte** : fastlands, slowlands, checklands, Verges, battle lands, pathways…, évalués main par main.
@@ -98,7 +98,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 ### Understand your deck, even without changing anything
 - **Automatic format detection**: 60-card deck, or Commander from 99 cards (commander included). In Commander, a dedicated table gives each spell's odds of being cast on time and its average delay, with or without your rocks and dorks (found automatically).
 - **Optional ramp in 60-card decks**: check "Count ramp" to see, next to the usual percentage, your odds with your dorks, rocks, Utopia Sprawl, moxen, Lotus Petal and spells that fetch a land. The "?" explains what is counted. Suggestions stay 100% lands.
-- **"?" buttons to understand**: next to ramp, land suggestions and the optimiser, a button opens a short explanation without leaving the page.
+- **"?" buttons to understand**: next to ramp, land suggestions, too many lands and the optimiser, a button opens a short explanation without leaving the page.
 - **A percentage per spell**, coloured from green to purple, plus land drops made, sources per colour and a rating for each land.
 - **Same hands from one analysis to the next**: when you change a land, the difference shown next to each percentage comes from your change, not from luck.
 
@@ -108,7 +108,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Light signals** on cards that struggle: the colour they lack, or a "+" when the land count is the problem.
 
 ### Improve the mana base
-- **Suggestions in three points**: missing colours, the land to swap, and cards held back by the land count.
+- **Suggestions in four points**: missing colours, the land to swap, cards held back by the land count and, when all your cards are comfortable, **too many lands** (how many lands could become spells, and up to which mana value).
 - **One more land, two ways**: instead of a spell you pick from a menu, or as a **61st card**. An extra land dilutes your spells a tiny bit but makes them all more castable, and Manabase puts numbers on both options side by side.
 - **Fetchlands computed automatically**: their colours depend on the lands they can actually fetch in your list, and on whether those enter tapped or untapped. A target already drawn or already fetched by another fetch is no longer available.
 - **Conditional lands handled**: fastlands, slowlands, checklands, Verges, battle lands, pathways…, checked hand by hand.

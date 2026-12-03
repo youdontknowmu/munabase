@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.21
+
+« Terrains en trop ? » (point 4 des suggestions, decks de 60 cartes, aide « ? ») : le miroir de la 61<sup>e</sup> carte. L'outil remplace un terrain à la fois par un sort, sur les mêmes mains, en gardant chaque fois celui dont le retrait coûte le moins sur l'échelle de l'optimiseur (★ triples, 🔒 jamais retirés). Il s'arrête quand le coût du deck a monté de plus de 8, qu'une carte passerait sous 90 % (une carte déjà sous 90 % ne doit rien perdre), après 4 terrains, ou à 17 terrains (la mesure ne voit pas le besoin de lancer plusieurs sorts dans le même tour). Il indique aussi le CMC max des sorts à mettre à la place (jouables à temps dans 90 % des parties). Affiché seulement quand des terrains peuvent partir : en pratique, decks à sorts de 1-2 mana. Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.21.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.21.apk)
+
 ## 4.20
 
 Optimiseur : case « Optimisation renforcée » (cochée par défaut) qui ajoute une seconde passe plus large (12 candidats au lieu de 5) avant de s'arrêter, et les fetchs refusées par la règle des cibles ne prennent plus de place. Sur le deck Domaine de test, coût du deck 333 → 313 (457 → 405 avec 3 cartes ★), calcul environ 3 fois plus long. Le compromis domaine en profite aussi (plus long). Chiffres de l'analyse identiques.
