@@ -1,16 +1,20 @@
 # Changelog
 
-Historique complet de Manabase, du plus récent au plus ancien. Les APK sont téléchargeables à partir de la 4.9 dans les [releases](https://github.com/youdontknowmu/munabase/releases).
+Historique complet de Manabase, du plus récent au plus ancien. Les APK des versions à partir de la 4.9 sont dans le dossier [versions](versions/) ; la dernière est toujours [Manabase.apk](https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk).
 
-*Full version history (in French). APKs from 4.9 onwards are in the releases.*
+*Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
 ## 4.12
 
 Interface en anglais : anglais automatique si l'appareil n'est pas en français, sélecteur FR/EN en haut à droite (mémorisé). Chiffres identiques en français sur les 4 decks de test.
 
+Télécharger / Download : [Manabase-4.12.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.12.apk)
+
 ## 4.11.1
 
 Pied de page : numéro de version (à mettre à jour à chaque version) et liens de dons PayPal et Ko-fi (ouverts dans le navigateur depuis l'APK).
+
+Télécharger / Download : [Manabase-4.11.1.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.11.1.apk)
 
 ## 4.11
 
@@ -32,9 +36,13 @@ Optimiseur de manabase : cartes urgentes ★, recherche itérative d'échanges d
 
 Reprise du projet (3/12/2026) : HTML et APK reconstruits depuis les sources, sans changement. HTML identique octet pour octet à la 4.9, résultats identiques sur les 4 decks de test.
 
+Télécharger / Download : [Manabase-4.9.1.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.9.1.apk)
+
 ## 4.9
 
 Sélecteur de commandant, case 61e carte corrigée et masquée en Commander.
+
+Télécharger / Download : [Manabase-4.9.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.9.apk)
 
 ## 4.8
 
