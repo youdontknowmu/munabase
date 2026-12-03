@@ -2439,7 +2439,8 @@ function accHelpHTML() {
     <li>Each turn, the tool checks the spells first, then casts the ramp cards in hand, cheapest first, with that turn's mana and if the colours allow it.</li>
     <li>Each spell is checked on its own, as for the overall P1. Mulligans don't change: a hand is kept on its land count.</li></ul>
     <h3>Not counted</h3><ul>
-    <li>treasures, rituals, cost reducers, extra card draw;</li>
+    <li>mana rituals (Dark Ritual, Desperate Ritual…): not yet; spells that put a land in play are counted (see above);</li>
+    <li>treasures, cost reducers, extra card draw;</li>
     <li>Mox Opal and Mox Amber (they depend on the deck);</li>
     <li>variable mana: Sanctum Weaver and the like count as 1;</li>
     <li>a creature that dies before making mana: the tool always counts it alive, so the result is a bit optimistic.</li></ul>
@@ -2458,7 +2459,8 @@ function accHelpHTML() {
     <li>À chaque tour, l'outil vérifie d'abord les sorts, puis lance les cartes d'accélération de la main, la moins chère d'abord, avec le mana du tour et si les couleurs le permettent.</li>
     <li>Chaque sort est vérifié seul, comme pour le P1 global. Les mulligans ne changent pas : une main se garde selon son nombre de terrains.</li></ul>
     <h3>Ce qui n'est pas compté</h3><ul>
-    <li>les trésors, les rituels, les réducteurs de coût, la pioche en plus ;</li>
+    <li>les rituels de mana (Dark Ritual, Desperate Ritual…) : pas encore ; les sorts qui mettent un terrain en jeu, eux, sont comptés (voir plus haut) ;</li>
+    <li>les trésors, les réducteurs de coût, la pioche en plus ;</li>
     <li>Mox Opal et Mox Amber (ils dépendent du deck) ;</li>
     <li>le mana variable : Sanctum Weaver et ses semblables comptent pour 1 ;</li>
     <li>une créature qui meurt avant de produire : l'outil la compte toujours vivante, le résultat est donc un peu optimiste.</li></ul>
