@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.21.1
+
+Mise à jour de la base Scryfall réparée : Scryfall ne fournit plus le grand fichier JSON (`download_uri`) mais un fichier JSON Lines compressé (`jsonl_download_uri`, environ 25 Mo). Le bouton et la méthode par fichier lisent maintenant .jsonl.gz, .jsonl et l'ancien .json, en flux (moins de mémoire). Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.21.1.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.21.1.apk)
+
 ## 4.21
 
 « Terrains en trop ? » (point 4 des suggestions, decks de 60 cartes, aide « ? ») : le miroir de la 61<sup>e</sup> carte. L'outil remplace un terrain à la fois par un sort, sur les mêmes mains, en gardant chaque fois celui dont le retrait coûte le moins sur l'échelle de l'optimiseur (★ triples, 🔒 jamais retirés). Il s'arrête quand le coût du deck a monté de plus de 8, qu'une carte passerait sous 90 % (une carte déjà sous 90 % ne doit rien perdre), après 4 terrains, ou à 17 terrains (la mesure ne voit pas le besoin de lancer plusieurs sorts dans le même tour). Il indique aussi le CMC max des sorts à mettre à la place (jouables à temps dans 90 % des parties). Affiché seulement quand des terrains peuvent partir : en pratique, decks à sorts de 1-2 mana. Chiffres identiques sur les 4 decks de test. Bouton « Télécharger la dernière base Scryfall » : si Scryfall renvoie une page web au lieu des données (erreur « Unexpected token '<' »), l'outil essaie la liste complète des fichiers Scryfall, puis dit clairement quelle étape a échoué.
