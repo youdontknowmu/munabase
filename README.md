@@ -54,6 +54,27 @@ Fabled Passage : la basique arrive dégagée à partir du 4e terrain (code `late
 - **« Construire la manabase »** : collez seulement vos sorts, par exemple 37 cartes, et Manabase complète jusqu'à 60 avec des basiques et vos familles de terrains, puis optimise. Le nombre de terrains se règle.
 - **« Appliquer à la liste »** réécrit votre liste avec le résultat.
 
+#### Comment il fait ses choix
+
+L'idée de fond est simple : tous les points de jouabilité ne se valent pas. Passer de 97 % à 95 % sur une carte, ça ne se voit presque pas en partie. Passer de 78 % à 80 %, en revanche, ça change vraiment la vie de la carte. L'optimiseur raisonne donc en « coût » : chaque point qui manque à une carte pour atteindre 100 % coûte plus ou moins cher selon la zone où il se trouve.
+
+| Jouabilité de la carte | Coût d'un point manquant |
+|---|---|
+| 95 à 100 % | 0,1 |
+| 90 à 95 % | 0,3 |
+| 85 à 90 % | 1 |
+| 80 à 85 % | 2 |
+| 76 à 80 % | 2,5 |
+| sous 76 % | 4 |
+
+Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 0,2) mais en fait gagner 2 à une carte à 78 % (gain 5) est très rentable, et l'optimiseur l'accepte volontiers. Il peut donc baisser un peu les cartes déjà très confortables pour remonter celles qui sont à la traîne, exactement comme on le ferait à la main.
+
+- **Le coût du deck** est la somme des coûts de chaque exemplaire : une carte jouée en 4 exemplaires pèse 4 fois plus lourd.
+- **Les cartes ★ comptent triple** : l'optimiseur se bat trois fois plus pour elles.
+- **Pas d'échange pour rien** : il ne garde un échange que s'il fait baisser le coût du deck d'au moins 0,2 %.
+- **Une cible pour les ★** : si une carte ★ reste sous la cible (80 % par défaut, réglable), il vous propose d'essayer un terrain de plus à la place d'un sort que vous choisissez.
+- **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
+
 ### Budget et familles de terrains
 - **Trois préréglages** : Économique, Intermédiaire, No-Limit.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
@@ -93,6 +114,27 @@ Fabled Passage : la basique arrive dégagée à partir du 4e terrain (code `late
 - **★ key cards** (they count triple, with an adjustable target) and **🔒 lands to keep**.
 - **"Build the mana base"**: paste only your spells, say 37 cards, and Manabase fills up to 60 with basics and your land families, then optimises. The land count is adjustable.
 - **"Apply to the list"** rewrites your list with the result.
+
+#### How it makes its choices
+
+The core idea is simple: not all castability points are worth the same. Going from 97% to 95% on a card barely shows in a game. Going from 78% to 80%, on the other hand, really changes that card's life. So the optimiser thinks in terms of "cost": each point a card is missing to reach 100% costs more or less depending on the zone it falls in.
+
+| Card castability | Cost of one missing point |
+|---|---|
+| 95 to 100% | 0.1 |
+| 90 to 95% | 0.3 |
+| 85 to 90% | 1 |
+| 80 to 85% | 2 |
+| 76 to 80% | 2.5 |
+| under 76% | 4 |
+
+In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% card 2 points (gain 5) is a great deal, and the optimiser happily takes it. So it can lower cards that are already very comfortable a little to lift the ones lagging behind, just as you would by hand.
+
+- **The deck's cost** is the sum over every copy: a card played as a 4-of weighs 4 times as much.
+- **★ cards count triple**: the optimiser fights three times harder for them.
+- **No swaps for nothing**: it only keeps a swap if it lowers the deck's cost by at least 0.2%.
+- **A target for ★ cards**: if a ★ card stays under the target (80% by default, adjustable), it offers to try one more land in place of a spell you pick.
+- **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
 - **Three presets**: Budget, Mid-range, No-Limit.
