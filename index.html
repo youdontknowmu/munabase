@@ -157,7 +157,6 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         <div class="row"><label data-en="Keep a hand with">Garder une main de</label><span><input id="mmin" type="number" min="0" max="7" value="2" aria-label="Terrains minimum" data-en-al="Minimum lands"> <span data-en="to">à</span> <input id="mmax" type="number" min="0" max="7" value="5" aria-label="Terrains maximum" data-en-al="Maximum lands"> <span data-en="lands">terrains</span></span></div>
         <label class="chk" style="margin:0"><input type="checkbox" id="mfree"> <span data-en="Free first mulligan (no card put on the bottom)">1er mulligan gratuit (aucune carte remise en dessous)</span></label>
       </div>
-      <div class="accrow" id="c61row"><label class="chk"><input type="checkbox" id="c61"><span data-en="Also suggest a land as a 61st card">Proposer aussi un terrain en 61<sup>e</sup> carte</span></label><button type="button" class="qm" id="c61Help" aria-label="Aide : 61e carte" data-en-al="Help: 61st card">?</button></div>
       <div class="accrow" id="accRow"><label class="chk"><input type="checkbox" id="acc"><span data-en="Count ramp (dorks, rocks…)">Compter l'accélération (dorks, rocks…)</span></label><button type="button" class="qm" id="accHelp" aria-label="Aide : ce qui est compté" data-en-al="Help: what is counted">?</button></div>
       <div class="row"><label for="obj" data-en="Improvement suggestions">Suggestions d'amélioration</label><select id="obj"><option value="weak" data-en="priority to hard-to-cast cards">priorité aux cartes peu jouables</option><option value="mean" data-en="deck average">moyenne du deck</option></select></div>
       <div class="row"><label for="ns">Simulations</label><select id="ns"><option selected>5000</option><option>10000</option><option>20000</option><option>30000</option></select></div>
@@ -1325,7 +1324,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     });
   }
   function stateEdit(ops) {
-    return lib => { for (const [from, to] of ops) { const j = from < 0 ? lib.indexOf(-1) : lib.lastIndexOf(from); if (j >= 0) lib[j] = to; } };
+    return lib => { for (const [from, to] of ops) { if (from === 'add') { lib.push(to); continue; } /* 4.22: land added as a 61st card */ const j = from < 0 ? lib.indexOf(-1) : lib.lastIndexOf(from); if (j >= 0) lib[j] = to; } };
   }
   // per-spell P1 of a state; options of the main analysis (same seed → same hands as the table)
   function runState(r, st, samples) {
@@ -1440,7 +1439,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const target = cfg.target || 0.8, watch = r.spells.filter(s => s.mv > 0 && !s.domain && !s.excluded && (s.qty - (S.cut[s.name] || 0)) > 0 && (urgent.size ? urgent.has(s.name) : true));
     const short = watch.filter(s => (p[s.idx] || 0) < (urgent.size ? target : 0.76));
     let more = null;
-    if (short.length && !cfg.dom) {
+    // 4.22: always offered (not only when cards stay under the target), within the land cap set by the page
+    if (!cfg.dom && (cfg.moreOk == null ? short.length : cfg.moreOk)) {
       let bestAdd = null;
       for (const c of cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : maxCopies))) {
         const [k, cls] = idxOf(c);
@@ -1451,19 +1451,20 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       if (bestAdd) {
         const pp = runState(r, withOps([[-1, bestAdd.k]], bestAdd.cls ? [bestAdd.cls] : null), full);
         more = { name: bestAdd.c.name, after: pp };
+        if (cfg.offer61) { more.after61 = runState(r, withOps([['add', bestAdd.k]], bestAdd.cls ? [bestAdd.cls] : null), full); evals++; }
       }
     }
     const dom = domW ? domOf(st, full) : null;
     return { p, state, short: short.map(s => s.name), more, score: score(p) + (dom ? domW * optCost(domVal(dom)) : 0), dom, evals };
   }
   // add one land (by name, from the candidates) in place of one copy of a spell, then keep optimising from there
-  function optAddLand(r, state, cand, spellName) {
+  function optAddLand(r, state, cand, spellName) { // spellName null: the land is added as a 61st card (4.22)
     const nb = r.ctx.classes.length, S = JSON.parse(JSON.stringify(state, (k, v) => k === 'added' ? undefined : v));
     const added = state.added.slice(); let k = S.addedNames.indexOf(cand.name);
     if (k < 0) { added.push(cand.cls); S.addedNames.push(cand.name); k = added.length - 1; }
-    S.ops.push([-1, nb + k]); S.qty[cand.name] = (S.qty[cand.name] || 0) + 1;
-    S.cut[spellName] = (S.cut[spellName] || 0) + 1;
-    S.steps.push({ spell: spellName, in: cand.name });
+    S.ops.push([spellName ? -1 : 'add', nb + k]); S.qty[cand.name] = (S.qty[cand.name] || 0) + 1;
+    if (spellName) { S.cut[spellName] = (S.cut[spellName] || 0) + 1; S.steps.push({ spell: spellName, in: cand.name }); }
+    else S.steps.push({ add61: true, in: cand.name });
     return Object.assign(S, { added });
   }
 
@@ -1615,8 +1616,6 @@ $('#xv').value = store.get('x', 1);
 $('#mdfc').value = store.get('mdfc', '1');
 $('#obj').value = store.get('obj', 'weak');
 $('#mul').checked = store.get('mul', '1') === '1';
-$('#c61').checked = store.get('c61', false);
-$('#c61').addEventListener('change', () => { store.set('c61', $('#c61').checked); if (DB) run(); });
 $('#mmin').value = store.get('mmin', 2); $('#mmax').value = store.get('mmax', 5); $('#mfree').checked = store.get('mfree', false);
 // 4.18: optional ramp count in 60-card decks (display only: suggestions and optimiser stay lands only)
 $('#acc').checked = store.get('acc', false);
@@ -1625,7 +1624,6 @@ $('#acc').addEventListener('change', () => { store.set('acc', $('#acc').checked)
 // 4.18: "?" help pages (ramp, optimiser, land suggestions), in addition to the texts already on the page
 function openHelp(k) { const d = $('#helpDlg'); d.innerHTML = HELP[k]() + `<p style="text-align:right;margin-top:12px"><button type="button" class="go" data-close style="width:auto;padding:8px 18px">${tt('Fermer', 'Close')}</button></p>`; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
 $('#accHelp').addEventListener('click', () => openHelp('acc'));
-$('#c61Help').addEventListener('click', () => openHelp('c61'));
 $('#helpDlg').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#helpDlg')) { const d = $('#helpDlg'); if (d.close) d.close(); else d.removeAttribute('open'); } });
 const showMul = () => { $('#mulOpts').hidden = !$('#mul').checked; };
 showMul();
@@ -1956,19 +1954,6 @@ function run() {
           if (!job) {
             mine.swapDone = true;
             startTrim(mine); // 4.21: too many lands?
-            if ($('#c61').checked && !CMD && mine.groups && mine.groups.length) {
-              // 61st card: best land of the 3 best colour groups + a colourless land as reference
-              const c61 = mine.groups.slice(0, 3).map(g => g.items[0]).concat([{ name: tt('incolore', 'colourless'), cls: 'C', ref: true }]);
-              mine.c61 = []; mine.c61Total = c61.length;
-              const step61 = () => {
-                if (last !== mine) return;
-                const c = c61.shift();
-                if (!c) { mine.c61Done = true; render(); return; }
-                try { mine.c61.push({ name: c.name, colors: c.colors || [], ref: !!c.ref, g: Manabase.add61Gain(r, c.cls, SMP1), replace: c.ref ? (mine.ranked.find(x => x.ref) || {}).gain : c.gain }); } catch (e) {}
-                setTimeout(step61, 0);
-              };
-              render(); setTimeout(step61, 0); return;
-            }
             render(); return;
           }
           try { mine.swaps.push({ cand: job[0].name, from: job[1], g: Manabase.swapGain(r, job[1], job[0].cls, SMP) }); } catch (e) {}
@@ -2182,16 +2167,7 @@ function gainsHTML() {
     h += rows.length ? '<div class="gains">' + rows.map(x => `<div><span style="color:var(--ink)">${esc(x.s.name)}</span> <small class="note" style="margin:0">${pct(x.s.p1)}</small> <b>${fmtPts(x.land)}</b></div>`).join('') + '</div>'
       : `<p class="note">${tt("Aucune carte peu jouable (sous 80 %, ou 76 % à partir de 3 mana) n'est surtout limitée par le nombre de terrains.", 'No hard-to-cast card (under 80%, or 76% from 3 mana) is mainly limited by the land count.')}</p>`;
     h += `<p class="note">${tt(`Sur l'ensemble du deck, un terrain de plus (de n'importe quelle couleur, à la place d'un sort) rapporte ${fmtPts(ref.gain)}. Retirer un sort a un coût que l'outil ne mesure pas.`, `Over the whole deck, one more land (any colour, instead of a spell) gains ${fmtPts(ref.gain)}. Cutting a spell has a cost the tool doesn't measure.`)}</p>`;
-    if (last.c61) {
-      if (!last.c61Done) h += `<p class="note">${tt('Test en 61<sup>e</sup> carte…', 'Testing as a 61st card…')} ${last.c61.length} / ${last.c61Total}</p>`;
-      else {
-        const best = last.c61.filter(x => !x.ref).sort((a, b) => b.g - a.g)[0], ref61 = last.c61.find(x => x.ref);
-        if (best) h += `<div class="gains" style="margin-top:8px"><div><span>${tt('Ou en <b style="color:var(--ink)">61<sup>e</sup> carte</b>, sans retirer de sort, le meilleur terrain couleurs comprises :', 'Or as a <b style="color:var(--ink)">61st card</b>, without cutting a spell, the best land colours included:')} <b style="color:var(--ink)">${esc(best.name)}</b> ${best.colors.map(k => pip(PIPC[k], '')).join('')}</span> <b>${fmtPts(best.g)}</b></div></div>
-          <p class="note">${tt("Le même terrain à la place d'un sort :", 'The same land instead of a spell:')} ${fmtPts(best.replace || 0)}.${ref61 ? tt(` Un terrain incolore en 61<sup>e</sup> carte : ${fmtPts(ref61.g)} (contre ${fmtPts(ref61.replace || 0)} à la place d'un sort).`, ` A colourless land as a 61st card: ${fmtPts(ref61.g)} (vs ${fmtPts(ref61.replace || 0)} instead of a spell).`) : ''} ${tt('La 61<sup>e</sup> carte ne retire aucun sort, mais chaque sort sort un peu moins souvent.', 'A 61st card cuts no spell, but every spell shows up a little less often.')}</p>`;
-      }
-    }
   }
-  h += trimHTML();
   return h;
 }
 
@@ -2218,7 +2194,7 @@ function trimHTML() {
   const drops = r.spells.filter(s => s.mv > 0 && !s.domain && !s.excluded).map(s => ({ s, a: R.base.p[s.idx] || 0, b: R.after.p[s.idx] || 0 }))
     .filter(x => x.a - x.b >= 0.0005).sort((x, y) => (y.a - y.b) - (x.a - x.b)).slice(0, 3);
   const mv = R.maxMv ? tt(` et les remplacer par des sorts à <b style="color:var(--ink)">${R.maxMv}</b> CMC max`, ` and replace them with spells of mana value <b style="color:var(--ink)">${R.maxMv}</b> or less`) : '';
-  let h = `<h3 class="sub" style="display:flex;align-items:center;gap:8px">${tt('4. Terrains en trop ?', '4. Too many lands?')} <button type="button" class="qm" data-help="trim" aria-label="${tt('Aide : terrains en trop', 'Help: too many lands')}">?</button></h3>
+  let h = `<h3 class="sub" style="display:flex;align-items:center;gap:8px">${tt('Terrains en trop ?', 'Too many lands?')} <button type="button" class="qm" data-help="trim" aria-label="${tt('Aide : terrains en trop', 'Help: too many lands')}">?</button></h3>
     <p style="margin:0">${tt(`Vous pourriez retirer ${list} (${R.lands} → ${R.lands - n} terrains)${mv}.`, `You could cut ${list} (${R.lands} → ${R.lands - n} lands)${mv}.`)}</p>`;
   h += `<p class="note">${drops.length ? tt('Plus grosses baisses : ', 'Biggest drops: ') + drops.map(x => `${esc(x.s.name)} <span style="color:${tone(x.a)}">${pct(x.a)}</span> → <span style="color:${tone(x.b)}">${pct(x.b)}</span>`).join(', ') + '. ' : tt('Aucune carte ne baisse. ', 'No card drops. ')}${tt(`Coût du deck ${dec(R.base.cost.toFixed(1))} → ${dec(R.after.cost.toFixed(1))} (seuil : +${R.cfg.maxCost}).`, `Deck cost ${R.base.cost.toFixed(1)} → ${R.after.cost.toFixed(1)} (limit: +${R.cfg.maxCost}).`)} ${tt("L'outil ne voit pas le besoin de lancer plusieurs sorts dans le même tour : il retire donc au plus 4 terrains et en garde toujours au moins 17.", "The tool doesn't see the need to cast several spells in the same turn: so it cuts at most 4 lands and always keeps at least 17.")}</p>`;
   return h;
@@ -2508,11 +2484,16 @@ function startBuild() {
 }
 /* ---------- optimiser (4.10): iterative land swaps, starred cards first ---------- */
 // cost of one lost point of P1 by zone (Manabase.OPT_ZONES): nearly free above 95 %, expensive under 85 %
+/* 4.22: "one more land" (instead of a spell or as a 61st card) is offered only up to a land cap:
+   24 lands, 25 when the deck has spells of 5 mana or more cast the normal way (not ignored, not domain) */
+const landCap = r => r.spells.some(s => s.mv >= 5 && !s.domain && !s.excluded && !s.cmd) ? 25 : 24;
+const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
   const cands = deckCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors }));
   return { cands, locked: new Set([...locked]), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), target: optTarget(), maxCopies: cmd ? 1 : 4,
-    full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide() };
+    full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide(),
+    moreOk: !cmd && optLands(r, init) < landCap(r), offer61: !cmd && r.deckSize === 60 && !(init && init.steps.some(x => x.add61)) };
 }
 // 4.20: "reinforced optimisation" box (second, wider pass before stopping), shared by the optimiser and the domain compromise
 const optWide = () => !!store.get('optWide', true);
@@ -2530,7 +2511,7 @@ function startOpt(init, extra) {
     if (last !== mine || mine.opt !== O || !O.running) return;
     const until = Date.now() + 60; let x;
     do { x = gen.next(); } while (!x.done && Date.now() < until);
-    if (x.done) { O.running = false; O.res = x.value; O.cut = O.res.short.length ? optDefaultCut(r, O) : null; render(); return; }
+    if (x.done) { O.running = false; O.res = x.value; O.cut = O.res.more ? optDefaultCut(r, O) : null; render(); return; }
     O.evals = x.value.evals; O.round = x.value.round; O.phase = x.value.phase;
     const b = $('#optBody'); if (b) b.innerHTML = optBody(); setTimeout(step, 0);
   };
@@ -2552,6 +2533,10 @@ function optAction(a) {
     const sel = $('#optCut'), cut = sel ? sel.value : O.cut; if (!cut) return;
     const cand = O.cfg.cands.find(c => c.name === O.res.more.name); if (!cand) return;
     startOpt(Manabase.optAddLand(last.r, O.res.state, cand, cut)); return;
+  }
+  if (a === 'more61' && O && O.res && O.res.more) {
+    const cand = O.cfg.cands.find(c => c.name === O.res.more.name); if (!cand) return;
+    startOpt(Manabase.optAddLand(last.r, O.res.state, cand, null)); return;
   }
   if (a === 'apply' && O && O.res) { applyChanges(optDelta(O.res.state)); return; }
 }
@@ -2594,9 +2579,13 @@ function applyChanges(delta) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   run();
 }
+// 4.22: land suggestions below the optimiser, collapsed by default (open in Commander, where the optimiser is not offered)
+function suggHTML(cmd) {
+  return `<details class="panel" id="suggP" ${cmd || store.get('suggOpen', false) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Suggestions de terrains', 'Land suggestions')}</h2> <button type="button" class="qm" data-help="sugg" aria-label="${tt('Aide : suggestions de terrains', 'Help: land suggestions')}">?</button></summary><div style="margin-top:10px">${gainsHTML()}</div></details>`;
+}
 function optHTML() {
   if (!last || isCommander(last.r) || !last.r.spells.some(s => s.mv > 0 && !s.domain)) return ''; // not offered in Commander for now
-  return `<details class="panel opt" id="optim" ${store.get('optOpen', false) || last.opt ? 'open' : ''}><summary><h2 style="display:inline">${tt('Optimiser la manabase', 'Optimise the mana base')}</h2> <button type="button" class="qm" data-help="opt" aria-label="${tt("Aide : comment l'optimiseur fait ses choix", 'Help: how the optimiser makes its choices')}">?</button></summary><div id="optBody" style="margin-top:10px">${optBody()}</div></details>`;
+  return `<details class="panel opt" id="optim" ${store.get('optOpen', false) || last.opt ? 'open' : ''}><summary><h2 style="display:inline">${tt('Optimiser la manabase', 'Optimise the mana base')}</h2> <button type="button" class="qm" data-help="opt" aria-label="${tt("Aide : comment l'optimiseur fait ses choix", 'Help: how the optimiser makes its choices')}">?</button></summary><div id="optBody" style="margin-top:10px">${optBody()}</div>${trimHTML() ? `<div style="margin-top:22px;padding-top:4px;border-top:1px solid var(--line)">${trimHTML()}</div>` : ''}</details>`;
 }
 function optBody() {
   const r = last.r, O = last.opt, stars = r.spells.filter(s => urgent.has(s.name));
@@ -2619,7 +2608,7 @@ function optBody() {
   }
   const res = O.res, st = res.state, before = O.before, after = res.p, cut = st.cut || {};
   const named = n => `<b style="color:var(--ink)">${esc(n)}</b>`;
-  const steps = st.steps.map(x => x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}</li>`).join('');
+  const steps = st.steps.map(x => x.add61 ? `<li>+1 × ${named(x.in)} <small class="note" style="margin:0">${tt('en 61<sup>e</sup> carte', 'as a 61st card')}</small></li>` : x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}</li>`).join('');
   const delta = optDelta(st), outs = Object.entries(delta).filter(([, v]) => v < 0), ins = Object.entries(delta).filter(([, v]) => v > 0);
   const sb = Manabase.optScore(r, before, O.cfg.urgent, cut), sa = res.score; // same cards counted on both sides
   const rows = r.spells.filter(s => s.mv > 0 && !s.domain).sort((a, b) => (urgent.has(b.name) - urgent.has(a.name)) || (before[a.idx] || 0) - (before[b.idx] || 0)).map(s => {
@@ -2635,18 +2624,31 @@ function optBody() {
     <p class="note">${tt(`P1 global sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.`, `Overall P1 over ${fmtN(O.cfg.full)} hands, the same before and after.`)}${r.domain ? tt(" Le domaine n'est pas compté : gardez vos terrains importants pour le domaine avec 🔒.", ' Domain is not counted: keep the lands that matter for domain with 🔒.') : ''}</p>`;
   h += `<div class="acts">${st.steps.length ? `<button type="button" class="go" data-opt="apply">${tt('Appliquer à la liste', 'Apply to the list')}</button>` : ''}<button type="button" class="ghost" data-opt="clear">${tt('Effacer', 'Clear')}</button></div>`;
   if (st.steps.length) h += `<p class="note">${tt("« Appliquer » modifie votre liste et relance l'analyse : les petits écarts colorés montrent alors le gain, carte par carte.", '"Apply" edits your list and runs the analysis again: the small coloured deltas then show the gain, card by card.')}</p>`;
-  if (res.short.length) {
-    const tgt = O.cfg.urgent.size ? Math.round(O.cfg.target * 100) + ' %' : '76 %';
-    const shortL = `${res.short.map(n => { const s = r.spells.find(x => x.name === n); return `${esc(n)} (${pct(after[s.idx] || 0)})`; }).join(', ')}. ${tt("C'est le mieux trouvé avec ce nombre de terrains.", 'This is the best found with this land count.')}`, still = `${tt('Encore sous', 'Still under')} ${tgt}${tt(' : ', ': ')}${shortL}`;
-    if (res.more) {
-      const opts = r.spells.filter(s => s.mv > 0 && !s.cmd && s.qty - (cut[s.name] || 0) > 0).sort((a, b) => (urgent.has(a.name) - urgent.has(b.name)) || (after[a.idx] || 0) - (after[b.idx] || 0))
-        .map(s => `<option value="${esc(s.name)}" ${s.name === O.cut ? 'selected' : ''}>${esc(s.name)}${urgent.has(s.name) ? ' ★' : ''}</option>`).join('');
-      const moreTo = res.short.map(n => { const s = r.spells.find(x => x.name === n); return `${esc(n)} ${pct(res.more.after[s.idx] || 0)}`; }).join(', '), nL = r.landCount + st.steps.filter(x => x.spell).length + 1;
-      h += `<h3 class="sub" style="display:flex;align-items:center;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">${tt('Essayer avec un terrain de plus', 'Try with one more land')} <button type="button" class="qm" data-help="more" aria-label="${tt('Aide : essayer avec un terrain de plus', 'Help: try with one more land')}">?</button></h3>
-        <p class="note" style="margin-top:0">${still} ${tt(`Un terrain de plus (${named(res.more.name)}, à la place d'un sort) les porterait à : ${moreTo}, puis l'optimisation reprend avec ${nL} terrains.`, `One more land (${named(res.more.name)}, instead of a spell) would bring them to: ${moreTo}, then the optimiser resumes with ${nL} lands.`)}</p>
-        <div class="row" style="margin-top:8px"><label for="optCut">${tt('Sort à remplacer par un terrain', 'Spell to replace with a land')}</label><span style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="optCut">${opts}</select><button type="button" class="ghost" data-opt="more" style="width:auto;padding:0 18px">${tt('Essayer', 'Try it')}</button></span></div>`;
-    } else h += `<h3 class="sub">${tt('Encore sous', 'Still under')} ${tgt}</h3><p class="note" style="margin-top:0">${shortL}</p>`;
+  const tgt = O.cfg.urgent.size ? Math.round(O.cfg.target * 100) + ' %' : '76 %';
+  const shortL = res.short.map(n => { const s = r.spells.find(x => x.name === n); return `${esc(n)} (${pct(after[s.idx] || 0)})`; }).join(', ');
+  const still = res.short.length ? `${tt('Encore sous', 'Still under')} ${tgt}${tt(' : ', ': ')}${shortL}. ${tt("C'est le mieux trouvé avec ce nombre de terrains.", 'This is the best found with this land count.')}` : '';
+  const nNow = optLands(r, st), cap = landCap(r), deck60 = r.deckSize === 60;
+  h += `<h3 class="sub" style="display:flex;align-items:center;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">${tt('Essayer avec un terrain de plus', 'Try with one more land')} <button type="button" class="qm" data-help="more" aria-label="${tt('Aide : essayer avec un terrain de plus', 'Help: try with one more land')}">?</button></h3>`;
+  if (!res.more) {
+    h += `<p class="note" style="margin-top:0">${still ? still + ' ' : ''}${nNow >= cap
+      ? tt(`Déjà ${nNow} terrains : au-delà de ${cap}, un terrain de plus est rarement la solution.`, `Already ${nNow} lands: beyond ${cap}, one more land is rarely the answer.`) + (still ? ' ' + tt('Les cartes encore sous la cible sont surtout limitées par le nombre de terrains, pas par les couleurs : à vous de voir si elles peuvent arriver un tour plus tard.', 'The cards still under the target are mostly limited by the land count, not by colours: your call whether they can come a turn later.') : '')
+      : tt('Aucun terrain de plus ne change le deck de façon mesurable.', 'No extra land changes the deck measurably.')}</p>`;
+    return h;
   }
+  const M = res.more, cutNow = Object.assign({}, cut), base = Manabase.optScore(r, after, O.cfg.urgent, cutNow), s1 = Manabase.optScore(r, M.after, O.cfg.urgent, cutNow), s61 = M.after61 ? Manabase.optScore(r, M.after61, O.cfg.urgent, cutNow) : null;
+  // cards that move most (the ones still under the target first)
+  const shown = r.spells.filter(s => s.mv > 0 && !s.domain && s.qty - (cut[s.name] || 0) > 0).map(s => ({ s, a: after[s.idx] || 0, b: M.after[s.idx] || 0, c: M.after61 ? M.after61[s.idx] || 0 : null }))
+    .sort((x, y) => (res.short.includes(y.s.name) - res.short.includes(x.s.name)) || ((y.b - y.a) - (x.b - x.a))).slice(0, Math.max(4, res.short.length));
+  const cell = (v, ref) => `<td class="n" style="color:${tone(v)}">${pct(v)}${Math.abs(v - ref) >= 0.0005 ? ` <small class="${v > ref ? 'pos' : 'neg'}" style="font-size:11px">${sgn(v - ref)}</small>` : ''}</td>`;
+  const opts = r.spells.filter(s => s.mv > 0 && !s.cmd && s.qty - (cut[s.name] || 0) > 0).sort((a, b) => (urgent.has(a.name) - urgent.has(b.name)) || (after[a.idx] || 0) - (after[b.idx] || 0))
+    .map(s => `<option value="${esc(s.name)}" ${s.name === O.cut ? 'selected' : ''}>${esc(s.name)}${urgent.has(s.name) ? ' ★' : ''}</option>`).join('');
+  h += `<p class="note" style="margin-top:0">${still ? still + ' ' : ''}${tt(`Le terrain qui aide le plus : ${named(M.name)}. Deux façons de l'ajouter, sur les mêmes mains :`, `The land that helps most: ${named(M.name)}. Two ways to add it, on the same hands:`)}</p>
+    <div class="scroll"><table><thead><tr><th>${tt('Sort', 'Spell')}</th><th class="n">${tt('Actuel', 'Now')}</th><th class="n">${tt("À la place<br>d'un sort", 'Instead of<br>a spell')}</th>${M.after61 ? `<th class="n">${tt('En 61<sup>e</sup><br>carte', 'As a 61st<br>card')}</th>` : ''}</tr></thead>
+    <tbody>${shown.map(x => `<tr><td>${urgent.has(x.s.name) ? '<span style="color:var(--acc)">★</span> ' : ''}${esc(x.s.name)}</td><td class="n" style="color:${tone(x.a)}">${pct(x.a)}</td>${cell(x.b, x.a)}${M.after61 ? cell(x.c, x.a) : ''}</tr>`).join('')}
+    <tr><td class="note">${tt('Coût du deck', 'Deck cost')}</td><td class="n">${base.toFixed(0)}</td><td class="n">${s1.toFixed(0)}</td>${s61 != null ? `<td class="n">${s61.toFixed(0)}</td>` : ''}</tr></tbody></table></div>
+    <p class="note">${tt(`Puis l'optimisation reprend avec ${nNow + 1} terrains. Rien n'est proposé au-delà de ${cap} terrains. Retirer un sort a un coût que l'outil ne mesure pas.`, `Then the optimiser resumes with ${nNow + 1} lands. Nothing is offered beyond ${cap} lands. Cutting a spell has a cost the tool doesn't measure.`)}${M.after61 ? ' ' + tt('La 61<sup>e</sup> carte ne retire aucun sort, mais chaque sort sort un peu moins souvent.', 'A 61st card cuts no spell, but every spell shows up a little less often.') : ''}</p>
+    <div class="row" style="margin-top:8px"><label for="optCut">${tt('Sort à remplacer par un terrain', 'Spell to replace with a land')}</label><span style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="optCut">${opts}</select><button type="button" class="ghost" data-opt="more" style="width:auto;padding:0 18px">${tt('Essayer', 'Try it')}</button></span></div>
+    ${M.after61 ? `<div class="acts"><button type="button" class="ghost" data-opt="more61">${tt('Essayer en 61<sup>e</sup> carte', 'Try as a 61st card')}</button></div>` : ''}`;
   return h;
 }
 /* ---------- ramp in 60-card decks (4.18) ---------- */
@@ -2738,30 +2740,20 @@ const HELP = {
     <p>Le résultat montre les échanges dans l'ordre, les chances d'avoir les 5 types aux tours 2, 3 et 4 avant et après, et chaque sort avant et après. Pas proposé en Commander.</p>
     <p><b>Candidats</b> : tous les terrains à types de base, cochés ou non : shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands seulement si elles sont cochées. Un échange ne laisse jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.</p>
     <p><b>Fetchs</b> : une fetch ne va chercher qu'un terrain encore dans la bibliothèque, chacune prend son propre exemplaire, et une fetch qui n'a plus rien à chercher ne produit rien. Les triomes arrivent engagés : cherché au tour 1, il est dégagé au tour 2 ; cherché le tour où on en a besoin, il ne l'est pas.</p>`,
-  c61: () => LANG === 'en' ? `<h2 id="helpDlgT">A land as a 61st card</h2>
-    <p>The usual suggestions put a land in place of a spell. With this box, the tool also tests adding a land <b>without cutting anything</b>: the deck goes to 61 cards.</p>
-    <ul><li><b>Where to see it</b>: in "Land suggestions", at the end of point 3, under "Over the whole deck, one more land…".</li>
-    <li><b>What is tested</b>: the best land of each of the 3 best colours from point 1, plus a colourless land as a reference. The same land instead of a spell is shown just below, to compare.</li>
-    <li>It runs after the swaps of point 2, so its result shows up a little after the rest.</li>
-    <li>A 61st card cuts no spell, but every spell shows up a little less often. 60-card decks only.</li></ul>`
-  : `<h2 id="helpDlgT">Un terrain en 61<sup>e</sup> carte</h2>
-    <p>Les suggestions habituelles mettent un terrain à la place d'un sort. Avec cette case, l'outil teste aussi l'ajout d'un terrain <b>sans rien retirer</b> : le deck passe à 61 cartes.</p>
-    <ul><li><b>Où le voir</b> : dans « Suggestions de terrains », à la fin du point 3, sous « Sur l'ensemble du deck, un terrain de plus… ».</li>
-    <li><b>Ce qui est testé</b> : le meilleur terrain de chacune des 3 meilleures couleurs du point 1, plus un terrain incolore comme repère. Le même terrain à la place d'un sort est rappelé juste en dessous, pour comparer.</li>
-    <li>Le calcul se lance après les échanges du point 2 : son résultat arrive donc un peu après le reste.</li>
-    <li>Une 61<sup>e</sup> carte ne retire aucun sort, mais chaque sort sort un peu moins souvent. Decks de 60 cartes seulement.</li></ul>`,
   more: () => LANG === 'en' ? `<h2 id="helpDlgT">Try with one more land</h2>
-    <p>Some cards are still under the target (for ★ cards, 80% by default; with no ★ card, 76%) and land swaps alone can't lift them any higher. The optimiser has therefore tested one more land, in place of a spell.</p>
-    <ul><li>The land offered is the one that helps those cards most; the text shows where it would take them.</li>
-    <li><b>You pick the spell</b> that makes room: by default, the least castable card that is not ★. A ★ card is offered last.</li>
-    <li>"Try it" replaces that spell with the land, then the optimiser resumes with one more land. Nothing changes in your list until you press "Apply to the list".</li>
-    <li>Cutting a spell has a cost the tool doesn't measure: your call, depending on the deck's plan.</li></ul>`
+    <p>Once the swaps are done, the optimiser tests one more land: the one that helps your deck most. The table shows two ways to add it, on the same hands as the results:</p>
+    <ul><li><b>Instead of a spell</b>: the deck stays at 60 cards. <b>You pick the spell</b> that makes room: by default, the least castable card that is not ★ (★ cards are offered last).</li>
+    <li><b>As a 61st card</b> (60-card decks, once): no spell is cut, but every spell shows up a little less often.</li>
+    <li><b>Deck cost</b>: the optimiser's scale (lower is better, ★ cards count triple), to compare both options.</li>
+    <li>"Try it" adds the land, then the optimiser resumes from there. Nothing changes in your list until you press "Apply to the list".</li>
+    <li><b>Land cap</b>: nothing is offered beyond <b>24 lands</b>, or <b>25</b> when the deck has spells of 5 mana or more (not counting cards marked "ignore", for example the ones you cascade into, nor domain spells). More lands are rarely the answer: a card that is still clunky is mostly short of lands on its exact turn, and casting it one turn later is often fine.</li></ul>`
   : `<h2 id="helpDlgT">Essayer avec un terrain de plus</h2>
-    <p>Certaines cartes restent sous la cible (pour les cartes ★, 80 % par défaut ; sans carte ★, 76 %) et les échanges de terrains seuls ne les font plus monter. L'optimiseur a donc testé un terrain de plus, à la place d'un sort.</p>
-    <ul><li>Le terrain proposé est celui qui aide le plus ces cartes ; le texte montre où il les porterait.</li>
-    <li><b>Vous choisissez le sort</b> qui laisse sa place : par défaut, la carte la moins jouable qui n'est pas ★. Les cartes ★ sont proposées en dernier.</li>
-    <li>« Essayer » remplace ce sort par le terrain, puis l'optimisation reprend avec un terrain de plus. Rien ne change dans votre liste tant que vous n'appuyez pas sur « Appliquer à la liste ».</li>
-    <li>Retirer un sort a un coût que l'outil ne mesure pas : à vous de voir selon le plan du deck.</li></ul>`,
+    <p>Une fois les échanges faits, l'optimiseur teste un terrain de plus : celui qui aide le plus votre deck. Le tableau montre deux façons de l'ajouter, sur les mêmes mains que les résultats :</p>
+    <ul><li><b>À la place d'un sort</b> : le deck reste à 60 cartes. <b>Vous choisissez le sort</b> qui laisse sa place : par défaut, la carte la moins jouable qui n'est pas ★ (les cartes ★ sont proposées en dernier).</li>
+    <li><b>En 61<sup>e</sup> carte</b> (decks de 60 cartes, une seule fois) : aucun sort n'est retiré, mais chaque sort sort un peu moins souvent.</li>
+    <li><b>Coût du deck</b> : l'échelle de l'optimiseur (plus bas = mieux, cartes ★ triples), pour comparer les deux options.</li>
+    <li>« Essayer » ajoute le terrain, puis l'optimisation reprend à partir de là. Rien ne change dans votre liste tant que vous n'appuyez pas sur « Appliquer à la liste ».</li>
+    <li><b>Plafond</b> : rien n'est proposé au-delà de <b>24 terrains</b>, ou <b>25</b> si le deck a des sorts à 5 mana ou plus (sans compter les cartes marquées « ignorer », par exemple celles qu'on lance en cascade, ni les sorts à domaine). Plus de terrains est rarement la solution : une carte encore difficile manque surtout de terrains pile à son tour, et la lancer un tour plus tard passe souvent très bien.</li></ul>`,
   acc: accHelpHTML,
   opt: () => LANG === 'en' ? `<h2 id="helpDlgT">How the optimiser makes its choices</h2>
     <p>Not all castability points are worth the same. Going from 97% to 95% on a card barely shows in a game; going from 78% to 80% really changes that card's life. So the optimiser thinks in terms of <b>cost</b>: each point a card is missing to reach 100% costs more or less depending on the zone it falls in.</p>${zonesTable()}
@@ -2770,7 +2762,8 @@ const HELP = {
     <li><b>★ cards count triple</b>: tap the ☆ of a spell to mark it as a key card.</li>
     <li><b>No swaps for nothing</b>: a swap is only kept if it lowers the deck's cost by at least 0.2%.</li>
     <li><b>A second look before stopping</b>: each step tests the 5 most promising lands in detail. With the "Reinforced optimisation" box (checked by default), if none of them is good enough, a wider pass tests 12 before giving up: a tapped triome looks weak at first sight but can be the best swap for a basic.</li>
-    <li><b>A target for ★ cards</b> (80% by default): if one stays below it, the tool offers to try one more land in place of a spell you pick.</li>
+    <li><b>A target for ★ cards</b> (80% by default): the cards still below it are listed under the results.</li>
+    <li><b>Try with one more land</b> (at the foot of the results): the land that helps most, in place of a spell you pick or as a 61st card, up to 24 lands (25 with spells of 5 mana or more).</li>
     <li><b>🔒 lands are never cut</b>, nor colourless utility lands. Candidates come from the families checked in the "Suggested lands (budget)" tab. Domain is not counted.</li>
     <li><b>Same hands</b> as the analysis on screen, so every gain comes from the swap, not from luck.</li>
     <li><b>Build the mana base</b> starts from about ten basics and lands from your checked families (keeping 🔒 lands), then runs the same optimiser.</li></ul>`
@@ -2781,7 +2774,8 @@ const HELP = {
     <li><b>Les cartes ★ comptent triple</b> : touchez le ☆ d'un sort pour en faire une carte urgente.</li>
     <li><b>Pas d'échange pour rien</b> : un échange n'est gardé que s'il fait baisser le coût du deck d'au moins 0,2 %.</li>
     <li><b>Un second regard avant de s'arrêter</b> : chaque étape teste en détail les 5 terrains les plus prometteurs. Avec la case « Optimisation renforcée » (cochée par défaut), si aucun ne suffit, une passe plus large en teste 12 avant d'abandonner : un triome engagé paraît faible au premier tri mais peut être le meilleur échange contre une basique.</li>
-    <li><b>Une cible pour les ★</b> (80 % par défaut) : si l'une d'elles reste en dessous, l'outil propose d'essayer un terrain de plus à la place d'un sort que vous choisissez.</li>
+    <li><b>Une cible pour les ★</b> (80 % par défaut) : les cartes encore en dessous sont signalées sous les résultats.</li>
+    <li><b>Essayer avec un terrain de plus</b> (au pied des résultats) : le terrain qui aide le plus, à la place d'un sort que vous choisissez ou en 61<sup>e</sup> carte, jusqu'à 24 terrains (25 avec des sorts à 5 mana ou plus).</li>
     <li><b>Les terrains 🔒 ne sont jamais retirés</b>, pas plus que les terrains utilitaires incolores. Les candidats viennent des familles cochées dans l'onglet « Terrains suggérés (budget) ». Le domaine n'est pas compté.</li>
     <li><b>Mêmes mains</b> que l'analyse affichée : chaque gain vient de l'échange, pas du hasard.</li>
     <li><b>Construire la manabase</b> part d'une dizaine de basiques et de terrains de vos familles cochées (en gardant les terrains 🔒), puis lance le même optimiseur.</li></ul>`,
@@ -2791,7 +2785,6 @@ const HELP = {
     <li><b>1. Missing colours</b>: the land that would help most if added in place of a spell, keeping only what its colour brings on top of any land.</li>
     <li><b>2. Swap a land</b>: the lands of the two best colours of point 1 tested in place of each of your lands (land count unchanged).</li>
     <li><b>3. Cards limited by land count</b>: what replacing a spell with a land of any colour would bring them. Cutting a spell has a cost the tool doesn't measure.</li>
-    <li><b>4. Too many lands?</b> (60-card decks, only when lands can go): how many lands could become spells, and up to which mana value. Its own "?" explains the limits.</li>
     <li><b>Candidates</b>: for each colour combination, the first 5 families checked in the "Suggested lands (budget)" tab (all of them in Commander). On a near tie, your favourite family wins.</li>
     <li><b>In the spell list</b>, the circled symbol shows the colour that would help that spell most; the "+" means one more land of any colour gains at least as much as choosing the colour.</li></ul>`
   : `<h2 id="helpDlgT">Suggestions de terrains</h2>
@@ -2800,7 +2793,6 @@ const HELP = {
     <li><b>1. Couleurs qui manquent</b> : le terrain qui aiderait le plus s'il remplaçait un sort, en ne gardant que ce que sa couleur apporte en plus de n'importe quel terrain.</li>
     <li><b>2. Échanger un terrain</b> : les terrains des deux meilleures couleurs du point 1, testés à la place de chacun de vos terrains (nombre de terrains inchangé).</li>
     <li><b>3. Cartes limitées par le nombre de terrains</b> : ce que leur rapporterait un sort remplacé par un terrain de n'importe quelle couleur. Retirer un sort a un coût que l'outil ne mesure pas.</li>
-    <li><b>4. Terrains en trop ?</b> (decks de 60 cartes, seulement quand des terrains peuvent partir) : combien de terrains pourraient devenir des sorts, et jusqu'à quel coût. Son propre « ? » explique les limites.</li>
     <li><b>Candidats</b> : pour chaque combinaison de couleurs, les 5 premières familles cochées dans l'onglet « Terrains suggérés (budget) » (toutes en Commander). En cas de quasi-égalité, votre famille préférée passe devant.</li>
     <li><b>Dans la liste des sorts</b>, le symbole entouré indique la couleur qui ferait le plus progresser ce sort ; le « + » qu'un terrain de plus, quelle que soit sa couleur, rapporte au moins autant que le choix de la couleur.</li></ul>`,
 };
@@ -2826,7 +2818,7 @@ function render() {
     return `<tr><td class="nm">${isCommander(r) ? '' : `<button type="button" class="star lock" data-lock="${esc(l.name)}" aria-pressed="${locked.has(l.name)}" aria-label="${tt('Garder ce terrain', 'Keep this land')}" title="${tt("Garder ce terrain (l'optimiseur ne le retire pas)", "Keep this land (the optimiser won't cut it)")}">${locked.has(l.name) ? '🔒' : '🔓'}</button>`}${esc(l.name)} <small>×${l.qty}${l.fetch ? ' · fetch' : ''}${l.mdfc ? ' · MDFC' : ''}${l.etbAuto === 'karoo' ? ' · <span title="' + tt('Calcul approximatif, voir sous le tableau', 'Rough estimate, see below the table') + '">⚠</span>' : ''}</small></td><td style="white-space:nowrap">${l.fetch && l.lastColors !== l.colors ? colorsHTML(l.lastColors) + `<span style="opacity:.45" title="${tt('Via un terrain qui arrive engagé ou sous condition', 'Through a land that enters tapped or conditionally')}">${colorsHTML(l.colors & ~l.lastColors)}</span>` : l.flt && !l.colors ? '' : colorsHTML(l.colors)}${l.cond ? `<span style="opacity:.45" title="${tt('Seulement si un terrain du bon type est en jeu', 'Only if a land of the right type is in play')}">${colorsHTML(l.cond)}</span>` : ''}${l.flt ? `<span style="opacity:.45" title="${l.fltAny ? tt('Avec un autre terrain : une de chaque couleur', 'With another land: one of each colour') : tt("Avec un autre terrain d'une de ces couleurs", 'With another land of one of these colours')}">${colorsHTML(l.flt)}</span>` : ''}</td><td><select data-land="${esc(l.name)}" aria-label="${tt('Entrée de', 'Entry of')} ${esc(l.name)}">${opts}</select></td><td class="n">${bar(l.quality, pl && pl.quality)}</td></tr>`;
   }).join('');
   const cmdOn = isCommander(r), cmdMode = cmdOn && store.get('cmdView', 'cmd') === 'cmd';
-  $('#c61row').hidden = cmdOn; $('#accRow').hidden = cmdOn; $('#xRow').hidden = !r.spells.some(s => s.cost && s.cost.hasX);
+  $('#accRow').hidden = cmdOn; $('#xRow').hidden = !r.spells.some(s => s.cost && s.cost.hasX);
   updateCmdPicker(r);
   $('#out').innerHTML = (cmdOn ? `<div class="warn" style="border-left-color:var(--acc)">${tt('Deck Commander détecté.', 'Commander deck detected.')} ${cmdMode ? `${tt('Tableau Commander affiché (délais et accélération).', 'Commander dashboard shown (delays and ramp).')} <button type="button" class="link" data-view="classic">${tt('Afficher la vue classique', 'Show the classic view')}</button>` : `${tt('Vue classique affichée (lancement exactement au tour égal au coût).', 'Classic view shown (cast exactly on the turn equal to the cost).')} <button type="button" class="link" data-view="cmd">${tt('Afficher le tableau Commander', 'Show the Commander dashboard')}</button>`}</div>` : '') + `
     ${r.missing.length ? `<div class="warn">${tt('Cartes non reconnues (ignorées)', 'Unrecognised cards (ignored)')} : ${r.missing.map(esc).join(', ')}</div>` : ''}
@@ -2840,8 +2832,8 @@ function render() {
     </div>
     <div class="panel"><h2>${tt('Land drops à temps', 'Land drops on time')}</h2><div class="drops">${drops}</div>${keepHTML(r)}<p class="note">${tt("Probabilité d'avoir au moins N terrains au tour N", 'Probability of having at least N lands on turn N')} (${onDraw ? tt('en piochant', 'on the draw') : tt('en commençant', 'on the play')}, ${$('#mul').checked ? `${tt('en gardant les mains de', 'keeping hands of')} ${$('#mmin').value} ${tt('à', 'to')} ${$('#mmax').value} ${tt('terrains', 'lands')}${$('#mfree').checked ? tt(', 1er mulligan gratuit', ', free first mulligan') : ''}` : tt('sans mulligan', 'no mulligan')}).</p></div>
     ${cmdMode ? cmdHTML(r) : `    <div class="panel"><h2>${tt('Sorts', 'Spells')}</h2>${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 avec accélération', 'P1 with ramp'), 'n') : ''}${th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n')}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
-    <div class="panel"><h2 style="display:flex;align-items:center;gap:8px">${tt('Suggestions de terrains', 'Land suggestions')} <button type="button" class="qm" data-help="sugg" aria-label="${tt('Aide : suggestions de terrains', 'Help: land suggestions')}">?</button></h2>${gainsHTML()}</div>
     ${optHTML()}
+    ${suggHTML(cmdOn)}
     <details class="panel" id="landsP" ${store.get('landsOpen', false) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Terrains détectés dans votre liste', 'Lands found in your list')}</h2></summary>
       <p class="note">${tt("C'est ici que vous verrouillez 🔒 les terrains que l'optimiseur de manabase ne doit pas retirer.", "This is where you lock 🔒 the lands the mana base optimiser must not cut.")}</p><div class="scroll"><table id="tl"><thead><tr>${th('lands', 'name', tt('Terrain', 'Land'))}<th>${tt('Produit', 'Makes')}</th><th>${tt('Entrée', 'Enters')}</th>${th('lands', 'quality', tt('Qualité', 'Quality'), 'n')}</tr></thead><tbody>${lands}</tbody></table></div>
       ${r.lands.some(l => l.etbAuto === 'karoo') ? `<div class="warn">${tt("⚠ Bouncelands : calcul approximatif. L'outil ne sait pas représenter une carte qui donne deux manas et renvoie un terrain qu'on rejoue. Elles sont comptées prudemment : engagées, un seul mana au choix, et pas avant le tour 3. Leurs chiffres sont donc plutôt sous-estimés.", "⚠ Bouncelands: rough estimate. The tool can't model a card that makes two mana and returns a land you replay. They are counted conservatively: tapped, one mana of either colour, and not before turn 3. Their numbers are rather underestimated.")}</div>` : ''}
@@ -2874,7 +2866,7 @@ function render() {
     </details>`}`;
 }
 
-$('#out').addEventListener('toggle', e => { if (e.target.id === 'domaine') store.set('domOpen', e.target.open); if (e.target.id === 'optim') store.set('optOpen', e.target.open); if (e.target.id === 'landsP') store.set('landsOpen', e.target.open); if (e.target.id === 'typesP') store.set('typesOpen', e.target.open); }, true);
+$('#out').addEventListener('toggle', e => { if (e.target.id === 'domaine') store.set('domOpen', e.target.open); if (e.target.id === 'optim') store.set('optOpen', e.target.open); if (e.target.id === 'landsP') store.set('landsOpen', e.target.open); if (e.target.id === 'suggP' && !isCommander(last.r)) store.set('suggOpen', e.target.open); if (e.target.id === 'typesP') store.set('typesOpen', e.target.open); }, true);
 $('#out').addEventListener('click', e => {
   const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); e.stopPropagation(); openHelp(hb.dataset.help); return; }
   const vw = e.target.closest('[data-view]'); if (vw) { store.set('cmdView', vw.dataset.view); render(); return; }
