@@ -1395,6 +1395,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // fetches never outnumber the lands they can fetch
     const excess = stX => { const x = stateCounts(r, stX); return fetchExcess(x.all, x.counts); };
     const capOk = (op, cls) => excess(withOps([op], cls ? [cls] : null)) <= Math.max(0, excess(st));
+    // 4.27: family-wide caps (cfg.caps = { famId: { max, names } }, original duals): no more lands of a family once its total is reached
+    const famFull = c => { const k = c.capFam && cfg.caps && cfg.caps[c.capFam]; return !!k && k.names.reduce((a, n) => a + (S.qty[n] || 0), 0) >= k.max; };
     let evals = 0;
     /* 4.23: quick first pass. Up to 9 families can be checked; when a colour combination has more than cfg.preKeep
        candidates, each one is tried once on fewer hands (in place of a spell, same hands for all) and only the preKeep
@@ -1461,7 +1463,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     for (let round = 0; round < (cfg.maxRounds || 12); round++) {
       const { counts } = stateCounts(r, st), stCls = stateClasses(r, st);
       const cur = sc(st, screen); evals++; yield { round, evals, phase: 'screen' };
-      const cands = cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)));
+      const cands = cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)) && !famFull(c));
       const addG = [];
       for (const c of cands) {
         const [k, cls] = idxOf(c);
@@ -1516,7 +1518,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // 4.22: always offered (not only when cards stay under the target), within the land cap set by the page
     if (!cfg.dom && (cfg.moreOk == null ? short.length : cfg.moreOk)) {
       let bestAdd = null;
-      for (const c of cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)))) {
+      for (const c of cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)) && !famFull(c))) {
         const [k, cls] = idxOf(c);
         const pp = runState(r, withOps([[-1, k]], cls ? [cls] : null), screen, cfg.accel); evals++; yield { phase: 'more', evals };
         const g = score(runState(r, st, screen, cfg.accel)) - score(pp);
@@ -1879,7 +1881,7 @@ function renderFam() {
       else if (p.on) badge = `<span class="bdg">${tt('toujours testé si coché', 'always tested when checked')}</span>`;
       const prevJ = j > 0, nextJ = j < items.length - 1;
       rows += `<div class="fam${p.on || veiled ? '' : ' off'}${veiled ? ' veiled' : ''}"><input type="checkbox" data-fam="${p.id}" ${p.on ? 'checked' : ''} ${lock || veiled ? 'disabled' : ''} aria-label="${esc(famLabel(f))}"${lock ? ` title="${tt('Déjà 9 familles cochées', '9 families already checked')}"` : ''}>
-      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && p.on && !f.cmdOnly ? `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${[1, 2, 3, 4].map(n => `<option${n === (p.lim || 4) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${tt('exemplaire(s)', 'copy(ies)')}</label></span>` : ''}</div>
+      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && p.on && !f.cmdOnly ? `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${Array.from({ length: limMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === (p.lim || limMax(p.id)) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${p.id === 'dual' ? tt('en tout dans le deck', 'in all in the deck') : tt('exemplaire(s)', 'copy(ies)')}</label></span>` : ''}</div>
       <div class="mv"><button type="button" data-up="${i}" ${prevJ ? '' : 'disabled'} aria-label="${tt('Monter', 'Move up')}">↑</button><button type="button" data-down="${i}" ${nextJ ? '' : 'disabled'} aria-label="${tt('Descendre', 'Move down')}">↓</button></div>
       ${veiled ? `<div class="veil"><span>${tt('Aucune basique dans votre liste', 'No basic land in your list')}</span> <button type="button" class="qm" data-help="nobasic" aria-label="${tt('Aide : pourquoi grisée', 'Help: why greyed out')}">?</button></div>` : ''}</div>`;
     });
@@ -2400,7 +2402,7 @@ let famPrefs = (() => {
   if (PRESETS[famPreset]) return presetPrefs(famPreset); // 4.23: a player still on a preset gets its current content
   const saved = store.get('fam', null), byId = Object.fromEntries(FAMILIES.map(f => [f.id, f]));
   if (!Array.isArray(saved)) { famPreset = 'mid'; return presetPrefs('mid'); }
-  const list = saved.filter(x => byId[x.id]).map(x => Object.assign({ id: x.id, on: !!x.on }, x.imp && x.on && famImposable(x.id) ? { imp: Math.min(impMax(x.id), Math.max(1, +x.imp || 4)) } : {}, x.lim && famLimitable(x.id) ? { lim: Math.min(4, Math.max(1, +x.lim)) } : {}));
+  const list = saved.filter(x => byId[x.id]).map(x => Object.assign({ id: x.id, on: !!x.on }, x.imp && x.on && famImposable(x.id) ? { imp: Math.min(impMax(x.id), Math.max(1, +x.imp || 4)) } : {}, x.lim && famLimitable(x.id) ? { lim: Math.min(limMax(x.id), Math.max(1, +x.lim)) } : {}));
   FAMILIES.forEach(f => { if (!list.some(x => x.id === f.id)) list.splice(Math.max(0, list.length - 1), 0, { id: f.id, on: false }); });
   return sortBlocks(list); // custom setting kept as it is, shown in blocks
 })();
@@ -2414,7 +2416,15 @@ const hasBasics = r => !!(r && r.lands.some(l => l.basic));
    first, whatever the calculation says (their effect is not measured), then stay like 🔒 lands */
 function famImposable(id) { return famBlock(id) === 'tap' || id === 'triome' || id === 'artu'; }
 function famLimitable(id) { return famBlock(id) === 'five' || id === 'dual'; } // 4.25: cap per land (5-colour lands, original duals)
-const famLim = id => { const p = famPrefs.find(x => x.id === id); return p && p.lim && famLimitable(id) ? p.lim : 4; };
+// 4.27: for original duals the cap is a total for the whole family (1 to 20, none by default); 5-colour lands are one card each
+function limMax(id) { return id === 'dual' ? 20 : 4; }
+const famLimRaw = id => { const p = famPrefs.find(x => x.id === id); return p && p.lim && famLimitable(id) ? p.lim : null; };
+const famLim = id => Math.min(4, famLimRaw(id) || 4);
+// family-wide caps for the optimiser: { famId: { max, names } }
+function famCaps() {
+  const out = {}; const m = famLimRaw('dual'); if (m && m < limMax('dual')) out.dual = { max: m, names: [...famNames(famById('dual'))] };
+  return out;
+}
 function impMax(id) { return famAutoImp(id) ? 12 : 4; } // 4.27: every family imposed by checking it goes up to 12 in all (still 4 copies max per land); triomes 4 // 4.25: artifact decks want more (still 4 copies max per land)
 // 4.27: always-tapped families and artifact lands are imposed as soon as they are checked (one counter, 4 by default);
 // triomes with types keep their 📌 button
@@ -2457,6 +2467,7 @@ function buildCandidates(r, combos) {
     const c = Manabase.lookup(DB, n); if (!c || !c.l) return false;
     const cap = f.id === 'basic' ? 99 : Math.min(maxCopies, famLim(f.id)); // 4.25: 5-colour lands can be capped (1 to 4)
     if (owned(c.n) >= cap) return false;
+    const fc = famCaps()[f.id]; if (fc && fc.names.reduce((a, x) => a + owned(x), 0) >= fc.max) return false; // 4.27: family total reached
     if (out.some(o => o.name === c.n)) return true;
     const cls = Manabase.candidateClass(r, c); if (!cls) return false;
     const colors = 'WUBRG'.split('').filter(k => cls.colors & Manabase.COL[k]);
@@ -2685,8 +2696,8 @@ const accFor = r => !isCommander(r) && $('#acc').checked && Manabase.accelList(r
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
-  const cands = deckCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max }));
-  return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), target: optTarget(), maxCopies: cmd ? 1 : 4,
+  const cands = deckCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max, capFam: c.fam }));
+  return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), target: optTarget(), maxCopies: cmd ? 1 : 4,
     full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide(),
     preKeep: cmd ? 0 : OPT_KEEP,
     accel: accFor(r), moreOk: !cmd && optLands(r, init) < landCap(r), offer61: !cmd && r.deckSize === 60 && !(init && init.steps.some(x => x.add61)) };
