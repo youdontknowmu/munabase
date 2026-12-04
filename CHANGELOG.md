@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.25
+
+Nouvelles familles. Artefacts-terrains dégagés (Ancient Den, Seat of the Synod, Vault of Whispers, Great Furnace, Tree of Tales ; Darksteel Citadel quand on les impose) et engagés (bridges de MH2), imposables jusqu'à 12 au total pour les decks artefacts, jamais plus de 4 d'un même terrain. Bloc « 5 couleurs » tout en bas, une ligne par terrain (Mana Confluence, City of Brass, Gemstone Mine, Exotic Orchard, Forbidden Orchard, Reflecting Pool), jamais coché d'office et hors des 9, car ces terrains passent devant tout le reste dès qu'ils sont cochés ; ⚠ calcul optimiste signalé (vie perdue, 3 utilisations de Gemstone Mine, couleurs adverses d'Exotic Orchard). Réglage « au plus 1 à 4 exemplaires » sur ces terrains et sur les duals originales (prix). Command Tower et Path of Ancestry affichées et proposées seulement en Commander (Command Tower testée d'office, Path of Ancestry si cochée), jamais en 60 cartes. Sans ces familles, chiffres et optimiseur identiques à la 4.24.
+
+Télécharger / Download : [Manabase-4.25.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.25.apk)
+
 ## 4.24
 
 Bouton « 📌 Imposer » sur les familles engagées (gainlands, temples, surveil lands, manlands, bouncelands) et les triomes avec types, avec un nombre d'exemplaires de 1 à 4 (4 par défaut). Le calcul ne voit que le mana, pas l'effet (surveil, scry, vie, cycling) : une famille engagée n'était presque jamais proposée face aux dégagées, même jouée pour son effet. L'optimiseur met d'abord les meilleurs terrains de la famille pour les couleurs du deck, un par un, jusqu'au nombre voulu (ceux déjà dans la liste comptent, il peut doubler un même terrain), puis optimise le reste autour ; ces terrains ne sont plus jamais retirés (optimiseur, domaine, « Terrains en trop ? »). « Construire la manabase » les laisse choisir par l'optimiseur. Une famille imposée compte dans les 9. Note et aide « ? » dans le bloc des engagées. Sans famille imposée, chiffres et optimiseur identiques à la 4.23.
