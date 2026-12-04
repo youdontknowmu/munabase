@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.27
+
+Cocher une famille toujours engagée (gainlands, temples, surveil, manlands, bouncelands, bridges) ou les artefacts-terrains dégagés l'impose d'office, avec un seul compteur − / + (1 à 4, 4 par défaut ; jusqu'à 12 pour les artefacts-terrains) : cochées sans être imposées, elles n'étaient presque jamais proposées face aux dégagées. Le bouton 📌 séparé ne reste que pour les triomes avec types. Sans famille engagée cochée, chiffres et optimiseur identiques à la 4.26.
+
+Télécharger / Download : [Manabase-4.27.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.27.apk)
+
 ## 4.26
 
 Accélération ⚡ : avec « Compter l'accélération ⚡ » cochée, la colonne P1 devient « P1 ⚡ » (accélération comprise) et le P1 sans accélération passe dans une dernière colonne à droite, « P1 sans ⚡ » ; tuile « P1 moyen ⚡ ». L'optimiseur (avec « Essayer avec un terrain de plus ») et « Terrains en trop ? » travaillent alors sur le P1 ⚡ (simulation de l'accélération sur la liste modifiée, mêmes mains avant et après), en ne proposant toujours que des terrains : un sort que les dorks et rocks rendent jouable ne pousse plus à ajouter des terrains. Environ 5 fois plus lent dans ce cas ; case décochée, ou deck sans accélération reconnue : calcul et résultats strictement identiques à la 4.25. Les suggestions de terrains restent sur le P1 sans accélération. Pourcentage et écart d'une même cellule gardés sur une ligne (ils pouvaient déborder sur la colonne voisine sur mobile). Chiffres identiques sur les 4 decks de test.
