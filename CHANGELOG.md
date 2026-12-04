@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.28
+
+Mise à jour depuis l'application Android : à chaque lancement, l'appli lit `version.json` dans le dépôt GitHub (généré par `make_github.py` à partir de `AndroidManifest.xml`) ; si une version plus récente existe, un bandeau « Nouvelle version X disponible » propose **Mettre à jour** (ou Plus tard, ou Quoi de neuf ?). L'appli télécharge l'APK elle-même avec la progression, vérifie qu'il s'agit bien de Manabase en version plus récente, puis ouvre l'écran d'installation d'Android : un clic pour confirmer, réglages conservés (même clé `manabase.jks`). La première fois, Android demande d'autoriser Manabase à installer des applications (permission `REQUEST_INSTALL_PACKAGES`, petit `ApkProvider` qui ne sert que `update.apk`). En cas d'échec, lien pour télécharger l'APK avec le navigateur. Rien ne change sur la page web ni dans les calculs.
+
+Télécharger / Download : [Manabase-4.28.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.28.apk)
+
 ## 4.27
 
 Cocher une famille toujours engagée (gainlands, temples, surveil, manlands, bouncelands, bridges) ou les artefacts-terrains dégagés l'impose d'office, avec un seul compteur − / + : un minimum pour toute la famille, de 1 à 12 (4 par défaut), jamais plus de 4 d'un même terrain (en 3 couleurs, 6 surveil = par exemple 4 + 2) ; l'optimiseur choisit la répartition et n'en ajoute presque jamais d'autres de lui-même. À l'inverse, 5 couleurs et duals originales gardent un maximum : « au plus 1 à 4 » pour chaque terrain 5 couleurs, et pour les duals originales un plafond total pour toute la famille, « au plus N en tout dans le deck » (1 à 20, aucun par défaut ; duals déjà dans la liste comprises ; suggestions et optimiseur, `famCaps`/`cfg.caps`) : cochées sans être imposées, elles n'étaient presque jamais proposées face aux dégagées. Le bouton 📌 séparé ne reste que pour les triomes avec types. Sans famille engagée cochée, chiffres et optimiseur identiques à la 4.26.
