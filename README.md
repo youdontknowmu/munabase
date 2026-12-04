@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.26 / What's new
+## ✨ Nouveautés de la version 4.27 / What's new
 
-Accélération ⚡ : avec « Compter l'accélération ⚡ » cochée, la colonne P1 devient « P1 ⚡ » (accélération comprise) et le P1 sans accélération passe dans une dernière colonne à droite, « P1 sans ⚡ » ; tuile « P1 moyen ⚡ ». L'optimiseur (avec « Essayer avec un terrain de plus ») et « Terrains en trop ? » travaillent alors sur le P1 ⚡ (simulation de l'accélération sur la liste modifiée, mêmes mains avant et après), en ne proposant toujours que des terrains : un sort que les dorks et rocks rendent jouable ne pousse plus à ajouter des terrains. Environ 5 fois plus lent dans ce cas ; case décochée, ou deck sans accélération reconnue : calcul et résultats strictement identiques à la 4.25. Les suggestions de terrains restent sur le P1 sans accélération. Pourcentage et écart d'une même cellule gardés sur une ligne (ils pouvaient déborder sur la colonne voisine sur mobile). Chiffres identiques sur les 4 decks de test.
+Cocher une famille toujours engagée (gainlands, temples, surveil, manlands, bouncelands, bridges) ou les artefacts-terrains dégagés l'impose d'office, avec un seul compteur − / + : un minimum pour toute la famille, de 1 à 12 (4 par défaut), jamais plus de 4 d'un même terrain (en 3 couleurs, 6 surveil = par exemple 4 + 2) ; l'optimiseur choisit la répartition et n'en ajoute presque jamais d'autres de lui-même. À l'inverse, 5 couleurs et duals originales gardent un maximum : « au plus 1 à 4 » pour chaque terrain 5 couleurs, et pour les duals originales un plafond total pour toute la famille, « au plus N en tout dans le deck » (1 à 20, aucun par défaut ; duals déjà dans la liste comprises ; suggestions et optimiseur, `famCaps`/`cfg.caps`) : cochées sans être imposées, elles n'étaient presque jamais proposées face aux dégagées. Le bouton 📌 séparé ne reste que pour les triomes avec types. Sans famille engagée cochée, chiffres et optimiseur identiques à la 4.26.
 
 ---
 
