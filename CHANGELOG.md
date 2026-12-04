@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.29
+
+« Construire la manabase » complète la liste jusqu'à 60 cartes : en deck 60, le champ « Nombre de terrains » vaut par défaut les terrains de la liste plus les cartes manquantes, soit 60 moins le nombre de sorts (une liste de 59 cartes avec 24 terrains propose 25), avec une note « Votre liste fait N cartes : X terrains par défaut pour arriver à 60 ». Avant, il reprenait le nombre de terrains de la liste, donc un sort retiré sans remplaçant donnait une base de 59 cartes (et l'option « Essayer avec un terrain de plus » ne s'active qu'à 60 pile). Liste de sorts seule : inchangé (37 sorts → 23). Commander et listes de 60 cartes ou plus : inchangé. Accélération ⚡ : Chromatic Lantern rend aussi tous les terrains de toutes les couleurs une fois en jeu (avant, seulement son mana à elle) ; même effet pour Joiner Adept, Prismatic Omen et Dryad of the Ilysian Grove, ajoutées aux accélérateurs détectés (« terrains toutes couleurs »), jamais suggérées. Dès le tour qui suit leur arrivée, un sort passe si les terrains dégagés donnent assez de mana, les couleurs venant des terrains ou du mana en plus (`PRISM`, `prismPay` dans engine.js). Sans ces cartes, ou case ⚡ décochée : calcul strictement identique. Chiffres identiques à la 4.28 sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.29.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.29.apk)
+
 ## 4.28
 
 Mise à jour depuis l'application Android : à chaque lancement, l'appli lit `version.json` dans le dépôt GitHub (généré par `make_github.py` à partir de `AndroidManifest.xml`) ; si une version plus récente existe, un bandeau « Nouvelle version X disponible » propose **Mettre à jour** (ou Plus tard, ou Quoi de neuf ?). L'appli télécharge l'APK elle-même avec la progression, vérifie qu'il s'agit bien de Manabase en version plus récente, puis ouvre l'écran d'installation d'Android : un clic pour confirmer, réglages conservés (même clé `manabase.jks`). La première fois, Android demande d'autoriser Manabase à installer des applications (permission `REQUEST_INSTALL_PACKAGES`, petit `ApkProvider` qui ne sert que `update.apk`). En cas d'échec, lien pour télécharger l'APK avec le navigateur. Rien ne change sur la page web ni dans les calculs.
