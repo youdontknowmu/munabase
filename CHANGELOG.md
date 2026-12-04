@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.26
+
+Accélération ⚡ : avec « Compter l'accélération ⚡ » cochée, la colonne P1 devient « P1 ⚡ » (accélération comprise) et le P1 sans accélération passe dans une dernière colonne à droite, « P1 sans ⚡ » ; tuile « P1 moyen ⚡ ». L'optimiseur (avec « Essayer avec un terrain de plus ») et « Terrains en trop ? » travaillent alors sur le P1 ⚡ (simulation de l'accélération sur la liste modifiée, mêmes mains avant et après), en ne proposant toujours que des terrains : un sort que les dorks et rocks rendent jouable ne pousse plus à ajouter des terrains. Environ 5 fois plus lent dans ce cas ; case décochée, ou deck sans accélération reconnue : calcul et résultats strictement identiques à la 4.25. Les suggestions de terrains restent sur le P1 sans accélération. Pourcentage et écart d'une même cellule gardés sur une ligne (ils pouvaient déborder sur la colonne voisine sur mobile). Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.26.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.26.apk)
+
 ## 4.25
 
 Nouvelles familles. Artefacts-terrains dégagés (Ancient Den, Seat of the Synod, Vault of Whispers, Great Furnace, Tree of Tales ; Darksteel Citadel quand on les impose) et engagés (bridges de MH2), imposables jusqu'à 12 au total pour les decks artefacts, jamais plus de 4 d'un même terrain. Bloc « 5 couleurs » tout en bas, une ligne par terrain (Mana Confluence, City of Brass, Gemstone Mine, Exotic Orchard, Forbidden Orchard, Reflecting Pool), jamais coché d'office et hors des 9, car ces terrains passent devant tout le reste dès qu'ils sont cochés ; ⚠ calcul optimiste signalé (vie perdue, 3 utilisations de Gemstone Mine, couleurs adverses d'Exotic Orchard). Réglage « au plus 1 à 4 exemplaires » sur ces terrains et sur les duals originales (prix). Command Tower et Path of Ancestry affichées et proposées seulement en Commander (Command Tower testée d'office, Path of Ancestry si cochée), jamais en 60 cartes. Sans ces familles, chiffres et optimiseur identiques à la 4.24.
