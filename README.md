@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.24 / What's new
+## ✨ Nouveautés de la version 4.25 / What's new
 
-Bouton « 📌 Imposer » sur les familles engagées (gainlands, temples, surveil lands, manlands, bouncelands) et les triomes avec types, avec un nombre d'exemplaires de 1 à 4 (4 par défaut). Le calcul ne voit que le mana, pas l'effet (surveil, scry, vie, cycling) : une famille engagée n'était presque jamais proposée face aux dégagées, même jouée pour son effet. L'optimiseur met d'abord les meilleurs terrains de la famille pour les couleurs du deck, un par un, jusqu'au nombre voulu (ceux déjà dans la liste comptent, il peut doubler un même terrain), puis optimise le reste autour ; ces terrains ne sont plus jamais retirés (optimiseur, domaine, « Terrains en trop ? »). « Construire la manabase » les laisse choisir par l'optimiseur. Une famille imposée compte dans les 9. Note et aide « ? » dans le bloc des engagées. Sans famille imposée, chiffres et optimiseur identiques à la 4.23.
+Nouvelles familles. Artefacts-terrains dégagés (Ancient Den, Seat of the Synod, Vault of Whispers, Great Furnace, Tree of Tales ; Darksteel Citadel quand on les impose) et engagés (bridges de MH2), imposables jusqu'à 12 au total pour les decks artefacts, jamais plus de 4 d'un même terrain. Bloc « 5 couleurs » tout en bas, une ligne par terrain (Mana Confluence, City of Brass, Gemstone Mine, Exotic Orchard, Forbidden Orchard, Reflecting Pool), jamais coché d'office et hors des 9, car ces terrains passent devant tout le reste dès qu'ils sont cochés ; ⚠ calcul optimiste signalé (vie perdue, 3 utilisations de Gemstone Mine, couleurs adverses d'Exotic Orchard). Réglage « au plus 1 à 4 exemplaires » sur ces terrains et sur les duals originales (prix). Command Tower et Path of Ancestry affichées et proposées seulement en Commander (Command Tower testée d'office, Path of Ancestry si cochée), jamais en 60 cartes. Sans ces familles, chiffres et optimiseur identiques à la 4.24.
 
 ---
 
@@ -78,7 +78,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
 
 ### Budget et familles de terrains
-- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…).
+- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…), jusqu'à 12 artefacts-terrains. Bloc « 5 couleurs » (Mana Confluence, Gemstone Mine…) à cocher soi-même, Command Tower en Commander.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
 - **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
 
@@ -141,7 +141,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
-- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…).
+- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…), up to 12 artifact lands. A "5 colours" block (Mana Confluence, Gemstone Mine…) to check yourself, Command Tower in Commander.
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
 - **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 
