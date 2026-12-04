@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.23 / What's new
+## ✨ Nouveautés de la version 4.24 / What's new
 
-Onglet « Terrains suggérés (budget) » revu. Préréglages renommés avec leur budget, prix indicatif à l'unité : « Économique (max 3 €) » (painlands, checklands, slowlands, fastlands, snarls, filter lands, Fabled Passage en dernier), « Intermédiaire (moyenne 5 €) » (shocks, painlands, verges, fastlands, horizon, pathways, checklands, slowlands, Fabled Passage), « No-Limit (…) » (shocks, painlands, verges, pathways, checklands, fastlands, fetchlands, Prismatic Vista ; duals originales montrées haut mais décochées). Plus aucun terrain engagé coché d'office : on les coche pour leur effet. Triomes cochés dans chaque préréglage, utilisés dès 3 couleurs : sans types en Économique, avec types au-dessus. Familles rangées en quatre blocs (dégagées ou sous conditions, engagées avec manlands et bouncelands, fetchs, triomes), flèches à l'intérieur d'un bloc. Jusqu'à 9 familles bicolores cochées, toutes testées (avant : les 5 premières), compteur « x/9 » toujours visible et pastille jaune sur les cochées ; en cas de quasi-égalité, dégagées puis fetchs puis engagées. Prismatic Vista et Fabled Passage grisées, avec un « ? », quand la liste n'a aucune basique. Optimiseur : quand plus de 5 familles ont un terrain pour une paire, un premier tri rapide (un tiers des mains de l'étape de tri) garde les 5 meilleures de la paire, puis la recherche habituelle tourne sans changement (renforcée comprise). Aide « ? » sur l'onglet. Avec les anciens réglages, chiffres et optimiseur identiques à la 4.22 sur les decks de test ; en Commander, seul l'ordre de quelques quasi-égalités change (slowland avant surveil).
+Bouton « 📌 Imposer » sur les familles engagées (gainlands, temples, surveil lands, manlands, bouncelands) et les triomes avec types, avec un nombre d'exemplaires de 1 à 4 (4 par défaut). Le calcul ne voit que le mana, pas l'effet (surveil, scry, vie, cycling) : une famille engagée n'était presque jamais proposée face aux dégagées, même jouée pour son effet. L'optimiseur met d'abord les meilleurs terrains de la famille pour les couleurs du deck, un par un, jusqu'au nombre voulu (ceux déjà dans la liste comptent, il peut doubler un même terrain), puis optimise le reste autour ; ces terrains ne sont plus jamais retirés (optimiseur, domaine, « Terrains en trop ? »). « Construire la manabase » les laisse choisir par l'optimiseur. Une famille imposée compte dans les 9. Note et aide « ? » dans le bloc des engagées. Sans famille imposée, chiffres et optimiseur identiques à la 4.23.
 
 ---
 
@@ -78,7 +78,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
 
 ### Budget et familles de terrains
-- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes.
+- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…).
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
 - **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
 
@@ -141,7 +141,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
-- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes.
+- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…).
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
 - **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 
