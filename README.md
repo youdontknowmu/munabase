@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.22 / What's new
+## ✨ Nouveautés de la version 4.23 / What's new
 
-Passe de nettoyage des textes et de l'affichage. Réglages : « Valeur de X » masquée tant qu'aucun sort à X n'est dans la liste ; « Cartes double-face sort/terrain (MDFC) » (et « MDFC » dans le tableau des terrains) ; une case « Mulligans simulés » au lieu du menu ; « Suggestions d'amélioration ». Haut de page plus compact : terrains/cartes, P1 et P2 dans une seule tuile, sources et types côte à côte sur mobile. Liste des sorts : petit bouton « ⊘ ignorer » sous le nom, sans déplier la ligne (déplier lance la recherche de terrains pour ce sort) ; légendes des couleurs retirées (liste des sorts et tableau Commander), le « P1 encadré » est expliqué dans « Comment lire les chiffres ». Suggestions de terrains : placées sous l'optimiseur et repliées (ouvertes en Commander, où l'optimiseur n'existe pas), sous-titre court, le détail passe dans le « ? », textes des points 1 à 3 simplifiés. Optimiseur : « Appliquer / Effacer » juste sous le tableau, puis une section « Essayer avec un terrain de plus » (aide « ? ») toujours proposée : le terrain qui aide le plus, chiffré carte par carte sur les mêmes mains à la place d'un sort choisi ou en 61<sup>e</sup> carte (remplace l'ancienne case « Proposer aussi un terrain en 61<sup>e</sup> carte »), avec le coût du deck des deux options ; plafond = formule de Frank Karsten, 19,6 + 1,9 × CMC moyen des sorts, arrondi (hors cartes à coût 0, sorts à domaine et cartes ignorées ; deck de test Domaine : 2,76 → 25), car un terrain de plus est rarement la solution au-delà. Deck landfall (une carte avec « Landfall », marque `lf` ajoutée à la base depuis Forge et la conversion Scryfall, rien d'autre ne change dans la base) : pas de plafond ni de « Terrains en trop ? ». « Terrains en trop ? » passe au pied de l'optimiseur. « Terrains détectés dans votre liste » (où se mettent les 🔒) et « Types de terrain et cibles des fetchs » repliables, repliés par défaut ; nombre de basiques entre parenthèses, « 5 (1) ». Chiffres identiques sur les 4 decks de test.
+Onglet « Terrains suggérés (budget) » revu. Préréglages renommés avec leur budget, prix indicatif à l'unité : « Économique (max 3 €) » (painlands, checklands, slowlands, fastlands, snarls, filter lands, Fabled Passage en dernier), « Intermédiaire (moyenne 5 €) » (shocks, painlands, verges, fastlands, horizon, pathways, checklands, slowlands, Fabled Passage), « No-Limit (…) » (shocks, painlands, verges, pathways, checklands, fastlands, fetchlands, Prismatic Vista ; duals originales montrées haut mais décochées). Plus aucun terrain engagé coché d'office : on les coche pour leur effet. Triomes cochés dans chaque préréglage, utilisés dès 3 couleurs : sans types en Économique, avec types au-dessus. Familles rangées en quatre blocs (dégagées ou sous conditions, engagées avec manlands et bouncelands, fetchs, triomes), flèches à l'intérieur d'un bloc. Jusqu'à 9 familles bicolores cochées, toutes testées (avant : les 5 premières), compteur « x/9 » toujours visible et pastille jaune sur les cochées ; en cas de quasi-égalité, dégagées puis fetchs puis engagées. Prismatic Vista et Fabled Passage grisées, avec un « ? », quand la liste n'a aucune basique. Optimiseur : quand plus de 5 familles ont un terrain pour une paire, un premier tri rapide (un tiers des mains de l'étape de tri) garde les 5 meilleures de la paire, puis la recherche habituelle tourne sans changement (renforcée comprise). Aide « ? » sur l'onglet. Avec les anciens réglages, chiffres et optimiseur identiques à la 4.22 sur les decks de test ; en Commander, seul l'ordre de quelques quasi-égalités change (slowland avant surveil).
 
 ---
 
@@ -78,7 +78,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
 
 ### Budget et familles de terrains
-- **Trois préréglages** : Économique, Intermédiaire, No-Limit.
+- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
 - **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
 
@@ -141,7 +141,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
-- **Three presets**: Budget, Mid-range, No-Limit.
+- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes.
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
 - **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 
