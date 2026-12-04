@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.27 / What's new
+## ✨ Nouveautés de la version 4.28 / What's new
 
-Cocher une famille toujours engagée (gainlands, temples, surveil, manlands, bouncelands, bridges) ou les artefacts-terrains dégagés l'impose d'office, avec un seul compteur − / + : un minimum pour toute la famille, de 1 à 12 (4 par défaut), jamais plus de 4 d'un même terrain (en 3 couleurs, 6 surveil = par exemple 4 + 2) ; l'optimiseur choisit la répartition et n'en ajoute presque jamais d'autres de lui-même. À l'inverse, 5 couleurs et duals originales gardent un maximum : « au plus 1 à 4 » pour chaque terrain 5 couleurs, et pour les duals originales un plafond total pour toute la famille, « au plus N en tout dans le deck » (1 à 20, aucun par défaut ; duals déjà dans la liste comprises ; suggestions et optimiseur, `famCaps`/`cfg.caps`) : cochées sans être imposées, elles n'étaient presque jamais proposées face aux dégagées. Le bouton 📌 séparé ne reste que pour les triomes avec types. Sans famille engagée cochée, chiffres et optimiseur identiques à la 4.26.
+Mise à jour depuis l'application Android : à chaque lancement, l'appli lit `version.json` dans le dépôt GitHub (généré par `make_github.py` à partir de `AndroidManifest.xml`) ; si une version plus récente existe, un bandeau « Nouvelle version X disponible » propose **Mettre à jour** (ou Plus tard, ou Quoi de neuf ?). L'appli télécharge l'APK elle-même avec la progression, vérifie qu'il s'agit bien de Manabase en version plus récente, puis ouvre l'écran d'installation d'Android : un clic pour confirmer, réglages conservés (même clé `manabase.jks`). La première fois, Android demande d'autoriser Manabase à installer des applications (permission `REQUEST_INSTALL_PACKAGES`, petit `ApkProvider` qui ne sert que `update.apk`). En cas d'échec, lien pour télécharger l'APK avec le navigateur. Rien ne change sur la page web ni dans les calculs.
 
 ---
 
@@ -161,9 +161,9 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 
 ## 📱 Installer l'APK / Install the APK
 
-Téléchargez `Manabase.apk` avec le lien en haut, puis autorisez l'installation depuis votre navigateur ou votre gestionnaire de fichiers. Une nouvelle version s'installe par-dessus l'ancienne sans perdre vos réglages.
+Téléchargez `Manabase.apk` avec le lien en haut, puis autorisez l'installation depuis votre navigateur ou votre gestionnaire de fichiers. Une nouvelle version s'installe par-dessus l'ancienne sans perdre vos réglages. Depuis la 4.28, l'application vérifie au lancement s'il existe une nouvelle version et propose de la mettre à jour d'un bouton : elle télécharge l'APK puis ouvre l'écran d'installation d'Android (la première fois, Android demande d'autoriser Manabase à installer des applications).
 
-*Download `Manabase.apk` with the link at the top and allow installs from your browser or file manager. A new version installs over the previous one and keeps your settings.*
+*Download `Manabase.apk` with the link at the top and allow installs from your browser or file manager. A new version installs over the previous one and keeps your settings. Since 4.28, the app checks for a new version at launch and offers a one-tap update: it downloads the APK, then opens Android's installer (the first time, Android asks you to allow Manabase to install apps).*
 
 ## ☕ Soutenir / Support
 
