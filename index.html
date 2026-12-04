@@ -2415,7 +2415,7 @@ const hasBasics = r => !!(r && r.lands.some(l => l.basic));
 function famImposable(id) { return famBlock(id) === 'tap' || id === 'triome' || id === 'artu'; }
 function famLimitable(id) { return famBlock(id) === 'five' || id === 'dual'; } // 4.25: cap per land (5-colour lands, original duals)
 const famLim = id => { const p = famPrefs.find(x => x.id === id); return p && p.lim && famLimitable(id) ? p.lim : 4; };
-function impMax(id) { return id === 'artu' || id === 'artt' ? 12 : 4; } // 4.25: artifact decks want more (still 4 copies max per land)
+function impMax(id) { return famAutoImp(id) ? 12 : 4; } // 4.27: every family imposed by checking it goes up to 12 in all (still 4 copies max per land); triomes 4 // 4.25: artifact decks want more (still 4 copies max per land)
 // 4.27: always-tapped families and artifact lands are imposed as soon as they are checked (one counter, 4 by default);
 // triomes with types keep their 📌 button
 function famAutoImp(id) { return famBlock(id) === 'tap' || id === 'artu'; }
@@ -2915,7 +2915,7 @@ const HELP = {
     <li><b>Tapped lands</b> are never checked by default: check them if you play them for their effect.</li>
     <li><b>Prismatic Vista, Fabled Passage and triomes</b> don't count in the 9 and are always tested when checked. Vista and Passage are greyed out when your list has no basic land. Triomes only matter from 3 colours.</li>
     <li><b>Optimiser</b>: when more than 5 checked families have a land for a pair, a quick first sort keeps the 5 best before the usual search.</li>
-    <li><b>📌 Impose</b>: a checked tapped or artifact-land family is imposed, the optimiser plays the chosen number (1 to 4, up to 12 for artifact lands) whatever the calculation says, for their effect. Triomes with types keep a 📌 button. See the "?" of the tapped block.</li>
+    <li><b>📌 Impose</b>: a checked tapped or artifact-land family is imposed, the optimiser plays the chosen number (1 to 12, never more than 4 of the same land) whatever the calculation says, for their effect. Triomes with types keep a 📌 button. See the "?" of the tapped block.</li>
     <li><b>5 colours</b> (Mana Confluence, Gemstone Mine…): a block of their own, nothing checked by default, outside the 9. Command Tower and Path of Ancestry only show in Commander.</li>
     <li><b>Commander</b>: every family that can enter untapped is tested, even unchecked, and so are triomes and Command Tower.</li></ul>`
   : `<h2 id="helpDlgT">Terrains suggérés</h2>
@@ -2925,12 +2925,12 @@ const HELP = {
     <li><b>Les terrains engagés</b> ne sont jamais cochés d'office : cochez-les si vous les jouez pour leur effet.</li>
     <li><b>Prismatic Vista, Fabled Passage et les triomes</b> ne comptent pas dans les 9 et sont toujours testés s'ils sont cochés. Vista et Passage sont grisées quand votre liste n'a aucune basique. Les triomes ne servent qu'à partir de 3 couleurs.</li>
     <li><b>Optimiseur</b> : quand plus de 5 familles cochées ont un terrain pour une paire, un premier tri rapide garde les 5 meilleures avant la recherche habituelle.</li>
-    <li><b>📌 Imposer</b> : une famille engagée ou d'artefacts-terrains cochée est imposée, l'optimiseur en joue le nombre choisi (1 à 4, jusqu'à 12 pour les artefacts-terrains) quoi que dise le calcul, pour leur effet. Les triomes avec types gardent un bouton 📌. Voir le « ? » du bloc des engagées.</li>
+    <li><b>📌 Imposer</b> : une famille engagée ou d'artefacts-terrains cochée est imposée, l'optimiseur en joue le nombre choisi (1 à 12, jamais plus de 4 d'un même terrain) quoi que dise le calcul, pour leur effet. Les triomes avec types gardent un bouton 📌. Voir le « ? » du bloc des engagées.</li>
     <li><b>5 couleurs</b> (Mana Confluence, Gemstone Mine…) : un bloc à part, rien de coché d'office, hors des 9. Command Tower et Path of Ancestry n'apparaissent qu'en Commander.</li>
     <li><b>Commander</b> : toutes les familles qui peuvent arriver dégagées sont testées, même décochées, ainsi que les triomes et Command Tower.</li></ul>`,
   imp: () => LANG === 'en' ? `<h2 id="helpDlgT">Impose a family</h2>
     <p>The calculation only measures mana: whether each spell can be cast on time. It doesn't see surveil, scry, life or cycling. So a tapped land almost always loses to an untapped one, even when you play it precisely for its effect.</p>
-    <ul><li><b>Tapped families and artifact lands are imposed as soon as they are checked</b>: checking them means you want them. The − / + counter sets how many copies, 1 to 4 (4 by default), up to 12 for artifact lands, never more than 4 of the same land.</li>
+    <ul><li><b>Tapped families and artifact lands are imposed as soon as they are checked</b>: checking them means you want them. The − / + counter sets how many copies, 1 to 12 (4 by default), never more than 4 of the same land: in 3 colours, 6 surveil lands could be 4 of one and 2 of another.</li>
     <li><b>Triomes with types</b> keep a 📌 Impose button, as they are usually checked anyway.</li>
     <li><b>The optimiser</b> first puts in the best lands of that family for your deck's colours, one at a time, until it reaches that number (copies already in your list count). It can play the same land twice if that's best. Then it optimises everything else around them.</li>
     <li>These lands are then kept like 🔒 lands: never cut by the optimiser, the domain search or "Too many lands?".</li>
@@ -2938,7 +2938,7 @@ const HELP = {
     <li>An imposed family counts in the 9.</li></ul>`
   : `<h2 id="helpDlgT">Imposer une famille</h2>
     <p>Le calcul ne mesure que le mana : la chance de lancer chaque sort à temps. Il ne voit ni le surveil, ni le scry, ni la vie, ni le cycling. Un terrain engagé perd donc presque toujours contre un terrain dégagé, même quand vous le jouez justement pour son effet.</p>
-    <ul><li><b>Les familles engagées et les artefacts-terrains sont imposés dès qu'on les coche</b> : les cocher, c'est les vouloir. Le compteur − / + règle le nombre d'exemplaires, de 1 à 4 (4 par défaut), jusqu'à 12 pour les artefacts-terrains, jamais plus de 4 d'un même terrain.</li>
+    <ul><li><b>Les familles engagées et les artefacts-terrains sont imposés dès qu'on les coche</b> : les cocher, c'est les vouloir. Le compteur − / + règle le nombre d'exemplaires, de 1 à 12 (4 par défaut), jamais plus de 4 d'un même terrain : en 3 couleurs, 6 surveil lands, c'est par exemple 4 de l'une et 2 d'une autre.</li>
     <li><b>Les triomes avec types</b> gardent un bouton 📌 Imposer, car ils sont souvent cochés d'office.</li>
     <li><b>L'optimiseur</b> met d'abord les meilleurs terrains de cette famille pour les couleurs de votre deck, un par un, jusqu'à ce nombre (ceux déjà dans votre liste comptent). Il peut jouer deux fois le même terrain si c'est le mieux. Ensuite, il optimise tout le reste autour.</li>
     <li>Ces terrains sont ensuite gardés comme des 🔒 : jamais retirés par l'optimiseur, la recherche de domaine ou « Terrains en trop ? ».</li>
