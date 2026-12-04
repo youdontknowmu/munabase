@@ -756,12 +756,16 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      lands onto the battlefield (one more land from the next turn; Cultivate's land to hand counts as a card seen).
      Land drops are no longer required: a missed drop can be made up by ramp. Ramp cards are cast as soon as
      possible, cheapest first, with the mana of the turn; the spells are checked first (each one on its own). */
+  // 4.29: once in play, these make every land tap for any colour (Chromatic Lantern is also a rock)
+  const PRISM = new Set(['Chromatic Lantern', 'Joiner Adept', 'Prismatic Omen', 'Dryad of the Ilysian Grove']);
   function accelList(r, ignored) {
     const out = [];
     r.spells.forEach(s => {
-      if (s.cmd || !(s.mp || s.ac)) return;
-      const k = s.mp ? (s.mp[3] ? 'dork' : 'rock') : s.ac.k === 'untap' ? 'dork' : s.ac.k;
+      const prism = PRISM.has(s.name);
+      if (s.cmd || !(s.mp || s.ac || prism)) return;
+      const k = s.mp ? (s.mp[3] ? 'dork' : 'rock') : s.ac ? (s.ac.k === 'untap' ? 'dork' : s.ac.k) : 'prism';
       const u = { name: s.name, qty: s.qty, kind: k, off: !!(ignored && ignored.has(s.name)), spell: s };
+      if (prism) u.prism = true;
       if (s.ac && s.ac.k === 'ramp') u.target = rampClass(r, s.ac);
       if (u.target === null) u.noTarget = true;
       out.push(u);
@@ -789,11 +793,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const s = u.spell, base = { name: s.name, mv: s.mv, reqs: s.reqs };
       let x;
       if (s.mp) x = Object.assign(base, { k: 'rock', amount: s.mp[0], mask: colMask(s.mp[1]) || ALL, delay: 1 + (s.mp[2] ? 1 : 0) });
+      else if (u.kind === 'prism') x = Object.assign(base, { k: 'prism' });
       else if (s.ac.k === 'ramp') { classesX.push(u.target); x = Object.assign(base, { k: 'ramp', cls: classesX.length - 1, n: s.ac.n, h: s.ac.h }); }
       else if (s.ac.k === 'aura') x = Object.assign(base, { k: 'aura', amount: s.ac.a, mask: colMask(s.ac.c) || ALL, need: s.ac.t ? BT[s.ac.t] : 0 });
       else if (s.ac.k === 'untap') x = Object.assign(base, { k: 'untap', need: s.ac.t ? BT[s.ac.t] : 0 });
       else if (s.ac.k === 'mox') x = Object.assign(base, { k: 'mox', amount: s.ac.a, mask: colMask(s.ac.c) || ALL, discardLand: s.ac.x === 'land' });
       else if (s.ac.k === 'once') x = Object.assign(base, { k: 'once', mask: colMask(s.ac.c) || ALL });
+      if (x && u.prism) x.prism = true;
       if (x) for (let q = 0; q < s.qty; q++) units.push(x);
     });
     const nb = classes.length;
@@ -825,13 +831,20 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       }
       cache.set(key, v); return v;
     };
+    // 4.29: with Chromatic Lantern (or the like) in play every land makes any colour: the lands only have to give
+    // enough mana (untapped, as `pay` counts them), the colours are then paid by lands or by the extra mana
+    const prismPay = (avail, N, reqs, t, xm, noDrop) => {
+      let U = 0;
+      for (let k = Math.max(1, reqs.length - xm.length); k <= Math.min(N, reqs.length); k++) { if (pay(avail, N, new Array(k).fill(ALL), t, [], noDrop)) U = k; else break; }
+      return canPay(new Array(U).fill(ALL).concat(xm), reqs);
+    };
     const plainCache = new Map();
     for (let it = 0; it < S; it++) {
       const D = dealHand(lib, need, rnd, mull, true), seq = D.seq;
       const avail = classesX.map(() => 0), plain = classes.map(() => 0);
       let seen = 0, plainSeen = 0, plainOk = true, played = 0, pos = 0, discarded = false;
       const hand = [], prods = [], petals = [], pending = [];
-      let rampIn = 0;
+      let rampIn = 0, prismAt = Infinity;
       for (let t = 1; t <= maxMv; t++) {
         const upto = Math.min(D.hand + t - 1 + (onDraw ? 1 : 0), seq.length);
         for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; seen++; plain[x]++; plainSeen++; } else if (x <= -2) hand.push(units[-2 - x]); }
@@ -871,7 +884,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         const noDrop = noDrop0 && N > 0;
         const sp = spellsByMv[t];
         if (sp) sp.forEach(s => {
-          let ok = pay(avail, N, s.reqs, t, xmAll, noDrop);
+          let ok = pay(avail, N, s.reqs, t, xmAll, noDrop) || (prismAt <= t && prismPay(avail, N, s.reqs, t, xmAll, noDrop));
           if (!ok && discarded && plainOk) { // Mox Diamond never makes a hand worse than without ramp
             const k = t + '|' + plain.join(',') + '|' + s.idx; let v = plainCache.get(k);
             if (v == null) { v = bestFromHand(classes, plain, s.reqs, t); plainCache.set(k, v); }
@@ -885,8 +898,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         for (let i = 0; i < hand.length; i++) {
           const u = hand[i]; if (u.mv === 0 || u.mv > mana) continue;
           if (u.k === 'aura' && (u.need ? !(typesIn & u.need) : !anyLand)) continue;
-          if (!pay(avail, N, u.reqs, t, xm, noDrop)) continue;
+          if (!pay(avail, N, u.reqs, t, xm, noDrop) && !(prismAt <= t && prismPay(avail, N, u.reqs, t, xm, noDrop))) continue;
           mana -= u.mv;
+          if (u.prism) prismAt = Math.min(prismAt, t + 1);
           if (u.k === 'rock') prods.push({ at: t + u.delay, k: 'rock', amount: u.amount, mask: u.mask });
           else if (u.k === 'aura') { prods.push({ at: t + 1, k: 'rock', amount: u.amount, mask: u.mask }); if (N >= 2) mana += u.amount; }
           else if (u.k === 'untap') prods.push({ at: t + 1, k: 'untap', need: u.need });
@@ -2896,13 +2910,13 @@ function accNow(mine) {
   mine.r.spells.forEach(s => { s.pacc = s.p1 == null ? null : Math.max(s.p1, mine.acc.p[s.idx] != null ? mine.acc.p[s.idx] : s.p1); });
 }
 function startAcc(mine) { mine.acc = null; mine.r.spells.forEach(s => { delete s.pacc; }); render(); setTimeout(() => { if (last !== mine) return; accNow(mine); if (last === mine) render(); }, 20); }
-const ACC_KIND = { dork: ['dork', 'dork'], rock: ['rock', 'rock'], aura: ['enchantement de terrain', 'land aura'], mox: ['Mox', 'Mox'], once: ['usage unique', 'single use'], ramp: ['met un terrain en jeu', 'puts a land in play'] };
+const ACC_KIND = { dork: ['dork', 'dork'], rock: ['rock', 'rock'], aura: ['enchantement de terrain', 'land aura'], mox: ['Mox', 'Mox'], once: ['usage unique', 'single use'], ramp: ['met un terrain en jeu', 'puts a land in play'], prism: ['terrains toutes couleurs', 'lands of any colour'] };
 function accHTML(r) {
   const list = Manabase.accelList(r, accIgn);
   if (!list.length) return `<p class="acc">${tt("Aucune carte d'accélération reconnue dans la liste : la colonne « P1 ⚡ » reprend le P1 global.", 'No ramp card recognised in the list: the "P1 ⚡" column repeats the overall P1.')}</p>`;
   const items = list.map(u => u.noTarget
     ? `<span title="${tt('Aucun terrain de la liste ne correspond à ce que la carte va chercher', 'No land in the list matches what the card fetches')}">${esc(u.name)} <small>${tt('(rien à aller chercher dans la liste)', '(nothing to fetch in the list)')}</small></span>`
-    : `<button type="button" data-accx="${esc(u.name)}" aria-pressed="${!u.off}" title="${u.off ? tt('Ignorée : touchez pour la compter', 'Ignored: tap to count it') : tt('Comptée : touchez pour l’ignorer', 'Counted: tap to ignore it')}">${u.qty > 1 ? u.qty + ' × ' : ''}${esc(u.name)} <small>${tt(...ACC_KIND[u.kind])}</small> ${u.off ? '↺' : '✕'}</button>`).join('');
+    : `<button type="button" data-accx="${esc(u.name)}" aria-pressed="${!u.off}" title="${u.off ? tt('Ignorée : touchez pour la compter', 'Ignored: tap to count it') : tt('Comptée : touchez pour l’ignorer', 'Counted: tap to ignore it')}">${u.qty > 1 ? u.qty + ' × ' : ''}${esc(u.name)} <small>${tt(...ACC_KIND[u.kind])}${u.prism && u.kind !== 'prism' ? ' · ' + tt(...ACC_KIND.prism) : ''}</small> ${u.off ? '↺' : '✕'}</button>`).join('');
   return `<div class="acc"><span>${tt('Accélération comptée :', 'Ramp counted:')}</span>${items}</div>`;
 }
 function accHelpHTML() {
@@ -2914,6 +2928,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> and creatures that untap a land: one more mana, of the colour of a Forest in play (any land for Voyaging Satyr), from the next turn.</li>
     <li><b>0-cost moxen</b>: played as soon as they are drawn, useful the same turn. Mox Diamond discards a land from your hand (if you have one to spare); Chrome Mox is counted without the exiled card.</li>
     <li><b>Lotus Petal</b>: single use. The tool keeps it for the spell being checked and never uses it to cast other ramp cards.</li>
+    <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove: from the turn after they arrive, all your lands make any colour (the Lantern also makes its own mana).</li>
     <li><b>Cards that put a land in play</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…): one more land from the next turn, of the most useful colour among the lands they can fetch in your list. The land Cultivate or Kodama's Reach puts in your hand is one more sure land, on top of your normal draws: it secures your next land drop.</li></ul>
     <h3>How it is computed</h3><ul>
     <li>Each turn, the tool checks the spells first, then casts the ramp cards in hand, cheapest first, with that turn's mana and if the colours allow it.</li>
@@ -2934,6 +2949,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> et les créatures qui dégagent un terrain : un mana de plus, de la couleur d'une Forêt en jeu (n'importe quel terrain pour Voyaging Satyr), à partir du tour suivant.</li>
     <li><b>Mox à 0 mana</b> : posés dès qu'on les pioche et utiles le tour même. Mox Diamond défausse un terrain de la main (s'il y en a un en trop) ; Chrome Mox est compté sans la carte exilée.</li>
     <li><b>Lotus Petal</b> : ne sert qu'une fois. L'outil le garde pour le sort vérifié et ne s'en sert jamais pour lancer d'autres cartes d'accélération.</li>
+    <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove : dès le tour qui suit leur arrivée, tous vos terrains produisent n'importe quelle couleur (la Lantern donne aussi son propre mana).</li>
     <li><b>Cartes qui mettent un terrain en jeu</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…) : un terrain de plus à partir du tour suivant, de la couleur la plus utile parmi les terrains qu'elles peuvent aller chercher dans votre liste. Le terrain que Cultivate ou Kodama's Reach met en main est un terrain de plus, sûr, en plus de votre pioche normale : il assure le land drop suivant.</li></ul>
     <h3>Comment c'est calculé</h3><ul>
     <li>À chaque tour, l'outil vérifie d'abord les sorts, puis lance les cartes d'accélération de la main, la moins chère d'abord, avec le mana du tour et si les couleurs le permettent.</li>
