@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.21.2 / What's new
+## ✨ Nouveautés de la version 4.22 / What's new
 
-Base Scryfall : la section Domaine (et « Accélérer le domaine ») n'apparaissait plus après une mise à jour, car la conversion Scryfall ne repérait pas les cartes à domaine (Scion of Draco comptée à plein coût). Elle les repère maintenant comme extract.py. Avec une base Scryfall, la lecture Scryfall de chaque carte compte (nouvelles cartes, errata) et la base intégrée complète ce qu'elle aurait raté (dork, rock, accélération, domaine) ; les bases déjà importées en profitent sans les retélécharger. Chiffres identiques sur les 4 decks de test.
+Passe de nettoyage des textes et de l'affichage. Réglages : « Valeur de X » masquée tant qu'aucun sort à X n'est dans la liste ; « Cartes double-face sort/terrain (MDFC) » (et « MDFC » dans le tableau des terrains) ; une case « Mulligans simulés » au lieu du menu ; aide « ? » sur la 61<sup>e</sup> carte (son résultat s'affiche à la fin du point 3 des suggestions) ; « Suggestions d'amélioration ». Haut de page plus compact : terrains/cartes, P1 et P2 dans une seule tuile, sources et types côte à côte sur mobile. Liste des sorts : petit bouton « ⊘ ignorer » sous le nom, sans déplier la ligne (déplier lance la recherche de terrains pour ce sort) ; légendes des couleurs retirées (liste des sorts et tableau Commander), le « P1 encadré » est expliqué dans « Comment lire les chiffres ». Suggestions de terrains : sous-titre court, le détail passe dans le « ? » ; textes des points 1 à 3 simplifiés. Optimiseur : « Appliquer / Effacer » juste sous le tableau, puis une section « Essayer avec un terrain de plus » avec son aide « ? », le sort à remplacer et le bouton « Essayer ». « Terrains détectés dans votre liste » (où se mettent les 🔒) et « Types de terrain et cibles des fetchs » repliables, repliés par défaut ; nombre de basiques entre parenthèses, « 5 (1) ». Chiffres identiques sur les 4 decks de test.
 
 ---
 
@@ -19,14 +19,14 @@ Base Scryfall : la section Domaine (et « Accélérer le domaine ») n'apparaiss
 1. **Collez votre liste** (une carte par ligne, comme « 4 Lightning Bolt ») et cliquez sur **Analyser**. Depuis Moxfield : More → Export, un bouton Copy, puis **📋 Coller ma liste** sur la page. Un fichier .txt exporté s'ouvre aussi directement.
 2. **Lisez le pourcentage de chaque sort** : sa chance d'être lancé au tour égal à son coût. Vert, ça va ; orange ou rouge, la carte souffre.
 3. **Suivez les suggestions** : quel terrain ajouter ou échanger, avec le gain en points. Touchez un sort pour voir ce qui l'aide, lui.
-4. **Le plus simple : « Optimiser la manabase »**. Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 garde un terrain que vous ne voulez pas retirer.
+4. **Le plus simple : « Optimiser la manabase »**. Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 (dans « Terrains détectés dans votre liste ») garde un terrain que vous ne voulez pas retirer.
 
 ## 🚀 Quick guide
 
 1. **Paste your list** (one card per line, like "4 Lightning Bolt") and click **Analyse**. From Moxfield: More → Export, a Copy button, then **📋 Paste my list** on the page. An exported .txt file can be opened directly too.
 2. **Read each spell's percentage**: its chance of being cast on the turn equal to its cost. Green is fine; orange or red means the card struggles.
 3. **Follow the suggestions**: which land to add or swap, with the gain in points. Tap a spell to see what helps that card.
-4. **Easiest: "Optimise the mana base"**. Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 keeps a land you don't want cut.
+4. **Easiest: "Optimise the mana base"**. Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 (in "Lands found in your list") keeps a land you don't want cut.
 
 ---
 

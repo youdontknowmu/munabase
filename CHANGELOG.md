@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.22
+
+Passe de nettoyage des textes et de l'affichage. Réglages : « Valeur de X » masquée tant qu'aucun sort à X n'est dans la liste ; « Cartes double-face sort/terrain (MDFC) » (et « MDFC » dans le tableau des terrains) ; une case « Mulligans simulés » au lieu du menu ; aide « ? » sur la 61<sup>e</sup> carte (son résultat s'affiche à la fin du point 3 des suggestions) ; « Suggestions d'amélioration ». Haut de page plus compact : terrains/cartes, P1 et P2 dans une seule tuile, sources et types côte à côte sur mobile. Liste des sorts : petit bouton « ⊘ ignorer » sous le nom, sans déplier la ligne (déplier lance la recherche de terrains pour ce sort) ; légendes des couleurs retirées (liste des sorts et tableau Commander), le « P1 encadré » est expliqué dans « Comment lire les chiffres ». Suggestions de terrains : sous-titre court, le détail passe dans le « ? » ; textes des points 1 à 3 simplifiés. Optimiseur : « Appliquer / Effacer » juste sous le tableau, puis une section « Essayer avec un terrain de plus » avec son aide « ? », le sort à remplacer et le bouton « Essayer ». « Terrains détectés dans votre liste » (où se mettent les 🔒) et « Types de terrain et cibles des fetchs » repliables, repliés par défaut ; nombre de basiques entre parenthèses, « 5 (1) ». Chiffres identiques sur les 4 decks de test.
+
+Télécharger / Download : [Manabase-4.22.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.22.apk)
+
 ## 4.21.2
 
 Base Scryfall : la section Domaine (et « Accélérer le domaine ») n'apparaissait plus après une mise à jour, car la conversion Scryfall ne repérait pas les cartes à domaine (Scion of Draco comptée à plein coût). Elle les repère maintenant comme extract.py. Avec une base Scryfall, la lecture Scryfall de chaque carte compte (nouvelles cartes, errata) et la base intégrée complète ce qu'elle aurait raté (dork, rock, accélération, domaine) ; les bases déjà importées en profitent sans les retélécharger. Chiffres identiques sur les 4 decks de test.
