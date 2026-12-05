@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.29 / What's new
+## ✨ Nouveautés de la version 4.30 / What's new
 
-« Construire la manabase » complète la liste jusqu'à 60 cartes : en deck 60, le champ « Nombre de terrains » vaut par défaut les terrains de la liste plus les cartes manquantes, soit 60 moins le nombre de sorts (une liste de 59 cartes avec 24 terrains propose 25), avec une note « Votre liste fait N cartes : X terrains par défaut pour arriver à 60 ». Avant, il reprenait le nombre de terrains de la liste, donc un sort retiré sans remplaçant donnait une base de 59 cartes (et l'option « Essayer avec un terrain de plus » ne s'active qu'à 60 pile). Liste de sorts seule : inchangé (37 sorts → 23). Commander et listes de 60 cartes ou plus : inchangé. Accélération ⚡ : Chromatic Lantern rend aussi tous les terrains de toutes les couleurs une fois en jeu (avant, seulement son mana à elle) ; même effet pour Joiner Adept, Prismatic Omen et Dryad of the Ilysian Grove, ajoutées aux accélérateurs détectés (« terrains toutes couleurs »), jamais suggérées. Dès le tour qui suit leur arrivée, un sort passe si les terrains dégagés donnent assez de mana, les couleurs venant des terrains ou du mana en plus (`PRISM`, `prismPay` dans engine.js). Sans ces cartes, ou case ⚡ décochée : calcul strictement identique. Chiffres identiques à la 4.28 sur les 4 decks de test.
+Passe de lisibilité. Sous le titre, seulement « Collez votre decklist. ». Le choix des cartes double-face (MDFC) n'apparaît que si la liste en contient. Menu « Suggestions d'amélioration » retiré : les suggestions de terrains donnent toujours la priorité aux cartes peu jouables (c'était déjà le réglage par défaut ; l'optimiseur n'en dépendait pas). Optimiseur : « Terrains proposés » au lieu de « Candidats », plus de mention du domaine. « Repartir de zéro » devient « Créer une nouvelle manabase optimisée » (bouton plein, texte plus court, « (pour arriver à 60) » à côté du nombre de terrains). Textes aérés : une idée par ligne. Calculs inchangés.
 
 ---
 
@@ -53,7 +53,7 @@
 ### L'optimiseur (decks de 60 cartes)
 - **Il enchaîne les échanges de terrains tout seul** tant que le deck s'améliore, sans sacrifier les cartes déjà très jouables.
 - **★ cartes urgentes** (elles comptent triple, avec une cible réglable) et **🔒 terrains à garder**.
-- **« Construire la manabase »** : collez seulement vos sorts, par exemple 37 cartes, et Manabase complète jusqu'à 60 avec des basiques et vos familles de terrains, puis optimise. Le nombre de terrains se règle.
+- **« Créer une nouvelle manabase optimisée »** : collez seulement vos sorts, par exemple 37 cartes, et Manabase complète jusqu'à 60 avec des basiques et vos familles de terrains, puis optimise. Le nombre de terrains se règle.
 - **« Appliquer à la liste »** réécrit votre liste avec le résultat.
 
 #### Comment il fait ses choix
@@ -116,7 +116,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 ### The optimiser (60-card decks)
 - **Chains land swaps on its own** as long as the deck improves, without sacrificing cards that are already very castable.
 - **★ key cards** (they count triple, with an adjustable target) and **🔒 lands to keep**.
-- **"Build the mana base"**: paste only your spells, say 37 cards, and Manabase fills up to 60 with basics and your land families, then optimises. The land count is adjustable.
+- **"Create a new optimised mana base"**: paste only your spells, say 37 cards, and Manabase fills up to 60 with basics and your land families, then optimises. The land count is adjustable.
 - **"Apply to the list"** rewrites your list with the result.
 
 #### How it makes its choices
