@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.35 / What's new
+## ✨ Nouveautés de la version 4.36 / What's new
 
-Mes decks : sous la decklist (étape ①), trois boutons 💾 Enregistrer, 📂 Mes decks et 🔗 Partager (aide « ? » dans chaque panneau). Enregistrer garde la liste et ses réglages (★, sorts ignorés, 🔒, budget et familles, position, mulligans, X, MDFC, accélération et ses choix, domaine ★, commandant choisi) ; nom proposé : le commandant, ou « Deck du JJ/MM » ; un nom déjà pris est remplacé. Mes decks : Charger, Renommer, Supprimer (confirmation dans la ligne) ; si la liste actuelle n'est enregistrée nulle part, une confirmation s'affiche avant de la remplacer. Charger remet tout en place comme à l'ouverture de la page, sans la recharger. Decks gardés sur l'appareil (localStorage `mb.decks`, `mb.curDeck`). Export de tous les decks en un fichier .json, import qui ajoute sans écraser (doublons ignorés, nom déjà pris → « (2) »). Partager : code compact `mb1z…` (JSON compressé deflate-raw, base64url ; `mb1p…` sans compression si le navigateur ne sait pas compresser) et lien `https://youdontknowmu.github.io/munabase/#d=<code>` qui propose d'ouvrir le deck sur la page web ; le code se colle dans Mes decks → « Recevoir un deck partagé » (le lien entier aussi). Le deck reçu est ajouté à Mes decks. Données reçues nettoyées (clés et types connus seulement). APK : `saveFile` (écran « Enregistrer sous » d'Android, `ACTION_CREATE_DOCUMENT`) et `shareText` (partage d'Android, bouton 📤 Envoyer…) dans `MainActivity`. Calculs inchangés : résultats identiques à la 4.34 sur les 4 decks de test.
+Scanner ses cartes : bouton 📷 « Scanner mes cartes » dans l'étape ①. Caméra en direct avec un cadre où placer la ligne du nom ; lecture sur l'appareil (tesseract.js 7, données anglais + français `4.0.0_best_int`), essayée en continu sur la zone du cadre (trois façons de lire tour à tour) ; rapprochement avec le nom le plus proche, anglais ou français (sans accents ni espaces, trigrammes puis distance d'édition, fenêtre si la lecture est plus longue). La carte s'affiche quand la lecture est sûre (≥ 0,93) ou quand la même carte sort deux fois ; le cadre passe au vert. 4 exemplaires proposés (− / +), « Ajouter, carte suivante », « Ce n'est pas elle », 2 autres propositions, nom à taper (français ou anglais), photo si pas de caméra. La carte ajoutée n'est pas reproposée tant qu'elle reste sous la caméra. Liste d'exemple remplacée ; liste personnelle complétée (case « Repartir d'une liste vide »). Noms français : fichier de traduction de Forge (`ocr_src/cardnames-fr-FR.txt`, 29 881 noms). Fichiers de lecture dans `ocr/` (`ocr_pack.py`) : intégrés à l'APK (servis à `https://appassets.androidplatform.net/ocr/` par `shouldInterceptRequest`, autorisation caméra par `onPermissionRequest`, bouton Retour qui ferme les fenêtres de la page), publiés dans le dépôt GitHub pour la page web (environ 5 Mo téléchargés au premier scan, puis gardés). Essai sur 40 fausses cartes floues et inclinées : 36 reconnues seules, aucune fausse. Calculs inchangés : résultats identiques à la 4.35 sur les 4 decks de test.
 
 ---
 
@@ -98,6 +98,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Module Domaine** pour les decks qui en jouent : chances d'avoir 4 ou 5 types de base, et meilleurs échanges pour avoir les 5 types aux tours 2 et 3 **sans sacrifier vos sorts ni vos cartes ★**.
 - **Français et anglais**, choisis selon votre appareil.
 - **Calcul sur votre appareil** : pas de compte, pas d'inscription.
+- **Scanner ses cartes** 📷 : la caméra lit le nom de chaque carte (français ou anglais), vous choisissez le nombre d'exemplaires, et la liste se remplit toute seule.
 - **Mes decks** : enregistrez vos decks avec leurs réglages (★, 🔒, budget…), rechargez-les en un clic, exportez-les en fichier pour changer d'appareil, et **partagez-les** par un lien ou un code.
 - **Dans l'APK**, import direct d'un deck Moxfield par son lien.
 
@@ -164,6 +165,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **Domain module** for decks that play it: odds of having 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
 - **French and English**, chosen from your device.
 - **Runs on your device**: no account, no sign-up.
+- **Scan your cards** 📷: the camera reads each card's name (English or French), you pick the number of copies, and the list fills itself.
 - **My decks**: save your decks with their settings (★, 🔒, budget…), reload them in one tap, export them to a file to change device, and **share them** with a link or a code.
 - **In the APK**, direct import of a Moxfield deck from its link.
 
