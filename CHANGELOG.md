@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.34
+
+Liste incomplète en deck 60 : quand la liste a moins de 60 cartes, « Lancer l'optimisation » garde les terrains de la liste et ajoute d'abord ceux qui manquent pour arriver à 60, d'abord des terrains des familles cochées (dans l'ordre des familles, un par paire de couleurs à tour de rôle, jamais plus de 4 d'un même terrain avec ceux de la liste, duals originales dans leur plafond), puis des basiques des couleurs du deck ; ils sont écrits dans la liste, puis l'optimiseur tourne sur 60 cartes et les retravaille comme les autres (`fillLands`, `addLands`, `startFill`). Une note l'annonce dans le bloc de l'optimiseur (« Si vous comptez ajouter des sorts, mettez-les dans la liste avant ») et le résultat rappelle les terrains ajoutés. Avant, l'optimiseur calculait et répondait sur la liste incomplète. « Créer la manabase » inchangé ; listes de 60 cartes ou plus et Commander : inchangés, résultats identiques à la 4.33. « Collez votre decklist. » passe du haut de la page à l'étape ① Mon deck, sous le titre Decklist.
+
+Télécharger / Download : [Manabase-4.34.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.34.apk)
+
 ## 4.33
 
 Accélération ⚡ : réducteurs de coût comptés (Goblin Electromancer, Baral, Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…, 112 cartes détectées automatiquement ; seulement le mana générique ; conditions et compteurs écartés). Herald's Horn, Urza's Incubator, Gathering Stone, Cloud Key : type le plus joué du deck, modifiable (« Cliquez ici pour modifier le type »). Mox Opal, Mox Amber, Mox Jasper comptés quand leur condition est remplie. Un légendaire ne donne jamais deux fois son mana. Base de cartes enrichie des types (+0,5 Mo). Case décochée et decks sans ces cartes : chiffres identiques à la 4.32.
