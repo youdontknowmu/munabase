@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.33
+
+Accélération ⚡ : réducteurs de coût comptés (Goblin Electromancer, Baral, Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…, 112 cartes détectées automatiquement ; seulement le mana générique ; conditions et compteurs écartés). Herald's Horn, Urza's Incubator, Gathering Stone, Cloud Key : type le plus joué du deck, modifiable (« Cliquez ici pour modifier le type »). Mox Opal, Mox Amber, Mox Jasper comptés quand leur condition est remplie. Un légendaire ne donne jamais deux fois son mana. Base de cartes enrichie des types (+0,5 Mo). Case décochée et decks sans ces cartes : chiffres identiques à la 4.32.
+
+Télécharger / Download : [Manabase-4.33.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.33.apk)
+
 ## 4.32
 
 Appli découpée en quatre étapes, dans l'ordre où l'on s'en sert, pour guider qui débute : ① Mon deck · ② Diagnostic · ③ Budget · ④ Améliorer, avec un bouton « Étape suivante » en bas de chaque écran et une barre d'étapes pour aller directement à n'importe laquelle (pas de mode débutant séparé). Sur ordinateur, la liste reste à gauche et l'étape choisie s'affiche à droite ; sur téléphone, un écran par étape. Étape ① : liste, import, position ; mulligans, simulations, accélération, X et MDFC repliés dans « Réglages avancés » ; « Analyser mon deck → » passe au diagnostic. Étape ② : résumé, alertes, sorts, types, land drops, domaine (inchangé ; en deck à domaine, un lien « Accélérer le domaine → » sous l'optimiseur y ramène et l'ouvre). Étape ③ : les trois préréglages en grand avec une phrase chacun, puis « Personnaliser les familles de terrains » avec chaque bloc de familles replié (ouvert d'office s'il contient une alerte). Étape ④ : optimiseur (ouvert par défaut, avec un encadré « Avant de lancer » qui invite à marquer ☆ les sorts à jouer à temps et « ignorer » ceux joués autrement, en général des sorts chers, et un lien vers le tableau des sorts du diagnostic ; même rappel en une ligne au-dessus du tableau ; le champ « Cible des cartes urgentes », qui ne changeait que l'affichage, est retiré : un seul seuil de 75 % pour la phrase « Encore sous… », avec ou sans ★), créer la manabase, terrain de plus, terrains en trop, suggestions, terrains 🔒 ; en Commander, sans optimiseur. Le bloc budget de la 4.31 laisse la place à l'étape ③. Calculs identiques à la 4.31.
