@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.30 / What's new
+## ✨ Nouveautés de la version 4.31 / What's new
 
-Passe de lisibilité. Sous le titre, seulement « Collez votre decklist. ». Le choix des cartes double-face (MDFC) n'apparaît que si la liste en contient. Menu « Suggestions d'amélioration » retiré : les suggestions de terrains donnent toujours la priorité aux cartes peu jouables (c'était déjà le réglage par défaut ; l'optimiseur n'en dépendait pas). Optimiseur : « Terrains proposés » au lieu de « Candidats », plus de mention du domaine. « Repartir de zéro » devient « Créer une nouvelle manabase optimisée » (bouton plein, texte plus court, « (pour arriver à 60) » à côté du nombre de terrains). Textes aérés : une idée par ligne. Calculs inchangés.
+Budget visible dès la première page : bloc « Budget des terrains » juste au-dessus de l'optimiseur, avec les trois préréglages (synchronisés avec l'onglet « Terrains suggérés ») et un lien « Personnaliser les familles de terrains ». Liste des sorts plus légère : le gain « une source de plus / un terrain de plus » n'apparaît que quand on déplie le sort. Alerte ⚠ quand un checkland ou un snarl de la liste a moins d'un tiers des autres terrains qui lui donnent le bon type (les fetchs comptent pour les types qu'elles peuvent chercher), ou une battle land moins de la moitié de basiques ; dans l'onglet des familles, alerte sur les Checklands et Snarls cochés quand aucune famille ⛰ n'est cochée et que la liste a peu de terrains typés. Pas d'alerte pour fastlands et slowlands (elles ne dépendent que du nombre de terrains, déjà simulé). Calculs inchangés.
 
 ---
 
@@ -78,8 +78,9 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
 
 ### Budget et familles de terrains
-- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…), jusqu'à 12 artefacts-terrains. Bloc « 5 couleurs » (Mana Confluence, Gemstone Mine…) à cocher soi-même, Command Tower en Commander.
+- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit, aussi choisis directement sur la première page, juste au-dessus de l'optimiseur. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…), jusqu'à 12 artefacts-terrains. Bloc « 5 couleurs » (Mana Confluence, Gemstone Mine…) à cocher soi-même, Command Tower en Commander.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
+- **Alerte checklands** : ⚠ quand un checkland, un snarl ou une battle land de votre liste a trop peu de terrains pour arriver dégagé, avec le conseil de cocher une famille à types de base.
 - **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
 
 ### Base de cartes
@@ -141,7 +142,8 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
-- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…), up to 12 artifact lands. A "5 colours" block (Mana Confluence, Gemstone Mine…) to check yourself, Command Tower in Commander.
+- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit, also picked right on the first page, just above the optimiser. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…), up to 12 artifact lands. A "5 colours" block (Mana Confluence, Gemstone Mine…) to check yourself, Command Tower in Commander.
+- **Checkland warning**: ⚠ when a checkland, snarl or battle land in your list has too few lands to enter untapped, with a tip to check a family with basic land types.
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
 - **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 

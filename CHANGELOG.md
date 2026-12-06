@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.31
+
+Budget visible dès la première page : bloc « Budget des terrains » juste au-dessus de l'optimiseur, avec les trois préréglages (synchronisés avec l'onglet « Terrains suggérés ») et un lien « Personnaliser les familles de terrains ». Liste des sorts plus légère : le gain « une source de plus / un terrain de plus » n'apparaît que quand on déplie le sort. Alerte ⚠ quand un checkland ou un snarl de la liste a moins d'un tiers des autres terrains qui lui donnent le bon type (les fetchs comptent pour les types qu'elles peuvent chercher), ou une battle land moins de la moitié de basiques ; dans l'onglet des familles, alerte sur les Checklands et Snarls cochés quand aucune famille ⛰ n'est cochée et que la liste a peu de terrains typés. Pas d'alerte pour fastlands et slowlands (elles ne dépendent que du nombre de terrains, déjà simulé). Calculs inchangés.
+
+Télécharger / Download : [Manabase-4.31.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.31.apk)
+
 ## 4.30
 
 Passe de lisibilité. Sous le titre, seulement « Collez votre decklist. ». Le choix des cartes double-face (MDFC) n'apparaît que si la liste en contient. Menu « Suggestions d'amélioration » retiré : les suggestions de terrains donnent toujours la priorité aux cartes peu jouables (c'était déjà le réglage par défaut ; l'optimiseur n'en dépendait pas). Optimiseur : « Terrains proposés » au lieu de « Candidats », plus de mention du domaine. « Repartir de zéro » devient « Créer une nouvelle manabase optimisée » (bouton plein, texte plus court, « (pour arriver à 60) » à côté du nombre de terrains). Textes aérés : une idée par ligne. Calculs inchangés.
