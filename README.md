@@ -8,25 +8,31 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.31 / What's new
+## ✨ Nouveautés de la version 4.32 / What's new
 
-Budget visible dès la première page : bloc « Budget des terrains » juste au-dessus de l'optimiseur, avec les trois préréglages (synchronisés avec l'onglet « Terrains suggérés ») et un lien « Personnaliser les familles de terrains ». Liste des sorts plus légère : le gain « une source de plus / un terrain de plus » n'apparaît que quand on déplie le sort. Alerte ⚠ quand un checkland ou un snarl de la liste a moins d'un tiers des autres terrains qui lui donnent le bon type (les fetchs comptent pour les types qu'elles peuvent chercher), ou une battle land moins de la moitié de basiques ; en réglage personnalisé, Checklands ou Snarls cochés avec moins de deux familles ⛰ (hors basiques) : note sur ces familles dans l'onglet des familles et dans le bloc budget de la première page, quelle que soit la liste (utile aussi pour « Créer la manabase »). Le préréglage Économique, sans famille ⛰ par choix de budget, n'affiche pas cette note. Les basiques ne peuvent plus être décochées (et se recochent seules) tant que Prismatic Vista ou Fabled Passage sont cochées (elles cherchent une vraie basique), ou que Checklands, Snarls ou Fetchlands sont cochées avec moins de deux familles ⛰. Pas d'alerte pour fastlands et slowlands (elles ne dépendent que du nombre de terrains, déjà simulé). Nouvelle famille ⛰ « Bilands typées » (bloc des engagées, décochée partout ; cochée, elle est seulement proposée, et le bouton 📌 permet de l'imposer, 1 à 4 exemplaires : d'après les mesures, des basiques font en général mieux pour les checklands) : deux types de base, toujours engagées ; cycling lands d'Amonkhet pour les paires alliées (Irrigated Farmland…), bilands typées sans effet pour les paires ennemies (Sunlit Marsh, Molten Tributary, Haunted Mire, Sacred Peaks, Tangled Islet). Calculs inchangés avec les réglages existants.
+Appli découpée en quatre étapes, dans l'ordre où l'on s'en sert, pour guider qui débute : ① Mon deck · ② Diagnostic · ③ Budget · ④ Améliorer, avec un bouton « Étape suivante » en bas de chaque écran et une barre d'étapes pour aller directement à n'importe laquelle (pas de mode débutant séparé). Sur ordinateur, la liste reste à gauche et l'étape choisie s'affiche à droite ; sur téléphone, un écran par étape. Étape ① : liste, import, position ; mulligans, simulations, accélération, X et MDFC repliés dans « Réglages avancés » ; « Analyser mon deck → » passe au diagnostic. Étape ② : résumé, alertes, land drops, sorts, types, domaine. Étape ③ : les trois préréglages en grand avec une phrase chacun, puis « Personnaliser les familles de terrains » avec chaque bloc de familles replié (ouvert d'office s'il contient une alerte). Étape ④ : optimiseur (ouvert par défaut), créer la manabase, terrain de plus, terrains en trop, suggestions, terrains 🔒 ; en Commander, sans optimiseur. Le bloc budget de la 4.31 laisse la place à l'étape ③. Calculs identiques à la 4.31.
 
 ---
 
 ## 🚀 Guide rapide
 
-1. **Collez votre liste** (une carte par ligne, comme « 4 Lightning Bolt ») et cliquez sur **Analyser**. Depuis Moxfield : More → Export, un bouton Copy, puis **📋 Coller ma liste** sur la page. Un fichier .txt exporté s'ouvre aussi directement.
+L'appli vous guide en quatre étapes, avec un bouton « Étape suivante » en bas de chaque écran : **① Mon deck · ② Diagnostic · ③ Budget · ④ Améliorer**.
+
+1. **Collez votre liste** (une carte par ligne, comme « 4 Lightning Bolt ») et cliquez sur **Analyser mon deck**. Depuis Moxfield : More → Export, un bouton Copy, puis **📋 Coller ma liste** sur la page. Un fichier .txt exporté s'ouvre aussi directement.
 2. **Lisez le pourcentage de chaque sort** : sa chance d'être lancé au tour égal à son coût. Vert, ça va ; orange ou rouge, la carte souffre.
-3. **Suivez les suggestions** : quel terrain ajouter ou échanger, avec le gain en points. Touchez un sort pour voir ce qui l'aide, lui.
-4. **Le plus simple : « Optimiser la manabase »**. Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 (dans « Terrains détectés dans votre liste ») garde un terrain que vous ne voulez pas retirer.
+3. **Choisissez votre budget** (étape ③) : Économique, Intermédiaire ou No-Limit. Il décide quels terrains peuvent vous être proposés.
+4. **Suivez les suggestions** (étape ④) : quel terrain ajouter ou échanger, avec le gain en points. Touchez un sort pour voir ce qui l'aide, lui.
+5. **Le plus simple : « Optimiser la manabase »** (étape ④). Marquez d'une ★ les 2 ou 3 sorts qui comptent le plus, puis lancez l'optimisation. Le 🔒 (dans « Terrains détectés dans votre liste ») garde un terrain que vous ne voulez pas retirer.
 
 ## 🚀 Quick guide
 
-1. **Paste your list** (one card per line, like "4 Lightning Bolt") and click **Analyse**. From Moxfield: More → Export, a Copy button, then **📋 Paste my list** on the page. An exported .txt file can be opened directly too.
+The app guides you in four steps, with a "Next step" button at the bottom of each screen: **① My deck · ② Diagnosis · ③ Budget · ④ Improve**.
+
+1. **Paste your list** (one card per line, like "4 Lightning Bolt") and click **Analyse my deck**. From Moxfield: More → Export, a Copy button, then **📋 Paste my list** on the page. An exported .txt file can be opened directly too.
 2. **Read each spell's percentage**: its chance of being cast on the turn equal to its cost. Green is fine; orange or red means the card struggles.
-3. **Follow the suggestions**: which land to add or swap, with the gain in points. Tap a spell to see what helps that card.
-4. **Easiest: "Optimise the mana base"**. Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 (in "Lands found in your list") keeps a land you don't want cut.
+3. **Choose your budget** (step ③): Budget, Mid-range or No-Limit. It decides which lands can be suggested to you.
+4. **Follow the suggestions** (step ④): which land to add or swap, with the gain in points. Tap a spell to see what helps that card.
+5. **Easiest: "Optimise the mana base"** (step ④). Mark the 2 or 3 spells that matter most with a ★, then run it. The 🔒 (in "Lands found in your list") keeps a land you don't want cut.
 
 ---
 
@@ -78,7 +84,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Les terrains 🔒 ne sont jamais retirés**, et tous les calculs se font sur les mêmes mains que l'analyse affichée.
 
 ### Budget et familles de terrains
-- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit, aussi choisis directement sur la première page, juste au-dessus de l'optimiseur. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…), jusqu'à 12 artefacts-terrains. Bloc « 5 couleurs » (Mana Confluence, Gemstone Mine…) à cocher soi-même, Command Tower en Commander.
+- **Trois préréglages** : Économique (max 3 €), Intermédiaire (moyenne 5 €), No-Limit, choisis à l'étape ③ Budget, avec les familles repliées juste en dessous. Jusqu'à 9 familles cochées, toutes testées, rangées en quatre blocs : dégagées, engagées, fetchs, triomes. Le bouton 📌 « Imposer » fait jouer de 1 à 4 terrains engagés pour leur effet (surveil, scry…), jusqu'à 12 artefacts-terrains. Bloc « 5 couleurs » (Mana Confluence, Gemstone Mine…) à cocher soi-même, Command Tower en Commander.
 - **Familles cochables et classables** (shocklands, fastlands, fetchlands, triomes…) : Manabase ne propose que ce que vous acceptez de jouer, et votre famille préférée passe devant en cas de quasi-égalité.
 - **Alerte checklands** : ⚠ quand un checkland, un snarl ou une battle land de votre liste a trop peu de terrains pour arriver dégagé, avec le conseil de cocher une famille à types de base, comme les nouvelles « Bilands typées » (Irrigated Farmland, Sunlit Marsh…), peu chères.
 - **Plus de 20 familles**, des painlands aux duals originales, en passant par les filter lands (calculées pour de vrai : incolore seules, deux couleurs avec un terrain de leur couleur), les Battlebond et les Turbulent lands du Commander.
@@ -142,14 +148,14 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **🔒 lands are never cut**, and every calculation uses the same hands as the analysis on screen.
 
 ### Budget and land families
-- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit, also picked right on the first page, just above the optimiser. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…), up to 12 artifact lands. A "5 colours" block (Mana Confluence, Gemstone Mine…) to check yourself, Command Tower in Commander.
+- **Three presets**: Budget (max €3), Mid-range (about €5 on average), No-Limit, picked in step ③ Budget, with the families folded just below. Up to 9 checked families, all tested, in four blocks: untapped, tapped, fetches, triomes. The 📌 "Impose" button plays 1 to 4 tapped lands for their effect (surveil, scry…), up to 12 artifact lands. A "5 colours" block (Mana Confluence, Gemstone Mine…) to check yourself, Command Tower in Commander.
 - **Checkland warning**: ⚠ when a checkland, snarl or battle land in your list has too few lands to enter untapped, with a tip to check a family with basic land types, such as the new cheap "Typed duals" (Irrigated Farmland, Sunlit Marsh…).
 - **Families you can check and order** (shocklands, fastlands, fetchlands, triomes…): Manabase only suggests what you are willing to play, and your preferred family wins near-ties.
 - **Over 20 families**, from painlands to original duals, including filter lands (computed properly: colourless alone, two colours with a land of their colour), and the Battlebond and Turbulent lands of Commander.
 
 ### Card database
 - **About 34,500 cards** built in. An unknown card is looked up on Scryfall automatically.
-- **One-click update** from Scryfall: new lands are read from their text, and how they enter is recognised when they use a known wording (tapped, fastland, checkland…). The families offered in the budget tab grow with app updates.
+- **One-click update** from Scryfall: new lands are read from their text, and how they enter is recognised when they use a known wording (tapped, fastland, checkland…). The families offered in the budget step grow with app updates.
 
 ### And also
 - **Domain module** for decks that play it: odds of having 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
