@@ -3209,6 +3209,7 @@ function render() {
     ${cmdMode ? cmdHTML(r) : `    <div class="panel" id="spellsP"><h2>${tt('Sorts', 'Spells')}</h2>${cmdOn ? '' : `<p class="note" style="margin-top:0">${tt('☆ = à jouer à temps (l\'optimiseur fera un effort particulier pour lui) · ⊘ ignorer = joué autrement (warp, cascade, cimetière, gratuit…), en général un sort cher.', '☆ = to cast on time (the optimiser will make a special effort for it) · ⊘ ignore = played another way (warp, cascade, graveyard, free…), usually an expensive spell.')}</p>`}${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 ⚡', 'P1 ⚡'), 'n') : th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n')}${accOn ? th('spells', 'p1', tt('P1 sans ⚡', 'P1 without ⚡'), 'n') : ''}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
     </div><div class="pane p-imp">
     ${optHTML()}
+    ${r.domain && !cmdOn ? `<p class="note" style="margin:0">${tt('Deck domaine ?', 'Domain deck?')} <a href="#" data-godom style="color:var(--acc);font-weight:600">${tt('Accélérer le domaine', 'Speed up domain')} →</a></p>` : ''}
     ${suggHTML(cmdOn)}
     <details class="panel" id="landsP" ${store.get('landsOpen', false) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Terrains détectés dans votre liste', 'Lands found in your list')}</h2></summary>
       <p class="note">${tt("C'est ici que vous verrouillez 🔒 les terrains que l'optimiseur de manabase ne doit pas retirer.", "This is where you lock 🔒 the lands the mana base optimiser must not cut.")}</p><div class="scroll"><table id="tl"><thead><tr>${th('lands', 'name', tt('Terrain', 'Land'))}<th>${tt('Produit', 'Makes')}</th><th>${tt('Entrée', 'Enters')}</th>${th('lands', 'quality', tt('Qualité', 'Quality'), 'n')}</tr></thead><tbody>${lands}</tbody></table></div>
@@ -3265,6 +3266,7 @@ $('#out').addEventListener('click', e => {
   const bp = e.target.closest('button[data-bpreset]');
   if (bp) { if (famPreset === bp.dataset.bpreset) return; famPrefs = presetPrefs(bp.dataset.bpreset); famChanged(bp.dataset.bpreset); famDirty = false; last = null; run(); return; }
   if (e.target.closest('a[data-gofam]')) { e.preventDefault(); goStep('bud'); return; }
+  if (e.target.closest('a[data-godom]')) { e.preventDefault(); goStep('diag'); const d = $('#domaine'); if (d) { d.open = true; store.set('domOpen', true); d.scrollIntoView({ block: 'start' }); } return; }
   if (e.target.closest('a[data-gospells]')) { e.preventDefault(); goStep('diag'); const sp = $('#spellsP'); if (sp) sp.scrollIntoView({ block: 'start' }); return; }
   if (e.target.closest('tr.det')) return;
   const tr = e.target.closest('tr.sp');
