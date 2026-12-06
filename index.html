@@ -1548,8 +1548,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // final numbers on the full run, and what one more land (in place of a spell) would bring
     const p = runState(r, st, full, cfg.accel);
     const state = Object.assign({}, S, { added: st.added, ops: st.ops });
-    const target = cfg.target || 0.8, watch = r.spells.filter(s => s.mv > 0 && !s.domain && !s.excluded && (s.qty - (S.cut[s.name] || 0)) > 0 && (urgent.size ? urgent.has(s.name) : true));
-    const short = watch.filter(s => (p[s.idx] || 0) < (urgent.size ? target : 0.76));
+    const target = 0.75, watch = r.spells.filter(s => s.mv > 0 && !s.domain && !s.excluded && (s.qty - (S.cut[s.name] || 0)) > 0 && (urgent.size ? urgent.has(s.name) : true));
+    const short = watch.filter(s => (p[s.idx] || 0) < target); // 4.32: one threshold (75 %), display only
     let more = null;
     // 4.22: always offered (not only when cards stay under the target), within the land cap set by the page
     if (!cfg.dom && (cfg.moreOk == null ? short.length : cfg.moreOk)) {
@@ -2817,7 +2817,7 @@ const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || 
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
   const cands = deckCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max, capFam: c.fam }));
-  return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), target: optTarget(), maxCopies: cmd ? 1 : 4,
+  return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), maxCopies: cmd ? 1 : 4,
     full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide(),
     preKeep: cmd ? 0 : OPT_KEEP,
     accel: accFor(r), moreOk: !cmd && optLands(r, init) < landCap(r), offer61: !cmd && r.deckSize === 60 && !(init && init.steps.some(x => x.add61)) };
@@ -2825,7 +2825,6 @@ function optCfg(r, init) {
 // 4.20: "reinforced optimisation" box (second, wider pass before stopping), shared by the optimiser and the domain compromise
 const optWide = () => !!store.get('optWide', true);
 const wideBox = () => `<label class="note" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-wide ${optWide() ? 'checked' : ''}> ${tt('Optimisation renforcée (plus lente, trouve plus d\'échanges)', 'Reinforced optimisation (slower, finds more swaps)')}</label>`;
-const optTarget = () => Math.min(99, Math.max(50, +store.get('optTarget', 80) || 80)) / 100;
 function startOpt(init, extra) {
   const mine = last, r = mine.r;
   if (!r.diag) return;
@@ -2870,7 +2869,6 @@ function optAction(a) {
   if (a === 'apply' && O && O.res) { applyChanges(optDelta(O.res.state)); return; }
 }
 $('#out').addEventListener('change', e => {
-  if (e.target.id === 'optTarget') { store.set('optTarget', +e.target.value || 80); return; }
   if (e.target.id === 'domStar') { store.set('domStar', e.target.checked); return; }
   if (e.target.matches('[data-wide]')) { store.set('optWide', e.target.checked); return; }
   if (e.target.id === 'optCut' && last.opt) last.opt.cut = e.target.value;
@@ -2926,7 +2924,6 @@ function optBody() {
       <span>⊘ ${tt('Marquez « ignorer » les sorts que vous jouez autrement (warp, cascade, cimetière, gratuits…), en général des sorts chers, pour qu\'ils ne faussent pas le calcul.', 'Mark "ignore" on the spells you play another way (warp, cascade, graveyard, free…), usually expensive ones, so they don\'t skew the result.')}</span>
       <a href="#" data-gospells>← ${tt('Choisir mes sorts prioritaires dans le diagnostic', 'Pick my key spells in the diagnosis')}</a></div>
       <p class="note">${starTxt}</p>${famImposed().length ? `<p class="note">📌 ${tt('Familles imposées', 'Imposed families')} : <b style="color:var(--ink)">${famImposed().map(p => `${esc(famLabel(famById(p.id)))} ×${p.imp}`).join(', ')}</b>. ${tt("Ajoutées d'abord, puis jamais retirées.", 'Added first, then never cut.')}</p>` : ''}
-      <div class="row" style="margin-top:10px"><label for="optTarget">${tt('Cible des cartes urgentes', 'Target for key cards')}</label><span><input id="optTarget" type="number" min="50" max="99" value="${Math.round(optTarget() * 100)}" style="width:64px"> %</span></div>
       ${wideBox()}
       ${last.gains ? `<div class="acts"><button type="button" class="go" data-opt="go"${r.landCount ? '' : ' disabled'}>${tt("Lancer l'optimisation", 'Run the optimiser')}</button></div><p class="note">${tt("Terrains proposés : ceux des familles cochées dans l'étape ③ Budget.<br>Jamais retirés : vos terrains 🔒 et les terrains utilitaires incolores.<br>Durée : de quelques secondes à deux minutes.", 'Suggested lands: those of the families checked in step ③ Budget.<br>Never cut: your 🔒 lands and colourless utility lands.<br>Time: from a few seconds to two minutes.')}</p>` : `<p class="note">${tt("Disponible à la fin de l'analyse…", 'Available once the analysis is done…')}</p>`}
       <h3 class="sub" style="margin-top:22px">${tt('Créer une nouvelle manabase optimisée', 'Create a new optimised mana base')}</h3>
@@ -2957,7 +2954,7 @@ function optBody() {
     <p class="note">${O.cfg.accel ? tt(`P1 ⚡ (accélération du deck comprise) sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.<br>L'optimiseur ne propose que des terrains.`, `P1 ⚡ (the deck's ramp included) over ${fmtN(O.cfg.full)} hands, the same before and after.<br>The optimiser only suggests lands.`) : tt(`P1 global sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.`, `Overall P1 over ${fmtN(O.cfg.full)} hands, the same before and after.`)}</p>`;
   h += `<div class="acts">${st.steps.length ? `<button type="button" class="go" data-opt="apply">${tt('Appliquer à la liste', 'Apply to the list')}</button>` : ''}<button type="button" class="ghost" data-opt="clear">${tt('Effacer', 'Clear')}</button></div>`;
   if (st.steps.length) h += `<p class="note">${tt("« Appliquer » modifie votre liste et relance l'analyse : les petits écarts colorés montrent alors le gain, carte par carte.", '"Apply" edits your list and runs the analysis again: the small coloured deltas then show the gain, card by card.')}</p>`;
-  const tgt = O.cfg.urgent.size ? Math.round(O.cfg.target * 100) + ' %' : '76 %';
+  const tgt = tt('75 %', '75%');
   const shortL = res.short.map(n => { const s = r.spells.find(x => x.name === n); return `${esc(n)} (${pct(after[s.idx] || 0)})`; }).join(', ');
   const still = res.short.length ? `${tt('Encore sous', 'Still under')} ${tgt}${tt(' : ', ': ')}${shortL}. ${tt("C'est le mieux trouvé avec ce nombre de terrains.", 'This is the best found with this land count.')}` : '';
   const nNow = optLands(r, st), cap = landCap(r), deck60 = r.deckSize === 60;
@@ -3139,7 +3136,7 @@ const HELP = {
     <li><b>★ cards count triple</b>: tap the ☆ of a spell to mark it as a key card.</li>
     <li><b>No swaps for nothing</b>: a swap is only kept if it lowers the deck's cost by at least 0.2%.</li>
     <li><b>A second look before stopping</b>: each step tests the 5 most promising lands in detail. With the "Reinforced optimisation" box (checked by default), if none of them is good enough, a wider pass tests 12 before giving up: a tapped triome looks weak at first sight but can be the best swap for a basic.</li>
-    <li><b>A target for ★ cards</b> (80% by default): the cards still below it are listed under the results.</li>
+    <li><b>A 75% threshold</b>: under the results, the cards still below it are listed (only the ★ cards if you marked some).</li>
     <li><b>Try with one more land</b> (at the foot of the results): the land that helps most, in place of a spell you pick or as a 61st card, up to a cap set by the average mana value of your spells (no cap in landfall decks).</li>
     <li><b>🔒 lands are never cut</b>, nor colourless utility lands. <br>Suggested lands come from the families checked in step ③ Budget.</li>
     <li><b>A quick first sort</b>: when more than 5 checked families have a land for a colour pair, each of them is first tried on fewer hands, and only the 5 best of the pair go on to the search above, which stays the same. Prismatic Vista, Fabled Passage, triomes and basics always go on.</li>
@@ -3152,7 +3149,7 @@ const HELP = {
     <li><b>Les cartes ★ comptent triple</b> : touchez le ☆ d'un sort pour en faire une carte urgente.</li>
     <li><b>Pas d'échange pour rien</b> : un échange n'est gardé que s'il fait baisser le coût du deck d'au moins 0,2 %.</li>
     <li><b>Un second regard avant de s'arrêter</b> : chaque étape teste en détail les 5 terrains les plus prometteurs. Avec la case « Optimisation renforcée » (cochée par défaut), si aucun ne suffit, une passe plus large en teste 12 avant d'abandonner : un triome engagé paraît faible au premier tri mais peut être le meilleur échange contre une basique.</li>
-    <li><b>Une cible pour les ★</b> (80 % par défaut) : les cartes encore en dessous sont signalées sous les résultats.</li>
+    <li><b>Un seuil de 75 %</b> : sous les résultats, les cartes encore en dessous sont signalées (seulement les ★ si vous en avez marqué).</li>
     <li><b>Essayer avec un terrain de plus</b> (au pied des résultats) : le terrain qui aide le plus, à la place d'un sort que vous choisissez ou en 61<sup>e</sup> carte, jusqu'à un plafond fixé par le CMC moyen de vos sorts (pas de plafond en deck landfall).</li>
     <li><b>Les terrains 🔒 ne sont jamais retirés</b>, pas plus que les terrains utilitaires incolores. <br>Les terrains proposés viennent des familles cochées dans l'étape ③ Budget.</li>
     <li><b>Un premier tri rapide</b> : quand plus de 5 familles cochées ont un terrain pour une paire de couleurs, chacune est d'abord essayée sur moins de mains, et seules les 5 meilleures de la paire passent à la recherche décrite ci-dessus, qui reste la même. Prismatic Vista, Fabled Passage, les triomes et les basiques passent toujours.</li>
