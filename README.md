@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.34 / What's new
+## ✨ Nouveautés de la version 4.35 / What's new
 
-Liste incomplète en deck 60 : quand la liste a moins de 60 cartes, « Lancer l'optimisation » garde les terrains de la liste et ajoute d'abord ceux qui manquent pour arriver à 60, d'abord des terrains des familles cochées (dans l'ordre des familles, un par paire de couleurs à tour de rôle, jamais plus de 4 d'un même terrain avec ceux de la liste, duals originales dans leur plafond), puis des basiques des couleurs du deck ; ils sont écrits dans la liste, puis l'optimiseur tourne sur 60 cartes et les retravaille comme les autres (`fillLands`, `addLands`, `startFill`). Une note l'annonce dans le bloc de l'optimiseur (« Si vous comptez ajouter des sorts, mettez-les dans la liste avant ») et le résultat rappelle les terrains ajoutés. Avant, l'optimiseur calculait et répondait sur la liste incomplète. « Créer la manabase » inchangé ; listes de 60 cartes ou plus et Commander : inchangés, résultats identiques à la 4.33. « Collez votre decklist. » passe du haut de la page à l'étape ① Mon deck, sous le titre Decklist.
+Mes decks : sous la decklist (étape ①), trois boutons 💾 Enregistrer, 📂 Mes decks et 🔗 Partager (aide « ? » dans chaque panneau). Enregistrer garde la liste et ses réglages (★, sorts ignorés, 🔒, budget et familles, position, mulligans, X, MDFC, accélération et ses choix, domaine ★, commandant choisi) ; nom proposé : le commandant, ou « Deck du JJ/MM » ; un nom déjà pris est remplacé. Mes decks : Charger, Renommer, Supprimer (confirmation dans la ligne) ; si la liste actuelle n'est enregistrée nulle part, une confirmation s'affiche avant de la remplacer. Charger remet tout en place comme à l'ouverture de la page, sans la recharger. Decks gardés sur l'appareil (localStorage `mb.decks`, `mb.curDeck`). Export de tous les decks en un fichier .json, import qui ajoute sans écraser (doublons ignorés, nom déjà pris → « (2) »). Partager : code compact `mb1z…` (JSON compressé deflate-raw, base64url ; `mb1p…` sans compression si le navigateur ne sait pas compresser) et lien `https://youdontknowmu.github.io/munabase/#d=<code>` qui propose d'ouvrir le deck sur la page web ; le code se colle dans Mes decks → « Recevoir un deck partagé » (le lien entier aussi). Le deck reçu est ajouté à Mes decks. Données reçues nettoyées (clés et types connus seulement). APK : `saveFile` (écran « Enregistrer sous » d'Android, `ACTION_CREATE_DOCUMENT`) et `shareText` (partage d'Android, bouton 📤 Envoyer…) dans `MainActivity`. Calculs inchangés : résultats identiques à la 4.34 sur les 4 decks de test.
 
 ---
 
@@ -98,6 +98,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Module Domaine** pour les decks qui en jouent : chances d'avoir 4 ou 5 types de base, et meilleurs échanges pour avoir les 5 types aux tours 2 et 3 **sans sacrifier vos sorts ni vos cartes ★**.
 - **Français et anglais**, choisis selon votre appareil.
 - **Calcul sur votre appareil** : pas de compte, pas d'inscription.
+- **Mes decks** : enregistrez vos decks avec leurs réglages (★, 🔒, budget…), rechargez-les en un clic, exportez-les en fichier pour changer d'appareil, et **partagez-les** par un lien ou un code.
 - **Dans l'APK**, import direct d'un deck Moxfield par son lien.
 
 <details>
@@ -163,6 +164,7 @@ In practice, a swap that costs a 97% card 2 points (cost 0.2) but gives a 78% ca
 - **Domain module** for decks that play it: odds of having 4 or 5 basic types, and the best swaps to get all 5 types on turns 2 and 3 **without sacrificing your spells or your ★ cards**.
 - **French and English**, chosen from your device.
 - **Runs on your device**: no account, no sign-up.
+- **My decks**: save your decks with their settings (★, 🔒, budget…), reload them in one tap, export them to a file to change device, and **share them** with a link or a code.
 - **In the APK**, direct import of a Moxfield deck from its link.
 
 </details>
