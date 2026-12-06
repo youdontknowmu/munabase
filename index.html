@@ -173,8 +173,9 @@ dialog#scanDlg::backdrop{background:rgba(0,0,0,.6)}
 .scframe span{position:absolute;left:0;right:0;top:-22px;text-align:center;color:#fff;font:600 12px Inter;text-shadow:0 1px 2px #000}
 .scframe.hit{border-color:#3ecf6a}
 .scres{margin-top:8px;padding:10px;border:1px solid #3ecf6a;border-radius:10px}.scname{margin:0 0 8px;font-size:16px}.scfr{color:var(--mute);font-size:14px}
-.scq{display:flex;align-items:center;gap:8px;margin-bottom:8px}.scq span{flex:1}.scq button{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:700 18px Inter;cursor:pointer}.scq output{min-width:28px;text-align:center;font:700 18px Inter}
-.scbtns{display:flex;gap:8px;flex-wrap:wrap}.scbtns .go{flex:2;width:auto;min-width:180px}.scbtns #scNo{flex:1;min-height:46px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px Inter;cursor:pointer}
+.scask{margin:0 0 6px;color:var(--mute);font-size:13px}.scn{display:flex;gap:6px;margin-bottom:8px}.scn .go{flex:1;width:auto;min-height:52px;font-size:22px}.scn #scMore{flex:1.3;min-height:52px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px Inter;cursor:pointer}
+.scother{display:flex;gap:6px;margin-bottom:8px}.scother input{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px Inter}.scother .go{width:auto;flex:1}
+.scbtns{display:flex;gap:8px;flex-wrap:wrap}.scbtns #scNo{flex:1;min-height:46px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px Inter;cursor:pointer}
 .scalt{margin:8px 0 0}.scalt button{margin:2px;padding:6px 10px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--acc);font:13px Inter;cursor:pointer}
 .scfoot{display:flex;gap:8px;margin-top:8px}.scfoot>*{flex:1;min-height:44px;border-radius:8px;font:600 14px Inter}.scfoot button{border:1px solid var(--acc);background:none;color:var(--acc);cursor:pointer}
 #scType{width:100%;margin-top:8px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px Inter}
@@ -3289,14 +3290,16 @@ const zonesTable = () => `<table style="margin:6px 0"><thead><tr><th>${tt('Jouab
 const HELP = {
   scan: () => LANG === 'en' ? `<h2 id="helpDlgT">Scanning cards</h2>
     <ul><li>Put the <b>name line</b> of one card inside the white frame. The frame turns green and the card found shows up below.</li>
-    <li>Check the name, set the number of copies (4 by default), then <b>Add</b>: the camera moves on to the next card.</li>
+    <li>Check the name, then tap the number of copies, <b>1</b> to <b>4</b>: the card is added and the camera moves on to the next one. <b>Other…</b> is for more copies (basic lands, for instance).</li>
+    <li>Singleton deck: no need to tap anything. Put the next card under the camera: the card shown is added with 1 copy. You can fix the numbers in the list afterwards.</li>
     <li>If the card is wrong, pick one of the other suggestions, tap <b>Not this one</b>, or type the name.</li>
     <li>English and French cards are recognised. Old frames, foils and reflections are harder: tilt the card a little to avoid glare.</li>
     <li>Reading happens on your device, nothing is sent anywhere. On the web page, the reader (about 5 MB) is downloaded the first time.</li>
     <li>When you are done, tap <b>Done</b>: the list is analysed. You can still correct it by hand.</li></ul>`
   : `<h2 id="helpDlgT">Scanner ses cartes</h2>
     <ul><li>Placez la <b>ligne du nom</b> d'une carte dans le cadre blanc. Le cadre passe au vert et la carte trouvée s'affiche en dessous.</li>
-    <li>Vérifiez le nom, réglez le nombre d'exemplaires (4 par défaut), puis <b>Ajouter</b> : la caméra passe à la carte suivante.</li>
+    <li>Vérifiez le nom, puis touchez le nombre d'exemplaires, de <b>1</b> à <b>4</b> : la carte est ajoutée et la caméra passe à la suivante. <b>Autre…</b> sert pour en mettre plus (terrains de base, par exemple).</li>
+    <li>Deck en un exemplaire (Commander) : pas besoin de toucher quoi que ce soit. Passez à la carte suivante sous la caméra : la carte affichée est ajoutée en 1 exemplaire. Vous pourrez corriger les nombres dans la liste ensuite.</li>
     <li>Si ce n'est pas la bonne carte, choisissez une autre proposition, touchez <b>Ce n'est pas elle</b>, ou tapez le nom.</li>
     <li>Les cartes en français et en anglais sont reconnues. Les anciens cadres, les foils et les reflets sont plus difficiles : inclinez un peu la carte pour éviter les reflets.</li>
     <li>La lecture se fait sur votre appareil, rien n'est envoyé. Sur la page web, le module de lecture (environ 5 Mo) est téléchargé la première fois.</li>
@@ -3940,15 +3943,25 @@ function scShow(res) {
   const alt = res.slice(1).filter(o => o.sc > 0.35);
   box.hidden = false;
   box.innerHTML = `<p class="scname"><b>${esc(SC.hit.n)}</b>${SC.hit.fr ? ` <span class="scfr">(${esc(SC.hit.fr)})</span>` : ''}</p>
-    <div class="scq"><span>${tt('Exemplaires', 'Copies')}</span><button type="button" data-q="-1" aria-label="${tt('Un de moins', 'One less')}">−</button><output id="scQty">4</output><button type="button" data-q="1" aria-label="${tt('Un de plus', 'One more')}">+</button></div>
-    <div class="scbtns"><button type="button" class="go" id="scAdd">${tt('✅ Ajouter, carte suivante', '✅ Add, next card')}</button><button type="button" id="scNo">${tt('↻ Ce n\'est pas elle', '↻ Not this one')}</button></div>
+    <p class="scask">${tt('Combien d\'exemplaires ? Ou passez directement à la carte suivante : celle-ci comptera 1 exemplaire.', 'How many copies? Or go straight to the next card: this one will count as 1 copy.')}</p>
+    <div class="scn">${[1, 2, 3, 4].map(n => `<button type="button" class="go" data-n="${n}">${n}</button>`).join('')}<button type="button" id="scMore">${tt('Autre…', 'Other…')}</button></div>
+    <div class="scother" id="scOther" hidden><input type="number" id="scOtherN" min="1" max="99" value="5" inputmode="numeric" aria-label="${tt('Nombre d\'exemplaires', 'Number of copies')}"><button type="button" class="go" id="scOtherGo">${tt('Ajouter', 'Add')}</button></div>
+    <div class="scbtns"><button type="button" id="scNo">${tt('↻ Ce n\'est pas elle', '↻ Not this one')}</button></div>
     ${alt.length ? `<p class="scalt">${tt('Ou peut-être : ', 'Or maybe: ')}${alt.map((o, i) => `<button type="button" data-alt="${i}">${esc(o.n)}</button>`).join(' ')}</p>` : ''}`;
   box._alt = alt;
+}
+function scAdd(n, auto) {
+  const name = SC.hit.n, prev = SC.added.find(x => x.n === name);
+  scAddToDeck(name, n); if (prev) prev.q += n; else SC.added.push({ n: name, q: n });
+  scListText(); SC.last = null; $('#scType').value = '';
+  if (auto) { scMsg(tt(`${esc(name)} ajoutée en 1 exemplaire.`, `${esc(name)} added, 1 copy.`)); return; }
+  SC.skip = name; scShow([]);
+  scMsg(tt('Ajoutée ! Carte suivante : placez son nom dans le cadre.', 'Added! Next card: put its name inside the frame.'));
 }
 async function scLoop() {
   const video = $('#scVideo'), frame = $('#scFrame'); let pass = 0;
   while (SC.live) {
-    if (!SC.hit && !SC.busy && video.videoWidth) {
+    if (!SC.busy && video.videoWidth && !(SC.hit && SC.hit.typed)) {
       SC.busy = true;
       try {
         const r = await scRead(scGrab(video, frame), false, pass++);
@@ -3956,7 +3969,12 @@ async function scLoop() {
         let n = r[0] && r[0].sc >= 0.75 ? r[0].n : null;
         if (n && n === SC.skip) n = null; // the card just added (or refused) is still under the camera
         else if (n) SC.skip = null;
-        if (SC.live && !SC.hit && n && (r[0].sc >= 0.93 || SC.last === n)) scShow(r);
+        if (n && SC.hit && n === SC.hit.n) n = null; // the card shown is still under the camera
+        if (SC.live && n && (r[0].sc >= 0.93 || SC.last === n)) {
+          // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
+          if (SC.hit) scAdd(1, true);
+          scShow(r);
+        }
         SC.last = n;
       } catch (e) {}
       SC.busy = false;
@@ -4004,24 +4022,21 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('#scDone')) return scClose();
   if (t.closest('[data-help="scan"]')) return openHelp('scan');
-  const q = t.closest('[data-q]'); if (q) { const o = $('#scQty'); o.textContent = Math.max(1, Math.min(99, +o.textContent + +q.dataset.q)); return; }
-  if (t.closest('#scAdd') && SC.hit) {
-    const n = +$('#scQty').textContent, prev = SC.added.find(x => x.n === SC.hit.n);
-    scAddToDeck(SC.hit.n, n); if (prev) prev.q += n; else SC.added.push({ n: SC.hit.n, q: n });
-    scListText(); SC.skip = SC.hit.n; SC.last = null; scShow([]); $('#scType').value = '';
-    scMsg(tt('Ajoutée ! Carte suivante : placez son nom dans le cadre.', 'Added! Next card: put its name inside the frame.')); return;
-  }
+  if (t.closest('#scMore')) { $('#scOther').hidden = false; $('#scOtherN').focus(); $('#scOtherN').select(); return; }
+  const nb = t.closest('[data-n]') ? +t.closest('[data-n]').dataset.n : t.closest('#scOtherGo') ? Math.round(+$('#scOtherN').value) : 0;
+  if (nb >= 1 && nb <= 99 && SC.hit) return scAdd(nb, false);
   if (t.closest('#scNo')) { SC.skip = SC.hit && SC.hit.n; SC.last = null; scShow([]); return; }
-  const a = t.closest('[data-alt]'); if (a) { const alt = $('#scRes')._alt; const pick = alt[+a.dataset.alt]; scShow([pick, ...[SC.hit, ...alt].filter(o => o !== pick)]); return; }
+  const a = t.closest('[data-alt]'); if (a) { const alt = $('#scRes')._alt; const pick = alt[+a.dataset.alt]; SC.skip = SC.hit.n; SC.last = null; scShow([pick, ...[SC.hit, ...alt].filter(o => o !== pick)]); return; }
   if (t.closest('#scNow') && SC.worker && SC.live && !SC.busy) {
     (async () => { SC.busy = true; scMsg(tt('Lecture…', 'Reading…'));
       try { const r = await scRead(scGrab($('#scVideo'), $('#scFrame')), true); scShow(r); scMsg(r[0] ? '' : tt('Rien de lisible. Approchez un peu la carte, ou tapez son nom.', 'Nothing readable. Move the card a little closer, or type its name.')); } catch (x) {}
       SC.busy = false; })();
   }
 });
+document.addEventListener('keydown', e => { if (e.target.id === 'scOtherN' && e.key === 'Enter') { e.preventDefault(); $('#scOtherGo').click(); } });
 document.addEventListener('input', e => {
   if (e.target.id !== 'scType' || !SC.idx) return;
-  const r = scMatch(e.target.value); scShow(e.target.value.trim().length > 2 ? r : []);
+  const r = scMatch(e.target.value).map(o => Object.assign({}, o, { typed: true })); scShow(e.target.value.trim().length > 2 ? r : []);
 });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'scFile' || !e.target.files[0]) return;
