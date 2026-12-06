@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.33 / What's new
+## ✨ Nouveautés de la version 4.34 / What's new
 
-Accélération ⚡ : réducteurs de coût comptés (Goblin Electromancer, Baral, Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…, 112 cartes détectées automatiquement ; seulement le mana générique ; conditions et compteurs écartés). Herald's Horn, Urza's Incubator, Gathering Stone, Cloud Key : type le plus joué du deck, modifiable (« Cliquez ici pour modifier le type »). Mox Opal, Mox Amber, Mox Jasper comptés quand leur condition est remplie. Un légendaire ne donne jamais deux fois son mana. Base de cartes enrichie des types (+0,5 Mo). Case décochée et decks sans ces cartes : chiffres identiques à la 4.32.
+Liste incomplète en deck 60 : quand la liste a moins de 60 cartes, « Lancer l'optimisation » garde les terrains de la liste et ajoute d'abord ceux qui manquent pour arriver à 60, d'abord des terrains des familles cochées (dans l'ordre des familles, un par paire de couleurs à tour de rôle, jamais plus de 4 d'un même terrain avec ceux de la liste, duals originales dans leur plafond), puis des basiques des couleurs du deck ; ils sont écrits dans la liste, puis l'optimiseur tourne sur 60 cartes et les retravaille comme les autres (`fillLands`, `addLands`, `startFill`). Une note l'annonce dans le bloc de l'optimiseur (« Si vous comptez ajouter des sorts, mettez-les dans la liste avant ») et le résultat rappelle les terrains ajoutés. Avant, l'optimiseur calculait et répondait sur la liste incomplète. « Créer la manabase » inchangé ; listes de 60 cartes ou plus et Commander : inchangés, résultats identiques à la 4.33. « Collez votre decklist. » passe du haut de la page à l'étape ① Mon deck, sous le titre Decklist.
 
 ---
 
@@ -60,6 +60,7 @@ The app guides you in four steps, with a "Next step" button at the bottom of eac
 - **Il enchaîne les échanges de terrains tout seul** tant que le deck s'améliore, sans sacrifier les cartes déjà très jouables.
 - **★ cartes urgentes** (elles comptent triple, avec une cible réglable) et **🔒 terrains à garder**.
 - **« Créer une nouvelle manabase optimisée »** : collez seulement vos sorts, par exemple 37 cartes, et Manabase complète jusqu'à 60 avec des basiques et vos familles de terrains, puis optimise. Le nombre de terrains se règle.
+- **Liste incomplète ?** Si votre deck de 60 n'a que 54 cartes, « Lancer l'optimisation » ajoute d'abord les terrains qui manquent (vos familles cochées, puis des basiques), puis optimise sur 60 cartes.
 - **« Appliquer à la liste »** réécrit votre liste avec le résultat.
 
 #### Comment il fait ses choix
@@ -124,6 +125,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 - **Chains land swaps on its own** as long as the deck improves, without sacrificing cards that are already very castable.
 - **★ key cards** (they count triple, with an adjustable target) and **🔒 lands to keep**.
 - **"Create a new optimised mana base"**: paste only your spells, say 37 cards, and Manabase fills up to 60 with basics and your land families, then optimises. The land count is adjustable.
+- **Incomplete list?** If your 60-card deck only has 54 cards, "Run the optimiser" first adds the missing lands (your checked families, then basics), then optimises on 60 cards.
 - **"Apply to the list"** rewrites your list with the result.
 
 #### How it makes its choices
