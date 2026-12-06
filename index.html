@@ -2222,7 +2222,8 @@ const famTypedNone = () => famPrefs.filter(p => p.on && p.id !== 'basic' && TYPE
 // only for a custom setting: the Économique preset has checklands and snarls but no typed family on purpose (budget)
 const famCheckNoTyped = () => famPreset === 'custom' && famPrefs.some(p => p.on && ['check', 'snarl'].includes(p.id)) && famTypedNone();
 // basics can't be unchecked while checklands, snarls or fetches are checked with fewer than 2 typed families
-const famNeedBasics = () => famPrefs.some(p => p.on && ['check', 'snarl', 'fetch', 'vista', 'fabled'].includes(p.id)) && famTypedNone();
+// (Prismatic Vista and Fabled Passage fetch a real basic: always, whatever the typed families)
+const famNeedBasics = () => famPrefs.some(p => p.on && ['vista', 'fabled'].includes(p.id)) || famPrefs.some(p => p.on && ['check', 'snarl', 'fetch'].includes(p.id)) && famTypedNone();
 const famFixBasics = () => { const b = famPrefs.find(p => p.id === 'basic'); if (b && !b.on && famNeedBasics()) b.on = true; };
 function condWarnHTML(r) {
   const W = condLandWarns(r); if (!W.length) return '';
