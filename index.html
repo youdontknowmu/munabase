@@ -168,7 +168,7 @@ dialog#scanDlg{width:min(560px,100vw);max-width:100vw;max-height:100dvh;margin:a
 dialog#scanDlg::backdrop{background:rgba(0,0,0,.6)}
 @media(max-width:600px){dialog#scanDlg{width:100vw;height:100dvh;border-radius:0;border:0}}
 .schead{display:flex;align-items:center;gap:8px}.schead h2{flex:1;margin:0;font:600 17px Inter}.scx{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:600 14px Inter;cursor:pointer}
-.scview{position:relative;margin-top:10px;background:#000;border-radius:10px;overflow:hidden;line-height:0}.scview video{width:100%;height:min(48vh,520px);object-fit:cover;display:block}
+.scview{position:relative;margin-top:10px;background:#000;border-radius:10px;overflow:hidden;line-height:0}.scview video{width:100%;height:min(58vh,640px);object-fit:cover;display:block}
 .scover{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.scflash{position:absolute;inset:0;pointer-events:none;background:#3ecf6a;opacity:0}.scflash.on{animation:scfl .45s ease-out}@keyframes scfl{0%{opacity:.55}100%{opacity:0}}
 .schint{position:absolute;left:0;right:0;top:8px;text-align:center;color:#fff;font:600 13px Inter;text-shadow:0 1px 3px #000;line-height:1.3}.scsound{margin:6px 0 0;font-size:13px}.scdiag{margin:2px 0 0;color:var(--mute);font:11px 'JetBrains Mono',monospace;min-height:14px}
 .scframe{position:absolute;left:5%;right:5%;top:38%;aspect-ratio:8/1;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .2s;line-height:1.2}
@@ -4164,49 +4164,54 @@ function scAdd(n, auto) {
   scMsg(tt('Ajoutée ! Carte suivante : placez son nom dans le cadre.', 'Added! Next card: put its name inside the frame.'));
 }
 async function scLoop() {
+  // the outline follows the card about 7 times a second; a reading runs alongside (Tesseract works in its own thread)
+  // and each new reading starts from the latest picture, so the outline never stays stuck where the card was
   const video = $('#scVideo'); let pass = 0;
   const snap = document.createElement('canvas');
   while (SC.live) {
-    let wait = 120;
     if (!SC.busy && video.videoWidth && !(SC.hit && SC.hit.typed)) {
-      SC.busy = true;
       try {
-        // one still picture for both finding and reading (the phone moves in between)
         const W = video.videoWidth, H = video.videoHeight; if (snap.width !== W) { snap.width = W; snap.height = H; }
         snap.getContext('2d').drawImage(video, 0, 0);
         const t0 = performance.now();
         let q = scFindCard(snap, W, H); q = q && scOrient(q);
-        const t1 = performance.now(), now = Date.now();
+        const tf = performance.now() - t0;
         // white = card found, being read; green only for a moment, when a card is recognised
-        scDraw(q, now < SC.greenUntil);
-        if (q) {
-          const r = await scReadCard(snap, W, H, q, false, pass++);
-          scDiag(video, t1 - t0, performance.now() - t1, r[0]);
-          let n = r[0] && r[0].sc >= 0.75 ? r[0].n : null;
-          const seenBefore = n ? SC.seen.get(n) : 0; if (n) SC.seen.set(n, Date.now());
-          // a card already scanned that is still (or again, within 4 s) under the camera: not counted again
-          if (n && SC.done.has(n) && Date.now() - seenBefore < 4000) n = null;
-          if (n && n === SC.skip) n = null; // refused with "Not this one"
-          // at least 1.2 s between two cards, so lifting the phone does not pick up a neighbour at once
-          if (n && Date.now() - SC.shownAt < 1200) n = null;
-          // shown at once when sure; twice in a row only when the next guess is clearly worse (a part of the name can match another card)
-          if (SC.live && n && (r[0].sc >= 0.88 || (SC.last === n && r[0].sc - (r[1] ? r[1].sc : 0) >= 0.06))) {
-            // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
-            if (SC.hit) scAdd(1, true);
-            scShow(r); SC.done.add(n); SC.shownAt = Date.now(); SC.greenUntil = SC.shownAt + 700;
-            scFeedback(); scDraw(q, true);
-          }
-          SC.last = n; wait = 20;
-        } else { scDiag(video, t1 - t0, 0, null); SC.last = null; }
+        scDraw(q, Date.now() < SC.greenUntil);
+        if (!q) { SC.miss = (SC.miss || 0) + 1; if (SC.miss > 2) SC.last = null; if (!SC.reading) scDiag(video, tf, 0, null); }
+        else SC.miss = 0;
+        // same picture for the reading: scReadCard copies what it needs before its first wait
+        if (q && !SC.reading) { SC.reading = true; scReadLive(scReadCard(snap, W, H, q, false, pass++), video, tf, performance.now()); }
       } catch (e) {}
-      SC.busy = false;
     }
-    await new Promise(r => setTimeout(r, wait));
+    await new Promise(r => setTimeout(r, 140));
   }
+}
+async function scReadLive(p, video, tf, t1) {
+  try {
+    const r = await p; if (!SC.live) return;
+    scDiag(video, tf, performance.now() - t1, r[0]);
+    let n = r[0] && r[0].sc >= 0.75 ? r[0].n : null;
+    const seenBefore = n ? SC.seen.get(n) : 0; if (n) SC.seen.set(n, Date.now());
+    // a card already scanned that is still (or again, within 4 s) under the camera: not counted again
+    if (n && SC.done.has(n) && Date.now() - seenBefore < 4000) n = null;
+    if (n && n === SC.skip) n = null; // refused with "Not this one"
+    // at least 1.2 s between two cards, so lifting the phone does not pick up a neighbour at once
+    if (n && Date.now() - SC.shownAt < 1200) n = null;
+    // shown at once when sure; twice in a row only when the next guess is clearly worse (a part of the name can match another card)
+    if (n && !(SC.hit && SC.hit.typed) && (r[0].sc >= 0.88 || (SC.last === n && r[0].sc - (r[1] ? r[1].sc : 0) >= 0.06))) {
+      // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
+      if (SC.hit) scAdd(1, true);
+      scShow(r); SC.done.add(n); SC.shownAt = Date.now(); SC.greenUntil = SC.shownAt + 700;
+      scFeedback();
+    }
+    SC.last = n;
+  } catch (e) {}
+  SC.reading = false;
 }
 async function scStart() {
   const d = $('#scanDlg');
-  SC.added = []; SC.hit = null; SC.last = null; SC.seen = new Map(); SC.done = new Set(); SC.shownAt = 0; SC.greenUntil = 0;
+  SC.added = []; SC.hit = null; SC.last = null; SC.reading = false; SC.miss = 0; SC.seen = new Map(); SC.done = new Set(); SC.shownAt = 0; SC.greenUntil = 0;
   const cur = $('#deck').value; SC.fresh = !cur.trim() || sameText(cur, SAMPLE); SC.skip = null;
   d.innerHTML = `<div class="schead"><h2 id="scT">${tt('📷 Scanner mes cartes', '📷 Scan my cards')}</h2><button type="button" class="qm" data-help="scan" aria-label="${tt('Aide', 'Help')}">?</button><button type="button" class="scx" id="scDone">${tt('Terminer', 'Done')}</button></div>
     <div class="scview"><video id="scVideo" playsinline muted autoplay></video><canvas id="scOver" class="scover"></canvas><div id="scFlash" class="scflash"></div><span class="schint">${tt('Cadrez toute la carte, posée à plat', 'Frame the whole card, lying flat')}</span></div>
@@ -4252,7 +4257,7 @@ document.addEventListener('click', e => {
   if (t.closest('#scNo')) { SC.skip = SC.hit && SC.hit.n; SC.last = null; scShow([]); return; }
   const a = t.closest('[data-alt]'); if (a) { const alt = $('#scRes')._alt; const pick = alt[+a.dataset.alt]; SC.skip = SC.hit.n; SC.last = null; scShow([pick, ...[SC.hit, ...alt].filter(o => o !== pick)]); return; }
   if (t.closest('#scNow') && SC.worker && SC.live && !SC.busy) {
-    (async () => { SC.busy = true; scMsg(tt('Lecture…', 'Reading…'));
+    (async () => { SC.busy = true; scMsg(tt('Lecture…', 'Reading…')); while (SC.reading) await new Promise(r => setTimeout(r, 30));
       try { const v = $('#scVideo'); let q = scFindCard(v, v.videoWidth, v.videoHeight); q = q && scOrient(q);
         // no card outline found: read the top of the middle of the picture
         const r = q ? await scReadCard(v, v.videoWidth, v.videoHeight, q, true, 0) : await scRead(scCanvases(v, v.videoWidth * 0.1, v.videoHeight * 0.1, v.videoWidth * 0.8, v.videoHeight * 0.25), true);
