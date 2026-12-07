@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.37 / What's new
+## ✨ Nouveautés de la version 4.38 / What's new
 
-Chiffres expliqués en un coup d'œil : petit encadré sous le titre « Sorts » (étape ②) : **P1** = % de parties où le sort est jouable à temps (terrains piochés et bonnes couleurs), le chiffre crucial (viser en général plus de 75 %, 3 parties sur 4) ; **P2** = bonnes couleurs obtenues au bon tour, en supposant un terrain posé à chaque tour, indicatif seulement ; **symbole entouré** = les couleurs disponibles dans vos terrains sont ce qui pénalise le plus ce sort ; **+** = c'est surtout le nombre de terrains qui limite la carte (avec un vrai symbole entouré et un vrai « + » en exemple, `keyHTML`). Étape ③ Budget : phrase qui dit que chaque budget coche des familles efficaces pour ce prix et qu'on peut les modifier plus bas, puis la liste « Actuellement, pourront vous être proposés » des familles cochées, dans l'ordre de préférence (📌 pour les imposées, « 3 couleurs et plus » pour les triomes, mention Commander), mise à jour à chaque changement ; toucher un nom ouvre son bloc et met la famille en évidence (`famSummaryHTML`). Calculs inchangés.
+Réglages par défaut plus justes pour qui ne touche pas aux réglages avancés : mains gardées de **2 à 4 terrains** (au lieu de 2 à 5), **1er mulligan gratuit** coché, **accélération ⚡ comptée** (deck 60 ; sans effet en Commander). Mulligans toujours simulés par défaut. Un réglage déjà choisi sur l'appareil est gardé ; un deck de Mes decks ou un lien partagé d'avant la 4.38 se recharge avec les réglages de l'époque (2 à 5, sans mulligan gratuit, sans ⚡), et les decks enregistrés désormais gardent toujours ces réglages explicitement. **Optimisation renforcée toujours active** : la case disparaît (optimiseur et compromis domaine). Calculs inchangés à réglages égaux (7 decks de test identiques à la 4.37 avec l'ancienne combinaison).
 
 ---
 
@@ -40,7 +40,7 @@ The app guides you in four steps, with a "Next step" button at the bottom of eac
 
 ### Comprendre son deck, même sans rien changer
 - **Détection automatique du format** : deck de 60 cartes, ou Commander dès 99 cartes (commandant compris). En Commander, un tableau dédié donne pour chaque sort ses chances d'être lancé à temps et son retard moyen, avec ou sans vos rocks et dorks (repérés tout seuls).
-- **Accélération en option en 60 cartes** : cochez « Compter l'accélération » pour voir, à côté du pourcentage habituel, vos chances avec vos dorks, rocks, Utopia Sprawl, Mox, Lotus Petal et sorts qui vont chercher un terrain. Le « ? » explique ce qui est compté. Les suggestions, elles, restent 100 % terrains.
+- **Accélération comptée en 60 cartes** : avec « Compter l'accélération » (cochée par défaut), vous voyez, à côté du pourcentage habituel, vos chances avec vos dorks, rocks, Utopia Sprawl, Mox, Lotus Petal et sorts qui vont chercher un terrain. Le « ? » explique ce qui est compté. Les suggestions, elles, restent 100 % terrains.
 - **Des « ? » pour comprendre** : à côté de l'accélération, des suggestions de terrains, des terrains en trop et de l'optimiseur, un bouton ouvre une explication courte sans quitter la page.
 - **Un pourcentage par sort**, coloré du vert au violet, plus le nombre de land drops réussis, les sources par couleur et une note pour chaque terrain.
 - **Mêmes mains d'une analyse à l'autre** : quand vous changez un terrain, l'écart affiché à côté de chaque pourcentage vient de votre changement, pas du hasard.
@@ -107,7 +107,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 
 ### Understand your deck, even without changing anything
 - **Automatic format detection**: 60-card deck, or Commander from 99 cards (commander included). In Commander, a dedicated table gives each spell's odds of being cast on time and its average delay, with or without your rocks and dorks (found automatically).
-- **Optional ramp in 60-card decks**: check "Count ramp" to see, next to the usual percentage, your odds with your dorks, rocks, Utopia Sprawl, moxen, Lotus Petal and spells that fetch a land. The "?" explains what is counted. Suggestions stay 100% lands.
+- **Ramp counted in 60-card decks**: with "Count ramp" (checked by default), you see, next to the usual percentage, your odds with your dorks, rocks, Utopia Sprawl, moxen, Lotus Petal and spells that fetch a land. The "?" explains what is counted. Suggestions stay 100% lands.
 - **"?" buttons to understand**: next to ramp, land suggestions, too many lands and the optimiser, a button opens a short explanation without leaving the page.
 - **A percentage per spell**, coloured from green to purple, plus land drops made, sources per colour and a rating for each land.
 - **Same hands from one analysis to the next**: when you change a land, the difference shown next to each percentage comes from your change, not from luck.

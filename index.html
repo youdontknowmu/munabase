@@ -215,12 +215,12 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     <details class="adv" id="adv"><summary data-en="Advanced settings">Réglages avancés</summary><div class="opts">
       <div class="row" id="xRow" hidden><label for="xv" data-en="Value of X">Valeur de X</label><input id="xv" type="number" min="0" max="15" value="1"></div>
       <div class="row" id="mdfcRow" hidden><label for="mdfc" data-en="Spell/land double-faced cards (MDFC)">Cartes double-face sort/terrain (MDFC)</label><select id="mdfc"><option value="1" data-en="counted as lands">comptées en terrain</option><option value="0" data-en="counted as spells">comptées en sort</option></select></div>
-      <label class="chk" style="margin:0"><input type="checkbox" id="mul"><span data-en="Simulate mulligans">Mulligans simulés</span></label>
+      <label class="chk" style="margin:0"><input type="checkbox" id="mul" checked><span data-en="Simulate mulligans">Mulligans simulés</span></label>
       <div id="mulOpts" class="mulo">
-        <div class="row"><label data-en="Keep a hand with">Garder une main de</label><span><input id="mmin" type="number" min="0" max="7" value="2" aria-label="Terrains minimum" data-en-al="Minimum lands"> <span data-en="to">à</span> <input id="mmax" type="number" min="0" max="7" value="5" aria-label="Terrains maximum" data-en-al="Maximum lands"> <span data-en="lands">terrains</span></span></div>
-        <label class="chk" style="margin:0"><input type="checkbox" id="mfree"> <span data-en="Free first mulligan (no card put on the bottom)">1er mulligan gratuit (aucune carte remise en dessous)</span></label>
+        <div class="row"><label data-en="Keep a hand with">Garder une main de</label><span><input id="mmin" type="number" min="0" max="7" value="2" aria-label="Terrains minimum" data-en-al="Minimum lands"> <span data-en="to">à</span> <input id="mmax" type="number" min="0" max="7" value="4" aria-label="Terrains maximum" data-en-al="Maximum lands"> <span data-en="lands">terrains</span></span></div>
+        <label class="chk" style="margin:0"><input type="checkbox" id="mfree" checked> <span data-en="Free first mulligan (no card put on the bottom)">1er mulligan gratuit (aucune carte remise en dessous)</span></label>
       </div>
-      <div class="accrow" id="accRow"><label class="chk"><input type="checkbox" id="acc"><span data-en="Count ramp ⚡ (dorks, rocks…)">Compter l'accélération ⚡ (dorks, rocks…)</span></label><button type="button" class="qm" id="accHelp" aria-label="Aide : ce qui est compté" data-en-al="Help: what is counted">?</button></div>
+      <div class="accrow" id="accRow"><label class="chk"><input type="checkbox" id="acc" checked><span data-en="Count ramp ⚡ (dorks, rocks…)">Compter l'accélération ⚡ (dorks, rocks…)</span></label><button type="button" class="qm" id="accHelp" aria-label="Aide : ce qui est compté" data-en-al="Help: what is counted">?</button></div>
       <div class="row"><label for="ns">Simulations</label><select id="ns"><option selected>5000</option><option>10000</option><option>20000</option><option>30000</option></select></div>
     </div></details>
     <button class="go" id="go" data-en="Analyse my deck →">Analyser mon deck →</button>
@@ -239,7 +239,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.37</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.38</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -1909,9 +1909,10 @@ onDraw = store.get('draw', false);
 $('#xv').value = store.get('x', 1);
 $('#mdfc').value = store.get('mdfc', '1');
 $('#mul').checked = store.get('mul', '1') === '1';
-$('#mmin').value = store.get('mmin', 2); $('#mmax').value = store.get('mmax', 5); $('#mfree').checked = store.get('mfree', false);
+// 4.38: new defaults for people who never changed them: keep 2 to 4 lands, free first mulligan, ramp counted
+$('#mmin').value = store.get('mmin', 2); $('#mmax').value = store.get('mmax', 4); $('#mfree').checked = store.get('mfree', true);
 // 4.18: optional ramp count in 60-card decks (display only: suggestions and optimiser stay lands only)
-$('#acc').checked = store.get('acc', false);
+$('#acc').checked = store.get('acc', true);
 const accIgn = new Set(store.get('accIgn', []));
 accIgn.chosen = store.get('accType', {}); // 4.33: type picked for Herald's Horn, Urza's Incubator, Cloud Key… (else the deck's most played)
 let accTypeOpen = null;
@@ -3073,8 +3074,9 @@ function optCfg(r, init) {
     accel: accFor(r), moreOk: !cmd && optLands(r, init) < landCap(r), offer61: !cmd && r.deckSize === 60 && !(init && init.steps.some(x => x.add61)) };
 }
 // 4.20: "reinforced optimisation" box (second, wider pass before stopping), shared by the optimiser and the domain compromise
-const optWide = () => !!store.get('optWide', true);
-const wideBox = () => `<label class="note" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-wide ${optWide() ? 'checked' : ''}> ${tt('Optimisation renforcée (plus lente, trouve plus d\'échanges)', 'Reinforced optimisation (slower, finds more swaps)')}</label>`;
+// 4.38: reinforced optimisation is always on (the box is gone; an old 'unchecked' choice is ignored)
+const optWide = () => true;
+const wideBox = () => '';
 function startOpt(init, extra) {
   const mine = last, r = mine.r;
   if (!r.diag) return;
@@ -3125,7 +3127,6 @@ $('#out').addEventListener('change', e => { // 4.33: type picked for a "chosen t
 });
 $('#out').addEventListener('change', e => {
   if (e.target.id === 'domStar') { store.set('domStar', e.target.checked); return; }
-  if (e.target.matches('[data-wide]')) { store.set('optWide', e.target.checked); return; }
   if (e.target.id === 'optCut' && last.opt) last.opt.cut = e.target.value;
 });
 // net change per card name: { name: +n / −n }
@@ -3427,7 +3428,7 @@ const HELP = {
     <ul><li><b>The deck's cost</b> is the sum over every copy: a 4-of weighs 4 times as much.</li>
     <li><b>★ cards count triple</b>: tap the ☆ of a spell to mark it as a key card.</li>
     <li><b>No swaps for nothing</b>: a swap is only kept if it lowers the deck's cost by at least 0.2%.</li>
-    <li><b>A second look before stopping</b>: each step tests the 5 most promising lands in detail. With the "Reinforced optimisation" box (checked by default), if none of them is good enough, a wider pass tests 12 before giving up: a tapped triome looks weak at first sight but can be the best swap for a basic.</li>
+    <li><b>A second look before stopping</b>: each step tests the 5 most promising lands in detail. If none of them is good enough, a wider pass tests 12 before giving up: a tapped triome looks weak at first sight but can be the best swap for a basic.</li>
     <li><b>A 75% threshold</b>: under the results, the cards still below it are listed (only the ★ cards if you marked some).</li>
     <li><b>Try with one more land</b> (at the foot of the results): the land that helps most, in place of a spell you pick or as a 61st card, up to a cap set by the average mana value of your spells (no cap in landfall decks).</li>
     <li><b>🔒 lands are never cut</b>, nor colourless utility lands. <br>Suggested lands come from the families checked in step ③ Budget.</li>
@@ -3441,7 +3442,7 @@ const HELP = {
     <ul><li><b>Le coût du deck</b> est la somme des coûts de chaque exemplaire : une carte en 4 exemplaires pèse 4 fois plus lourd.</li>
     <li><b>Les cartes ★ comptent triple</b> : touchez le ☆ d'un sort pour en faire une carte urgente.</li>
     <li><b>Pas d'échange pour rien</b> : un échange n'est gardé que s'il fait baisser le coût du deck d'au moins 0,2 %.</li>
-    <li><b>Un second regard avant de s'arrêter</b> : chaque étape teste en détail les 5 terrains les plus prometteurs. Avec la case « Optimisation renforcée » (cochée par défaut), si aucun ne suffit, une passe plus large en teste 12 avant d'abandonner : un triome engagé paraît faible au premier tri mais peut être le meilleur échange contre une basique.</li>
+    <li><b>Un second regard avant de s'arrêter</b> : chaque étape teste en détail les 5 terrains les plus prometteurs. Si aucun ne suffit, une passe plus large en teste 12 avant d'abandonner : un triome engagé paraît faible au premier tri mais peut être le meilleur échange contre une basique.</li>
     <li><b>Un seuil de 75 %</b> : sous les résultats, les cartes encore en dessous sont signalées (seulement les ★ si vous en avez marqué).</li>
     <li><b>Essayer avec un terrain de plus</b> (au pied des résultats) : le terrain qui aide le plus, à la place d'un sort que vous choisissez ou en 61<sup>e</sup> carte, jusqu'à un plafond fixé par le CMC moyen de vos sorts (pas de plafond en deck landfall).</li>
     <li><b>Les terrains 🔒 ne sont jamais retirés</b>, pas plus que les terrains utilitaires incolores. <br>Les terrains proposés viennent des familles cochées dans l'étape ③ Budget.</li>
@@ -3522,7 +3523,7 @@ function render() {
       <p><b>The "?" buttons</b> (ramp, land suggestions, too many lands, optimiser) open a short explanation without leaving the page.</p>
       <p><b>Too many lands?</b> (60-card decks): when every card is comfortable, the tool says how many lands could become spells, and up to which mana value, before the deck really suffers.<br>Details in the "?" next to it.</p>
       <p>The land played on turn N must be able to enter untapped: fastlands untapped until turn 3, slowlands from turn 3, checklands if a land of the right type is already in play, battle lands with 2 basics, snarls if a land of the right type stays in hand, Verges: second colour only if a land of the right type is already in play, shocklands and MDFCs by paying the life, battlebond lands untapped in Commander, Turbulent lands untapped from turn 4 in Commander (tapped in 1v1).<br>Filter lands: alone, colourless; with another land of one of their colours, both mana come out in their colours.<br>Bouncelands: rough estimate (tapped, one mana, not before turn 3).<br>Fabled Passage: the basic enters untapped from your 4th land.<br>Fetches make the colours of the lands they can fetch in the list; on the turn the fetch is played, only the colours of lands that would enter untapped at that moment count (conditions checked hand by hand; faded: colours that only arrive tapped or conditionally).<br>A fetch only brings a land still in the library, each fetch takes its own copy, and a fetch with nothing left to fetch makes no mana.</p>
-      <p><b>Mulligans</b>: a 7-card hand is kept if its land count is in the chosen range (2 to 5 by default); otherwise London mulligan (at most twice), putting lands on the bottom if the hand has too many, spells otherwise.<br>With "free first mulligan", no card goes to the bottom on the first mulligan.</p>
+      <p><b>Mulligans</b>: a 7-card hand is kept if its land count is in the chosen range (2 to 4 by default, with the free first mulligan); otherwise London mulligan (at most twice), putting lands on the bottom if the hand has too many, spells otherwise.<br>With "free first mulligan", no card goes to the bottom on the first mulligan.</p>
       <p>Not taken into account: mana dorks and rocks (except in the "P1 ⚡" column, the optimiser and "Too many lands?" when "Count ramp ⚡" is checked, see the "?" next to "Count ramp"), rituals and cantrips, the exact draw order of lands.<br>Phyrexian costs paid with life, {2/C} costs paid as generic.</p>
     </details>` : `    <details class="panel"><summary>Comment lire les chiffres</summary>
       <p><b>Détail par carte</b> : touchez un sort pour voir quels terrains l'aideraient le plus, et lequel retirer pour faire de la place en abîmant le moins le deck.</p>
@@ -3532,7 +3533,7 @@ function render() {
       <p><b>Les boutons « ? »</b> (accélération, suggestions de terrains, terrains en trop, optimiseur) ouvrent une explication courte sans quitter la page.</p>
       <p><b>Terrains en trop ?</b> (decks de 60 cartes) : quand toutes les cartes sont confortables, l'outil dit combien de terrains pourraient devenir des sorts, et jusqu'à quel coût, avant que le deck en souffre vraiment.<br>Détails dans le « ? » à côté.</p>
       <p>Le terrain joué au tour N doit pouvoir entrer dégagé : fastlands dégagées jusqu'au tour 3, slowlands à partir du tour 3, checklands si un terrain du bon type est déjà en jeu, battle lands avec 2 basiques, snarls si un terrain du bon type reste en main, Verges : seconde couleur seulement si un terrain du bon type est déjà en jeu, shocklands et cartes double-face (MDFC) en payant les PV, battlebond dégagées en Commander, Turbulent lands dégagées dès le tour 4 en Commander (engagées en 1 contre 1).<br>Filter lands : seules, de l'incolore ; avec un autre terrain d'une de leurs couleurs, les deux manas sortent dans leurs couleurs.<br>Bouncelands : calcul approximatif (engagées, un seul mana, pas avant le tour 3).<br>Fabled Passage : la basique arrive dégagée à partir du 4e terrain.<br>Les fetchs produisent les couleurs des terrains qu'elles peuvent aller chercher dans la liste ; le tour où la fetch est jouée, seules comptent les couleurs des terrains qui arriveraient dégagés à ce moment-là (conditions évaluées main par main ; en pâle, les couleurs qui n'arrivent qu'engagées ou sous condition).<br>Une fetch ne va chercher qu'un terrain encore dans la bibliothèque, chacune prend son propre exemplaire, et une fetch qui n'a plus rien à chercher ne produit rien.</p>
-      <p><b>Mulligans</b> : une main de 7 cartes est gardée si son nombre de terrains est dans la fourchette choisie (2 à 5 par défaut) ; sinon mulligan à la londonienne (au plus deux fois), en remettant en dessous des terrains si la main en a trop, des sorts sinon.<br>Avec « 1er mulligan gratuit », aucune carte n'est remise au premier mulligan.</p>
+      <p><b>Mulligans</b> : une main de 7 cartes est gardée si son nombre de terrains est dans la fourchette choisie (2 à 4 par défaut, avec le 1er mulligan gratuit) ; sinon mulligan à la londonienne (au plus deux fois), en remettant en dessous des terrains si la main en a trop, des sorts sinon.<br>Avec « 1er mulligan gratuit », aucune carte n'est remise au premier mulligan.</p>
       <p>Non pris en compte : mana dorks et rocks (sauf dans la colonne « P1 ⚡ », l'optimiseur et « Terrains en trop ? » quand « Compter l'accélération ⚡ » est cochée, voir le « ? » à côté de « Compter l'accélération »), rituels et cantrips, l'ordre de pioche exact des terrains.<br>Coûts phyrexiens payés en PV, coûts {2/C} payés en générique.</p>
     </details>`}
     ${nextHTML('diag', cmdOn)}</div>`;
@@ -3594,6 +3595,8 @@ function snapshot() {
   const s = {};
   for (const k of SNAP) { const v = store.get(k, undefined); if (v !== undefined) s[k] = v; }
   s.deck = $('#deck').value; s.x = +$('#xv').value; s.mdfc = $('#mdfc').value; s.famPreset = famPreset;
+  // 4.38: mulligans and ramp always written as shown (a snapshot without them dates from before 4.38: old defaults on load)
+  s.mul = $('#mul').checked ? '1' : '0'; s.mmin = +$('#mmin').value; s.mmax = +$('#mmax').value; s.mfree = $('#mfree').checked; s.acc = $('#acc').checked;
   if (PRESETS[famPreset]) delete s.fam; else s.fam = famPrefs;
   return s;
 }
@@ -3626,14 +3629,17 @@ const refill = (set, arr) => { set.clear(); arr.forEach(x => set.add(x)); };
 function applySnap(s) {
   s = cleanSnap(s);
   const g = (k, d) => s[k] === undefined ? d : s[k];
+  // 4.38: a deck saved or shared before 4.38 has no mulligan/ramp keys when they were left as they were: keep the defaults of that time (2 to 5, no free mulligan, ramp not counted)
+  if (s.mmin === undefined && s.mmax === undefined && s.mfree === undefined) { s.mmin = 2; s.mmax = 5; s.mfree = false; }
+  if (s.acc === undefined) s.acc = false;
   for (const k of SNAP) { if (s[k] === undefined) { try { localStorage.removeItem('mb.' + k); } catch (e) {} } else store.set(k, s[k]); }
   $('#deck').value = s.deck;
   overrides = g('ov', {});
   onDraw = g('draw', false); setPD();
   $('#xv').value = g('x', 1); $('#mdfc').value = g('mdfc', '1');
   $('#mul').checked = g('mul', '1') === '1'; showMul();
-  $('#mmin').value = g('mmin', 2); $('#mmax').value = g('mmax', 5); $('#mfree').checked = g('mfree', false);
-  $('#acc').checked = g('acc', false);
+  $('#mmin').value = g('mmin', 2); $('#mmax').value = g('mmax', 4); $('#mfree').checked = g('mfree', true);
+  $('#acc').checked = g('acc', true);
   refill(accIgn, g('accIgn', [])); accIgn.chosen = g('accType', {}); accTypeOpen = null;
   refill(excluded, g('excl', [])); refill(urgent, g('urgent', [])); refill(locked, g('locked', []));
   $('#cmdPick').innerHTML = ''; // rebuilt from the saved choice at the next analysis
