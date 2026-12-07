@@ -2159,6 +2159,10 @@ function affinityHTML(r) {
 // turns the list's basics into snow-covered ones and imposes at least N snow duals (Commander: snow lands only proposed)
 const isSnowDeck = r => !!r && (r.snowN || 0) >= 4;
 let snowWant = store.get('snowWant', 4);
+// "All snow" option (unchecked by default): in a snow deck, only snow lands are suggested (lands of the list stay)
+let snowOnlyPref = !!store.get('snowOnly', false);
+const snowOnly = r => snowOnlyPref && isSnowDeck(r);
+const snowOk = (r, n) => { if (!snowOnly(r)) return true; const c = Manabase.lookup(DB, n); return !!(c && c.l && c.l.snow); };
 function snowHTML(r) {
   if (!isSnowDeck(r)) return '';
   const p = famPrefs.find(x => x.id === 'snow'); if (!p) return '';
@@ -2171,7 +2175,8 @@ function snowHTML(r) {
     : `${tt('jouer des terrains neigeux ?', 'play snow lands?')} <span class="imp"><button type="button" data-snowon>${tt('Oui', 'Yes')}</button></span><br><small class="note">${tt('Basiques passées en neigeuses, terrains neigeux proposés.', 'Basics made snow-covered, snow lands suggested.')}</small>`;
   else if (isImposed(p)) body = `${tt('basiques neigeuses, bilands neigeuses imposées.', 'snow basics, snow duals imposed.')}<span class="imp on"><span style="white-space:nowrap">📌 ${tt('Au moins', 'At least')}</span> ${ctr('data-impd="snow"', impN(p), impMax('snow'))}</span>${conv}<button type="button" class="link" data-snowoff>${tt('Ne plus imposer', 'Stop imposing')}</button>`;
   else body = `${tt('jouer des terrains neigeux ?', 'play snow lands?')} <span class="imp"><button type="button" data-snowon>${tt('Oui, au moins', 'Yes, at least')}</button> ${ctr('data-snowd', snowWant, impMax('snow'))}</span><br><small class="note">${tt('Basiques passées en neigeuses, bilands neigeuses imposées.', 'Basics made snow-covered, snow duals imposed.')}</small>`;
-  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}</div>`;
+  const only = `<label style="display:block;margin-top:6px"><input type="checkbox" data-snowonly ${snowOnlyPref ? 'checked' : ''}> ${tt('Tout en neige : ne proposer que des terrains neigeux', 'All snow: only suggest snow lands')}</label>`;
+  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}${only}</div>`;
 }
 function snowConvert(r) { // the list's basics become snow-covered ones (same mana), then a new analysis
   const B = listBasics(r), delta = {};
@@ -2291,6 +2296,7 @@ $('#famView').addEventListener('click', e => {
   if (pr) { if (famPauper) setPauper(false); famPrefs = presetPrefs(pr.dataset.preset); famChanged(pr.dataset.preset); }
 });
 $('#famView').addEventListener('change', e => {
+  if (e.target.closest('[data-snowonly]')) { snowOnlyPref = e.target.checked; store.set('snowOnly', snowOnlyPref); renderFam(); famDirty = true; if (snowOnlyPref && last) snowConvert(last.r); return; } // 4.43
   if (e.target.closest('[data-pauper]')) { setPauper(e.target.checked); renderFam(); famDirty = true; return; } // 4.42
   const ls = e.target.closest('[data-lim]');
   if (ls) { famPrefs.find(x => x.id === ls.dataset.lim).lim = +ls.value; famChanged(); return; }
@@ -2965,6 +2971,7 @@ function buildCandidates(r, combos) {
   const out = [];
   const tryAdd = (n, f, key) => {
     const c = Manabase.lookup(DB, n); if (!c || !c.l) return false;
+    if (snowOnly(r) && !c.l.snow) return false; // 4.43: all snow
     const cap = f.id === 'basic' ? 99 : Math.min(maxCopies, famLim(f.id)); // 4.25: 5-colour lands can be capped (1 to 4)
     if (owned(c.n) >= cap) return false;
     const fc = famCaps()[f.id]; if (fc && fc.names.reduce((a, x) => a + owned(x), 0) >= fc.max) return false; // 4.27: family total reached
@@ -3112,6 +3119,7 @@ function listBasics(r) {
 }
 function snowBas(r) {
   if (!r || !DB) return false;
+  if (snowOnly(r)) return true; // all snow: suggested basics are snow ones
   const B = listBasics(r); if (B.nPlain) return false; if (B.nSnow) return true;
   const p = famPrefs.find(x => x.id === 'snow'); return isSnowDeck(r) && !!(p && p.on);
 }
@@ -3122,7 +3130,7 @@ function pickCandidate(r, top) {
   if (!top.length) return null;
   const owned = n => { const l = r.lands.find(x => x.name === n); return l ? l.qty : 0; };
   const asCand = (n, kind, colors) => { const c = Manabase.lookup(DB, n); return c && c.l ? { name: c.n, kind, colors, cls: Manabase.landClass(c) } : null; };
-  if (top.length > 1) {
+  if (top.length > 1 && !snowOnly(r)) {
     const key = 'WUBRG'.split('').filter(c => top.includes(c)).join('');
     const [pain, shock] = PAIRS[key] || [];
     if (pain && owned(pain) < 4) { const c = asCand(pain, 'painland', top); if (c) return c; }
@@ -3166,7 +3174,7 @@ function startingLands(r, N) {
   const combos = combosOf(cols).filter(k => k.length >= 2);
   const ranks = famOrdered().filter(p => p.on && p.id !== 'basic' && !isImposed(p)).map(p => famById(p.id)).filter(f => !f.map['*']); // 4.24: imposed families: the optimiser picks them
   for (const f of ranks) {
-    const names = combos.map(k => f.map[k]).filter(n => n && Manabase.lookup(DB, n));
+    const names = combos.map(k => f.map[k]).filter(n => n && Manabase.lookup(DB, n) && snowOk(r, n));
     for (let copy = 0; copy < 4 && left > 0; copy++) for (const n of names) if (left > 0 && (out[n] || 0) < 4) { add(Manabase.lookup(DB, n).n, 1); left--; }
     if (left <= 0) break;
   }
@@ -3185,7 +3193,7 @@ function fillLands(r, k) {
   const ranks = famOrdered().filter(p => p.on && p.id !== 'basic' && !isImposed(p)).map(p => famById(p.id)).filter(f => !f.map['*']);
   let left = k;
   for (const f of ranks) {
-    const names = combos.map(c => f.map[c]).filter(x => x && Manabase.lookup(DB, x)).map(x => Manabase.lookup(DB, x).n);
+    const names = combos.map(c => f.map[c]).filter(x => x && Manabase.lookup(DB, x) && snowOk(r, x)).map(x => Manabase.lookup(DB, x).n);
     const cap = caps[f.id]; let famN = cap ? cap.names.reduce((a, x) => a + n(x), 0) : 0;
     for (let copy = 0; copy < 4 && left > 0; copy++) for (const x of names) if (left > 0 && n(x) < 4 && (!cap || famN < cap.max)) { out[x] = (out[x] || 0) + 1; left--; famN++; }
     if (left <= 0) break;
