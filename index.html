@@ -3862,7 +3862,7 @@ function scMatch(txt) {
   for (const [i] of [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 80)) {
     const k = SC.idx[i][0]; let sc = 1 - lev(q, k) / k.length;
     // read longer than the name (mana symbols, frame read as letters): best window, a little less sure the more is left over
-    if (q.length > k.length) for (let st = 0; st <= q.length - k.length; st++) sc = Math.max(sc, 1 - lev(q.substr(st, k.length), k) / k.length - 0.15 * (1 - k.length / q.length));
+    if (q.length > k.length) for (let st = 0; st <= q.length - k.length; st++) sc = Math.max(sc, 1 - lev(q.substr(st, k.length), k) / k.length - 0.3 * (1 - k.length / q.length));
     out.push({ sc, len: k.length, n: SC.idx[i][1], fr: SC.idx[i][2] });
   }
   out.sort((a, b) => b.sc - a.sc || b.len - a.len);
@@ -4109,12 +4109,12 @@ function scFlat(L, W, H) {
   g.putImageData(im, 0, 0); return c;
 }
 /* full: every way of reading until one is sure; otherwise only way number `pass` (the live loop goes through them in turn) */
-// ways to read: [Tesseract page mode, picture]; the first (evened-out name line) is the one that works best, the others are tried now and then
+// ways to read: [Tesseract page mode, picture]; the first (evened-out name line) works best; live, the 2nd and 3rd are tried now and then, the slower last one only for "Read now" and photos
 const SC_WAYS = [['7', 0], ['6', 0], ['7', 1], ['11', 2]];
 async function scRead(canvases, full, pass) {
   const w = SC.worker; let best = [];
   const keep = r => { if (r[0] && (!best[0] || r[0].sc > best[0].sc)) best = r; };
-  for (const [psm, ci] of full ? SC_WAYS : [SC_WAYS[pass % 3 ? 0 : (pass / 3 | 0) % SC_WAYS.length]]) {
+  for (const [psm, ci] of full ? SC_WAYS : [SC_WAYS[pass % 3 ? 0 : 1 + (pass / 3 | 0) % 2]]) {
     await w.setParameters({ tessedit_pageseg_mode: psm });
     for (const c of [canvases[ci]]) {
       const t = (await w.recognize(c)).data.text;
@@ -4160,38 +4160,44 @@ function scAdd(n, auto) {
   scAddToDeck(name, n); if (prev) prev.q += n; else SC.added.push({ n: name, q: n });
   scListText(); SC.last = null; $('#scType').value = '';
   if (auto) { scMsg(tt(`${esc(name)} ajoutée en 1 exemplaire.`, `${esc(name)} added, 1 copy.`)); return; }
-  SC.skip = name; scShow([]);
+  scShow([]);
   scMsg(tt('Ajoutée ! Carte suivante : placez son nom dans le cadre.', 'Added! Next card: put its name inside the frame.'));
 }
 async function scLoop() {
-  const video = $('#scVideo'); let pass = 0, prev = null;
+  const video = $('#scVideo'); let pass = 0;
+  const snap = document.createElement('canvas');
   while (SC.live) {
-    let wait = 150;
+    let wait = 120;
     if (!SC.busy && video.videoWidth && !(SC.hit && SC.hit.typed)) {
       SC.busy = true;
       try {
+        // one still picture for both finding and reading (the phone moves in between)
+        const W = video.videoWidth, H = video.videoHeight; if (snap.width !== W) { snap.width = W; snap.height = H; }
+        snap.getContext('2d').drawImage(video, 0, 0);
         const t0 = performance.now();
-        let q = scFindCard(video, video.videoWidth, video.videoHeight); q = q && scOrient(q);
-        const t1 = performance.now();
-                // read every picture where a card is found (waiting for a still picture could stall when the outline hesitates between two edges)
-        const steady = !!q; prev = q;
-        scDraw(q, !!SC.hit);
-        if (steady) {
-          const r = await scReadCard(video, video.videoWidth, video.videoHeight, q, false, pass++);
+        let q = scFindCard(snap, W, H); q = q && scOrient(q);
+        const t1 = performance.now(), now = Date.now();
+        // white = card found, being read; green only for a moment, when a card is recognised
+        scDraw(q, now < SC.greenUntil);
+        if (q) {
+          const r = await scReadCard(snap, W, H, q, false, pass++);
           scDiag(video, t1 - t0, performance.now() - t1, r[0]);
-          // shown at once when sure, or when the same card comes out twice in a row
           let n = r[0] && r[0].sc >= 0.75 ? r[0].n : null;
-          if (n && n === SC.skip) n = null; // the card just added (or refused) is still under the camera
-          else if (n) SC.skip = null;
-          if (n && SC.hit && n === SC.hit.n) n = null; // the card shown is still under the camera
-          // twice in a row counts only when the next guess is clearly worse (a part of the name can match another card)
+          const seenBefore = n ? SC.seen.get(n) : 0; if (n) SC.seen.set(n, Date.now());
+          // a card already scanned that is still (or again, within 4 s) under the camera: not counted again
+          if (n && SC.done.has(n) && Date.now() - seenBefore < 4000) n = null;
+          if (n && n === SC.skip) n = null; // refused with "Not this one"
+          // at least 1.2 s between two cards, so lifting the phone does not pick up a neighbour at once
+          if (n && Date.now() - SC.shownAt < 1200) n = null;
+          // shown at once when sure; twice in a row only when the next guess is clearly worse (a part of the name can match another card)
           if (SC.live && n && (r[0].sc >= 0.88 || (SC.last === n && r[0].sc - (r[1] ? r[1].sc : 0) >= 0.06))) {
             // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
             if (SC.hit) scAdd(1, true);
-            scShow(r); scFeedback(); scDraw(q, true);
+            scShow(r); SC.done.add(n); SC.shownAt = Date.now(); SC.greenUntil = SC.shownAt + 700;
+            scFeedback(); scDraw(q, true);
           }
-          SC.last = n; wait = 30;
-        } else { wait = 80; scDiag(video, t1 - t0, 0, null); }
+          SC.last = n; wait = 20;
+        } else { scDiag(video, t1 - t0, 0, null); SC.last = null; }
       } catch (e) {}
       SC.busy = false;
     }
@@ -4200,7 +4206,7 @@ async function scLoop() {
 }
 async function scStart() {
   const d = $('#scanDlg');
-  SC.added = []; SC.hit = null; SC.last = null;
+  SC.added = []; SC.hit = null; SC.last = null; SC.seen = new Map(); SC.done = new Set(); SC.shownAt = 0; SC.greenUntil = 0;
   const cur = $('#deck').value; SC.fresh = !cur.trim() || sameText(cur, SAMPLE); SC.skip = null;
   d.innerHTML = `<div class="schead"><h2 id="scT">${tt('📷 Scanner mes cartes', '📷 Scan my cards')}</h2><button type="button" class="qm" data-help="scan" aria-label="${tt('Aide', 'Help')}">?</button><button type="button" class="scx" id="scDone">${tt('Terminer', 'Done')}</button></div>
     <div class="scview"><video id="scVideo" playsinline muted autoplay></video><canvas id="scOver" class="scover"></canvas><div id="scFlash" class="scflash"></div><span class="schint">${tt('Cadrez toute la carte, posée à plat', 'Frame the whole card, lying flat')}</span></div>
