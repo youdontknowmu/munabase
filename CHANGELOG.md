@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.45.3
+
+Les alertes 💎 (Pillar of the Paruns), 🗼 (Spire of Industry) et la ligne Spire de l'alerte Affinity ont le compteur « au plus − N + » (1 à 4, 4 par défaut) : « Oui, au plus − 4 + » avant de cocher, « testée, au plus − N + · Ne plus proposer » ensuite. C'est le même réglage que « au plus N exemplaires » de la ligne dans le bloc 5 couleurs (`limCtr`, `data-limd`). Aucun calcul ne change.
+
+Télécharger / Download : [Manabase-4.45.3.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.45.3.apk)
+
 ## 4.45.2
 
 Étape ③ : nouvelle alerte 🗼 quand au moins 40 % des sorts (exemplaires comptés, créatures-artefacts comprises) sont des artefacts et que les sorts ont au moins deux couleurs : « essayer Spire of Industry ? » avec un bouton « Oui » (`artShare`, `spireHTML`). Pas dans un deck Affinity (la Spire est déjà proposée dans son alerte) ni en Pauper. Aucun calcul ne change.

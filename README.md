@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.45.2 / What's new
+## ✨ Nouveautés de la version 4.45.3 / What's new
 
-Étape ③ : nouvelle alerte 🗼 quand au moins 40 % des sorts (exemplaires comptés, créatures-artefacts comprises) sont des artefacts et que les sorts ont au moins deux couleurs : « essayer Spire of Industry ? » avec un bouton « Oui » (`artShare`, `spireHTML`). Pas dans un deck Affinity (la Spire est déjà proposée dans son alerte) ni en Pauper. Aucun calcul ne change.
+Les alertes 💎 (Pillar of the Paruns), 🗼 (Spire of Industry) et la ligne Spire de l'alerte Affinity ont le compteur « au plus − N + » (1 à 4, 4 par défaut) : « Oui, au plus − 4 + » avant de cocher, « testée, au plus − N + · Ne plus proposer » ensuite. C'est le même réglage que « au plus N exemplaires » de la ligne dans le bloc 5 couleurs (`limCtr`, `data-limd`). Aucun calcul ne change.
 
 ---
 
