@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.40
+
+Decks Affinity : quand la liste contient au moins 4 cartes avec *affinity for artifacts* (Frogmite, Myr Enforcer, Thoughtcast, Sojourner's Companion…), une alerte apparaît à l'étape ③ Budget : « 🤖 Deck Affinity détecté : jouer des terrains-artefacts ? [Oui, au moins − 4 +] ». Rien n'est coché d'office. « Oui » coche et impose les artefacts-terrains dégagés, au moins N en tout (1 à 12, terrains-artefacts déjà dans la liste compris), avec le même compteur que la famille plus bas ; « Ne plus imposer » la décoche. Aucun changement pour les autres decks, ni pour un deck Affinity tant qu'on ne clique pas sur « Oui ».
+
+Télécharger / Download : [Manabase-4.40.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.40.apk)
+
 ## 4.39
 
 Réducteurs de coût : la tournure « Each spell you cast that's … costs {N} less to cast » est maintenant reconnue (base intégrée et base Scryfall). **Goblin Anarchomancer** (sorts rouges ou verts, −1) et **Ancient Cellarspawn** (sorts Demon, Horror ou Nightmare, −1) comptent donc dans l'accélération ⚡, comme les autres réducteurs (actifs au tour suivant). Seules ces 2 cartes de la base utilisaient cette tournure ; le reste de la base est identique. Calculs inchangés pour les decks sans ces cartes.
