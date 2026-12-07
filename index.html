@@ -243,7 +243,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.42</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.43</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -823,6 +823,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   /* 4.41: "affinity for artifacts" (Scryfall list): costs {1} less for each artifact you control. In a 60-card deck (4.41.1:
      from one card on) they leave the on-curve P1 (like domain spells) and get their own table (computeAccel, aff) */
   const AFFINITY = new Set(['Assert Authority', 'Blinkmoth Infusion', 'Broodstar', 'Chiss-Goria, Forge Tyrant', 'Chromescale Drake', 'Demonic Junker', 'Don & Raph, Hard Science', 'Emry, Lurker of the Loch', 'Ethersworn Sphinx', 'Frogmite', 'Frogmyr Enforcer', 'Furnace Dragon', 'Furnace Hellkite', 'Gearseeker Serpent', 'Imskir Iron-Eater', 'Into Thin Air', 'Krang, Master Mind', 'Lens Flare', 'Memory Guardian', 'Mycosynth Golem', 'Myr Enforcer', 'Panther Robot', 'Plated Onslaught', 'Quicksilver Behemoth', 'Qumulox', 'Reality Heist', 'Refurbished Familiar', 'Saheeli, the Gifted', 'Sami, Wildcat Captain', 'Scale of Chiss-Goria', 'Slag Strider', "Sojourner's Companion", 'Somber Hoverguard', 'Steelfin Whale', 'Tezzeret, Master of the Bridge', 'Thoughtcast', 'Thought Monitor', 'Tooth of Chiss-Goria', 'Utrom Monitor', 'Valkyrie Aerial Unit', 'Voyage Home'].map(n => n.toLowerCase()));
+  /* 4.43: cards that use snow mana ({S}) or count/need your snow permanents (Scryfall 2026-12: text with "snow" or {S},
+     minus those that only look at the opponent's snow lands or fight snow: Arctic Foxes, Avalanche, Melting…). r.snowN = copies */
+  const SNOW = new Set(['Abominable Treefolk', 'Adarkar Windform', "Arcum's Astrolabe", 'Ascendant Spirit', 'Avalanche Caller', 'Balduvian Conjurer', 'Balduvian Frostwaker', 'Berg Strider', 'Blessing of Frost', 'Blizzard', 'Blizzard Brawl', 'Blizzard Strix', 'Blood on the Snow', 'Boreal Centaur', 'Boreal Griffin', 'Boreal Outrider', 'Chillerpillar', 'Chilling Shade', 'Conifer Wurm', 'Cover of Winter', 'Dead of Winter', 'Diamond Faerie', 'Draugr Necromancer', 'Drift of the Dead', 'Faceless Haven', 'Frost Augur', 'Frost Bite', 'Frost Raptor', 'Frostpeak Yeti', 'Frostwalk Bastion', 'Frostwalla', 'Gangrenous Zombies', 'Gargantuan Gorilla', 'Gelid Shackles', 'Glacial Crevasses', 'Glacial Plating', 'Glacial Revelation', 'Goblin Rimerunner', 'Goblin Ski Patrol', 'Graven Lore', 'Grim Draugr', 'Hailstorm Valkyrie', 'Heidar, Rimewind Master', 'Ice-Fang Coatl', 'Iceberg Cancrix', 'Icebind Pillar', 'Icebreaker Kraken', 'Icehide Golem', 'Icehide Troll', 'Into the North', 'Isu the Abominable', 'Jorn, God of Winter', 'Karplusan Giant', "Marit Lage's Slumber", 'Mouth of Ronom', 'Narfi, Betrayer King', 'Ohran Yeti', 'On Thin Ice', 'Phyrexian Ironfoot', 'Phyrexian Snowcrusher', 'Pilfering Hawk', 'Priest of the Haunted Edge', 'Rime Tender', 'Rime Transfusion', 'Rimebound Dead', 'Rimefeather Owl', 'Rimehorn Aurochs', 'Rimescale Dragon', 'Rimewind Cryomancer', 'Rimewind Taskmage', 'Ronom Serpent', 'Scrying Sheets', 'Sculptor of Winter', 'Search for Glory', 'Skred', 'Snow Devil', 'Snowfall', 'Spirit of the Aldergard', 'Stalking Yeti', 'Storm Elemental', 'Sunstone', 'The Three Seasons', 'Thermopod', 'Tundra Fumarole', 'Viscerid Drone', 'Whiteout', "Winter's Chill", "Winter's Rest", 'Withering Wisps', 'Woolly Mammoths', 'Zombie Musher'].map(n => n.toLowerCase()));
   const PRISM = new Set(['Chromatic Lantern', 'Joiner Adept', 'Prismatic Omen', 'Dryad of the Ilysian Grove']);
   /* 4.33: cost reducers (rd: Goblin Electromancer, the Medallions, Dragonspeaker Shaman…) are ramp too: once in play,
      they take generic mana off the matching spells. A reducer "of the chosen type" (Herald's Horn, Urza's Incubator,
@@ -1154,6 +1157,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // the artifact-land alert of the page still needs 4+ copies, affN)
     let affN = 0; spellRows.forEach(s => { if (!s.cmd && s.name === s.base && AFFINITY.has(s.base.toLowerCase())) affN += s.qty; });
     if (!multiplayer && affN >= 1) spellRows.forEach(s => { if (!s.cmd && s.name === s.base && AFFINITY.has(s.base.toLowerCase())) s.aff = true; });
+    // 4.43: snow deck (alert in step ③ of the page): copies of snow cards, commander and lands (Faceless Haven…) included
+    let snowN = 0; spellRows.forEach(s => { if (s.name === s.base && SNOW.has(s.base.toLowerCase())) snowN += s.qty; });
+    landEntries.forEach(le => { if (SNOW.has(le.card.n.toLowerCase())) snowN += le.qty; });
     const spellsByMv = {};
     spellRows.forEach((s, idx) => {
       s.idx = idx; s.cost = parseCost(s.costStr, opts.xVal); s.reqs = reqList(s.cost); s.mv = s.cost.mv;
@@ -1187,7 +1193,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const sources = {}; for (const k of 'WUBRGC') sources[k] = lands.filter(L => (L.colors | L.cond | L.flt) & COL[k]).reduce((a, L) => a + L.qty, 0);
     const wavg = key => { let n = 0, d = 0; spellRows.forEach(s => { if (s.mv > 0 && !s.domain && !s.excluded) { n += s.qty * s[key]; d += s.qty; } }); return d ? n / d : null; };
     const domain = domainUsed || spellRows.some(s => s.domain && !s.aff) ? computeDomain(classes, deckSize, spellRows.filter(s => s.domain && !s.aff), opts) : null;
-    return { parsed, missing, lands, classes, spells: spellRows, multiplayer, thPick, sources, landCount, deckSize, dropOk: p1.dropOk, avgP1: wavg('p1'), avgP2: wavg('p2'), domain, typeCounts, affN: multiplayer ? 0 : affN,
+    return { parsed, missing, lands, classes, spells: spellRows, multiplayer, thPick, sources, landCount, deckSize, dropOk: p1.dropOk, avgP1: wavg('p1'), avgP2: wavg('p2'), domain, typeCounts, affN: multiplayer ? 0 : affN, snowN,
       ctx: { classes, deckSize, spellsByMv, opts } };
   }
 
@@ -2149,13 +2155,42 @@ function affinityHTML(r) {
     ? `${tt('terrains-artefacts dégagés imposés.', 'untapped artifact lands imposed.')}<span class="imp on"><span style="white-space:nowrap">📌 ${tt('Au moins', 'At least')}</span> ${ctr}</span><button type="button" class="link" data-affoff>${tt('Ne plus imposer', 'Stop imposing')}</button>`
     : `${tt('jouer des terrains-artefacts ?', 'play artifact lands?')} <span class="imp"><button type="button" data-affon>${tt('Oui, au moins', 'Yes, at least')}</button> ${ctr}</span>`}</div>`;
 }
+// 4.43: snow deck (4+ copies of cards that use {S} or count snow permanents, r.snowN; Commander too): an alert in step ③
+// turns the list's basics into snow-covered ones and imposes at least N snow duals (Commander: snow lands only proposed)
+const isSnowDeck = r => !!r && (r.snowN || 0) >= 4;
+let snowWant = store.get('snowWant', 4);
+// "All snow" option (unchecked by default): in a snow deck, only snow lands are suggested (lands of the list stay)
+let snowOnlyPref = !!store.get('snowOnly', false);
+const snowOnly = r => snowOnlyPref && isSnowDeck(r);
+const snowOk = (r, n) => { if (!snowOnly(r)) return true; const c = Manabase.lookup(DB, n); return !!(c && c.l && c.l.snow); };
+function snowHTML(r) {
+  if (!isSnowDeck(r)) return '';
+  const p = famPrefs.find(x => x.id === 'snow'); if (!p) return '';
+  const cmd = isCommander(r), pairs = spellColors(r).length >= 2, B = listBasics(r), head = `❄️ <b>${tt('Deck neige détecté', 'Snow deck detected')}</b> : `;
+  const conv = B.nPlain && (cmd ? p.on : pairs ? isImposed(p) : true) ? ` <button type="button" class="link" data-snowconv>${tt(`Passer mes ${B.nPlain} basiques en neigeuses`, `Make my ${B.nPlain} basics snow-covered`)}</button>` : '';
+  const ctr = (attr, n, mx) => `<button type="button" ${attr} data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="${tt('Un de moins', 'One less')}">−</button> <b style="min-width:18px;text-align:center">${n}</b> <button type="button" ${attr} data-d="1" ${n >= mx ? 'disabled' : ''} aria-label="${tt('Un de plus', 'One more')}">+</button>`;
+  let body;
+  if (!pairs && !cmd) body = !B.nPlain && SNOWB ? tt('basiques neigeuses.', 'snow basics.') : `${tt('passer vos basiques en neigeuses ?', 'make your basics snow-covered?')} <span class="imp"><button type="button" data-snowon>${tt('Oui', 'Yes')}</button></span>`;
+  else if (cmd) body = p.on ? `${tt('basiques neigeuses et terrains neigeux proposés.', 'snow basics and snow lands suggested.')}${conv} <button type="button" class="link" data-snowoff>${tt('Ne plus proposer', 'Stop suggesting')}</button>`
+    : `${tt('jouer des terrains neigeux ?', 'play snow lands?')} <span class="imp"><button type="button" data-snowon>${tt('Oui', 'Yes')}</button></span><br><small class="note">${tt('Basiques passées en neigeuses, terrains neigeux proposés.', 'Basics made snow-covered, snow lands suggested.')}</small>`;
+  else if (isImposed(p)) body = `${tt('basiques neigeuses, bilands neigeuses imposées.', 'snow basics, snow duals imposed.')}<span class="imp on"><span style="white-space:nowrap">📌 ${tt('Au moins', 'At least')}</span> ${ctr('data-impd="snow"', impN(p), impMax('snow'))}</span>${conv}<button type="button" class="link" data-snowoff>${tt('Ne plus imposer', 'Stop imposing')}</button>`;
+  else body = `${tt('jouer des terrains neigeux ?', 'play snow lands?')} <span class="imp"><button type="button" data-snowon>${tt('Oui, au moins', 'Yes, at least')}</button> ${ctr('data-snowd', snowWant, impMax('snow'))}</span><br><small class="note">${tt('Basiques passées en neigeuses, bilands neigeuses imposées.', 'Basics made snow-covered, snow duals imposed.')}</small>`;
+  const only = `<label style="display:block;margin-top:6px"><input type="checkbox" data-snowonly ${snowOnlyPref ? 'checked' : ''}> ${tt('Tout en neige : ne proposer que des terrains neigeux', 'All snow: only suggest snow lands')}</label>`;
+  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}${only}</div>`;
+}
+function snowConvert(r) { // the list's basics become snow-covered ones (same mana), then a new analysis
+  const B = listBasics(r), delta = {};
+  for (const n in B.plain) { delta[n] = -B.plain[n]; delta[SNOW_OF(n)] = (delta[SNOW_OF(n)] || 0) + B.plain[n]; }
+  if (!B.nPlain) return false;
+  famDirty = false; applyChanges(delta, true); return true;
+}
 // 4.37: what can be suggested with the families checked now (names in preference order; a name opens its block)
 function famSummaryHTML(cmd) {
   let k = 0;
   const items = famPrefs.filter(p => p.on && (!famCounted(p.id) || ++k <= PER_COMBO)).map(p => {
     const f = famById(p.id), pin = p.imp || famAutoImp(p.id) ? '📌 ' : '';
     const tri = famKind(f) === 'tri' ? ` <small>${tt('(3 couleurs et plus)', '(3+ colours)')}</small>` : '';
-    return `<a href="#" data-famgo="${p.id}">${pin}${esc(p.id === 'basic' ? tt('basiques', 'basics') : famLabel(f))}</a>${tri}`;
+    return `<a href="#" data-famgo="${p.id}">${pin}${esc(p.id === 'basic' ? (SNOWB ? tt('basiques neigeuses', 'snow basics') : tt('basiques', 'basics')) : famLabel(f))}</a>${tri}`;
   });
   return `<p class="famsum"><b>${tt('Actuellement, pourront vous être proposés', 'Currently, can be suggested')} :</b><br>${items.join(' · ')}<br><span class="note">${tt("Rien n'est figé : ouvrez les blocs plus bas pour cocher ou décocher des familles.", 'Nothing is fixed: open the blocks below to check or uncheck families.')}</span>${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
 }
@@ -2202,6 +2237,7 @@ function renderFam() {
     ${famPauper ? `<p class="note" style="margin-top:0"><b style="color:var(--acc)">${tt('Deck Pauper', 'Pauper deck')}</b> : ${tt('seulement des terrains légaux en Pauper.', 'only lands legal in Pauper.')}${cmd ? ` ${tt('Pensé pour les decks de 60 cartes.', 'Made for 60-card decks.')}` : ''}<br>${tt("Toutes les familles légales en Pauper sont cochées d'office, engagées comprises : l'optimiseur choisit lesquelles jouer et combien. Vous pouvez en décocher plus bas.", 'Every family legal in Pauper is checked by default, tapped ones included: the optimiser picks which ones to play and how many. You can uncheck some below.')}</p>` : `<div class="seg wrap" id="presets">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-preset="${k}" aria-pressed="${famPreset === k}">${LANG === 'en' && p.labelEn ? p.labelEn : p.label}<small>${PDESC[k] || ''}</small></button>`).join('')}</div>`}
     ${famSummaryHTML(cmd)}
     ${affinityHTML(r)}
+    ${snowHTML(r)}
     ${famPreset === 'custom' && !famPauper ? `<p class="note">${tt('Réglage personnalisé : vos propres choix de familles, plus bas.', 'Custom setting: your own choice of families, below.')}</p>` : ''}${famCheckNoTyped() ? `<p class="note" style="color:var(--warn)">⚠ ${tt(`Checklands ou snarls cochés avec moins de deux familles <span class="bt">${MTN}</span> : ces terrains arriveront souvent engagés.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `Checklands or snarls checked with fewer than two <span class="bt">${MTN}</span> families: they will often enter tapped.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</p>` : ''}
     <div style="margin-top:14px">${nextHTML('bud', cmd)}</div></div>
     <div class="panel"><h2 style="display:flex;align-items:center;gap:8px">${tt('Personnaliser les familles de terrains', 'Customise the land families')} <button type="button" class="qm" data-help="fam" aria-label="${tt('Aide : familles de terrains', 'Help: land families')}">?</button></h2>
@@ -2224,6 +2260,22 @@ $('#famView').addEventListener('click', e => {
   const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); openHelp(hb.dataset.help); return; }
   const id = e.target.closest('button[data-impd]');
   if (id) { const p = famPrefs.find(x => x.id === id.dataset.impd); p.imp = Math.max(1, Math.min(impMax(p.id), impN(p) + +id.dataset.d)); famChanged(); return; }
+  const sd = e.target.closest('button[data-snowd]'); // 4.43
+  if (sd) { snowWant = Math.max(1, Math.min(impMax('snow'), snowWant + +sd.dataset.d)); store.set('snowWant', snowWant); renderFam(); return; }
+  if (e.target.closest('button[data-snowon]') && last) {
+    const r = last.r, p = famPrefs.find(x => x.id === 'snow'), cmd = isCommander(r), pairs = spellColors(r).length >= 2;
+    if (cmd) { p.on = true; const c = famPrefs.find(x => x.id === 'snowc'); if (c) c.on = true; }
+    else if (pairs) { p.on = true; p.imp = Math.min(impMax('snow'), snowWant); }
+    else if (!listBasics(r).nPlain && !listBasics(r).nSnow) p.on = true; // one colour, no basic yet: suggested basics become snow
+    famChanged(); snowConvert(r); return;
+  }
+  if (e.target.closest('button[data-snowconv]') && last) { snowConvert(last.r); return; }
+  if (e.target.closest('button[data-snowoff]') && last) {
+    const p = famPrefs.find(x => x.id === 'snow');
+    if (isCommander(last.r)) { p.on = false; const c = famPrefs.find(x => x.id === 'snowc'); if (c) c.on = false; }
+    else if (famPauper) delete p.imp; else p.on = false;
+    famChanged(); return;
+  }
   if (e.target.closest('button[data-affon]')) { const p = famPrefs.find(x => x.id === 'artu'); p.on = true; famChanged(); return; } // 4.40
   if (e.target.closest('button[data-affoff]')) { const p = famPrefs.find(x => x.id === 'artu'); p.on = false; famChanged(); return; } // keeps the count
   const ib = e.target.closest('button[data-imp]');
@@ -2244,6 +2296,7 @@ $('#famView').addEventListener('click', e => {
   if (pr) { if (famPauper) setPauper(false); famPrefs = presetPrefs(pr.dataset.preset); famChanged(pr.dataset.preset); }
 });
 $('#famView').addEventListener('change', e => {
+  if (e.target.closest('[data-snowonly]')) { snowOnlyPref = e.target.checked; store.set('snowOnly', snowOnlyPref); renderFam(); famDirty = true; if (snowOnlyPref && last) snowConvert(last.r); return; } // 4.43
   if (e.target.closest('[data-pauper]')) { setPauper(e.target.checked); renderFam(); famDirty = true; return; } // 4.42
   const ls = e.target.closest('[data-lim]');
   if (ls) { famPrefs.find(x => x.id === ls.dataset.lim).lim = +ls.value; famChanged(); return; }
@@ -2391,6 +2444,7 @@ function run() {
     store.set('deck', text); store.set('x', +$('#xv').value); store.set('mdfc', $('#mdfc').value);
     try {
       const r = Manabase.analyze(DB, text, { xVal: +$('#xv').value || 0, onDraw, samples: +$('#ns').value, mdfcAsLand: $('#mdfc').value === '1', overrides, objective: 'weak', excluded, mull: mullOpt(), commanderPick: $('#cmdPick').value || store.get('cmdPick', '') });
+      SNOWB = snowBas(r); // 4.43
       if (last && last.text !== text || last && last.cfg !== cfgKey()) prev = last;
       last = { text, cfg: cfgKey(), r, sp: Object.fromEntries(r.spells.map(s => [s.name, s])), la: Object.fromEntries(r.lands.map(l => [l.name, l])) };
       render();
@@ -2777,10 +2831,12 @@ const FAMILIES = [
   { id: 'refl', label: 'Reflecting Pool', note: 'les couleurs que vos autres terrains produisent', noteEn: 'the colours your other lands make', on: false, map: { '*': ['Reflecting Pool'] } },
   { id: 'tower', label: 'Command Tower', note: 'Commander seulement : dégagée, couleurs de votre commandant', noteEn: "Commander only: untapped, your commander's colours", on: false, cmdOnly: true, map: { '*': ['Command Tower'] } },
   { id: 'ancestry', label: 'Path of Ancestry', note: 'Commander seulement : engagée, couleurs de votre commandant, scry', noteEn: "Commander only: tapped, your commander's colours, scry", on: false, cmdOnly: true, map: { '*': ['Path of Ancestry'] } },
-  // 4.42: lands only shown in Pauper mode (pauperOnly), see PAUPER_ORDER
+  // 4.42: lands only shown in Pauper mode (pauperOnly), see PAUPER_ORDER (4.43: snow duals shown everywhere)
   { id: 'gate', label: 'Guildgates', note: 'engagées, deux couleurs', noteEn: 'tapped, two colours', on: false, pauperOnly: true, map: { WU: 'Azorius Guildgate', UB: 'Dimir Guildgate', BR: 'Rakdos Guildgate', RG: 'Gruul Guildgate', WG: 'Selesnya Guildgate', WB: 'Orzhov Guildgate', UR: 'Izzet Guildgate', BG: 'Golgari Guildgate', WR: 'Boros Guildgate', UG: 'Simic Guildgate' } },
   { id: 'campus', label: 'Campus (Strixhaven)', note: 'engagés, scry 1 pour {4} non compté, 5 paires', noteEn: 'tapped, scry 1 for {4} not counted, 5 pairs', on: false, pauperOnly: true, map: { WB: 'Silverquill Campus', UR: 'Prismari Campus', BG: 'Witherbloom Campus', WR: 'Lorehold Campus', UG: 'Quandrix Campus' } },
-  { id: 'snow', label: 'Bilands neigeuses', labelEn: 'Snow duals', note: 'engagées, deux types, neige', noteEn: 'tapped, two types, snow', on: false, pauperOnly: true, map: { WU: 'Glacial Floodplain', UB: 'Ice Tunnel', BR: 'Sulfurous Mire', RG: 'Highland Forest', WG: 'Arctic Treeline', WB: 'Snowfield Sinkhole', UR: 'Volatile Fjord', BG: 'Woodland Chasm', WR: 'Alpine Meadow', UG: 'Rimewood Falls' } },
+  { id: 'snow', label: 'Bilands neigeuses', labelEn: 'Snow duals', note: 'engagées, deux types, neige', noteEn: 'tapped, two types, snow', on: false, map: { WU: 'Glacial Floodplain', UB: 'Ice Tunnel', BR: 'Sulfurous Mire', RG: 'Highland Forest', WG: 'Arctic Treeline', WB: 'Snowfield Sinkhole', UR: 'Volatile Fjord', BG: 'Woodland Chasm', WR: 'Alpine Meadow', UG: 'Rimewood Falls' } },
+  // 4.43: Coldsnap snow lands (tapped, no type, allied pairs; not in Pauper); the snow duals above are no longer Pauper-only
+  { id: 'snowc', label: 'Terrains neigeux (Coldsnap)', labelEn: 'Snow lands (Coldsnap)', note: 'engagés, deux couleurs, neige, sans type, 5 paires alliées', noteEn: 'tapped, two colours, snow, no type, 5 allied pairs', on: false, map: { WU: 'Boreal Shelf', UB: 'Frost Marsh', BR: 'Tresserhorn Sinks', RG: 'Highland Weald', WG: 'Arctic Flats' } },
   { id: 'thriving', label: 'Thriving lands', note: 'engagées, leur couleur + une couleur choisie (comptée : l’autre couleur la plus présente dans vos sorts)', noteEn: 'tapped, their colour + one chosen colour (counted: the other colour most present in your spells)', on: false, pauperOnly: true, map: { W: 'Thriving Heath', U: 'Thriving Isle', B: 'Thriving Moor', R: 'Thriving Bluff', G: 'Thriving Grove' } },
   { id: 'wilds', label: 'Evolving Wilds', note: 'va chercher une basique de votre liste, qui arrive engagée (Terramorphic Expanse aussi)', noteEn: 'fetches a basic from your list, which enters tapped (Terramorphic Expanse too)', on: false, pauperOnly: true, map: { '*': ['Evolving Wilds', 'Terramorphic Expanse'] } },
   { id: 'landscape', label: 'Landscapes (MH3)', note: 'vont chercher une basique d’un de leurs trois types, qui arrive engagée ; cycling non compté', noteEn: 'fetch a basic of one of their three types, which enters tapped; cycling not counted', on: false, pauperOnly: true, map: { '*': ['Bountiful Landscape', 'Contaminated Landscape', 'Deceptive Landscape', 'Foreboding Landscape', 'Perilous Landscape', 'Seething Landscape', 'Shattered Landscape', 'Sheltering Landscape', 'Tranquil Landscape', 'Twisted Landscape'] } },
@@ -2790,7 +2846,7 @@ const FAMILIES = [
 const PER_COMBO = 9; // 4.23: at most 9 counted families can be checked, all tested (was the first 5)
 const OPT_KEEP = 5;  // 4.23: the optimiser keeps the 5 best of them per colour pair after a quick first pass
 /* 4.23: four blocks on screen; arrows move a family inside its block only */
-const FAM_BLOCK = { fetch: 'fetch', vista: 'fetch', fabled: 'fetch', wilds: 'fetch', landscape: 'fetch', panorama: 'fetch', gate: 'tap', campus: 'tap', snow: 'tap', thriving: 'tap', gain: 'tap', temple: 'tap', surveil: 'tap', typed: 'tap', manland: 'tap', bounce: 'tap', artt: 'tap', triome: 'tri', tri: 'tri',
+const FAM_BLOCK = { fetch: 'fetch', vista: 'fetch', fabled: 'fetch', wilds: 'fetch', landscape: 'fetch', panorama: 'fetch', gate: 'tap', campus: 'tap', snow: 'tap', snowc: 'tap', thriving: 'tap', gain: 'tap', temple: 'tap', surveil: 'tap', typed: 'tap', manland: 'tap', bounce: 'tap', artt: 'tap', triome: 'tri', tri: 'tri',
   conf: 'five', brass: 'five', gem: 'five', exo: 'five', forb: 'five', refl: 'five', tower: 'five', ancestry: 'five', basic: 'basic' };
 const famBlock = id => FAM_BLOCK[id] || 'untap';
 const BLOCKS = ['untap', 'tap', 'fetch', 'tri', 'five', 'basic'];            // display order
@@ -2851,7 +2907,9 @@ function famFromP(saved) {
 }
 if (famPauper) famPrefs = famFromP(store.get('famP', null));
 famFixBasics(); // 4.31: a saved custom setting without basics but with checklands, snarls or fetches
-const famById = id => { const f = FAMILIES.find(x => x.id === id); if (!famPauper || !f || !PAUPER_NOTE[id]) return f;
+const famById = id => { const f = FAMILIES.find(x => x.id === id);
+  if (id === 'basic' && SNOWB && f) return Object.assign({}, f, { map: Object.fromEntries(Object.entries(f.map).map(([k, n]) => [k, SNOW_OF(n)])) }); // 4.43
+  if (!famPauper || !f || !PAUPER_NOTE[id]) return f;
   return Object.assign({}, f, { note: PAUPER_NOTE[id][0], noteEn: PAUPER_NOTE[id][1] }, PAUPER_MAP[id] ? { map: Object.fromEntries(PAUPER_MAP[id].map(k => [k, f.map[k]])) } : {}); };
 // preference rank: block first (untapped, fetches, tapped, triomes, basics), then the player's order inside the block
 const famRank = id => { const i = famPrefs.findIndex(x => x.id === id); return i < 0 ? 1e6 : BLK_RANK[famBlock(id)] * 1000 + i; };
@@ -2913,6 +2971,7 @@ function buildCandidates(r, combos) {
   const out = [];
   const tryAdd = (n, f, key) => {
     const c = Manabase.lookup(DB, n); if (!c || !c.l) return false;
+    if (snowOnly(r) && !c.l.snow) return false; // 4.43: all snow
     const cap = f.id === 'basic' ? 99 : Math.min(maxCopies, famLim(f.id)); // 4.25: 5-colour lands can be capped (1 to 4)
     if (owned(c.n) >= cap) return false;
     const fc = famCaps()[f.id]; if (fc && fc.names.reduce((a, x) => a + owned(x), 0) >= fc.max) return false; // 4.27: family total reached
@@ -3046,6 +3105,24 @@ const PAIRS = { WU: ['Adarkar Wastes', 'Hallowed Fountain'], UB: ['Underground R
   RG: ['Karplusan Forest', 'Stomping Ground'], WG: ['Brushland', 'Temple Garden'], WB: ['Caves of Koilos', 'Godless Shrine'],
   UR: ['Shivan Reef', 'Steam Vents'], BG: ['Llanowar Wastes', 'Overgrown Tomb'], WR: ['Battlefield Forge', 'Sacred Foundry'], UG: ['Yavimaya Coast', 'Breeding Pool'] };
 const BASIC_EN = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' };
+/* 4.43: snow basics. Suggested basics are snow-covered when the list's basics already all are, or, with no basic in the
+   list, when a snow deck has its snow duals checked (the ❄️ alert of step ③ turns the list's basics into snow ones) */
+const SNOW_OF = n => 'Snow-Covered ' + n;
+let SNOWB = false;
+const basicEn = c => SNOWB ? SNOW_OF(BASIC_EN[c]) : BASIC_EN[c];
+function listBasics(r) {
+  const plain = {}, snow = {};
+  r.lands.forEach(l => { const c = Manabase.lookup(DB, l.name); if (!c || !c.l || !c.l.basic) return;
+    if (!Object.values(BASIC_EN).some(b => c.n === b || c.n === SNOW_OF(b))) return; // Wastes aside
+    (c.l.snow ? snow : plain)[c.n] = (c.l.snow ? snow : plain)[c.n] || 0; (c.l.snow ? snow : plain)[c.n] += l.qty; });
+  return { plain, snow, nPlain: Object.values(plain).reduce((a, b) => a + b, 0), nSnow: Object.values(snow).reduce((a, b) => a + b, 0) };
+}
+function snowBas(r) {
+  if (!r || !DB) return false;
+  if (snowOnly(r)) return true; // all snow: suggested basics are snow ones
+  const B = listBasics(r); if (B.nPlain) return false; if (B.nSnow) return true;
+  const p = famPrefs.find(x => x.id === 'snow'); return isSnowDeck(r) && !!(p && p.on);
+}
 function deckCandidates(r) {
   return buildCandidates(r, combosOf(r.diag ? r.diag.need : []));
 }
@@ -3053,13 +3130,13 @@ function pickCandidate(r, top) {
   if (!top.length) return null;
   const owned = n => { const l = r.lands.find(x => x.name === n); return l ? l.qty : 0; };
   const asCand = (n, kind, colors) => { const c = Manabase.lookup(DB, n); return c && c.l ? { name: c.n, kind, colors, cls: Manabase.landClass(c) } : null; };
-  if (top.length > 1) {
+  if (top.length > 1 && !snowOnly(r)) {
     const key = 'WUBRG'.split('').filter(c => top.includes(c)).join('');
     const [pain, shock] = PAIRS[key] || [];
     if (pain && owned(pain) < 4) { const c = asCand(pain, 'painland', top); if (c) return c; }
     if (shock && owned(shock) < 4) { const c = asCand(shock, 'shockland', top); if (c) return c; }
   }
-  return asCand(BASIC_EN[top[0]], 'basique', [top[0]]);
+  return asCand(basicEn(top[0]), 'basique', [top[0]]);
 }
 function swapsHTML() {
   if (!last.top) return '';
@@ -3093,15 +3170,15 @@ function startingLands(r, N) {
   let left = N - Object.values(out).reduce((a, b) => a + b, 0);
   if (left <= 0 || !cols.length) return out;
   const per = cols.length === 1 ? left : Math.min(4, Math.floor(12 / cols.length));
-  for (let k = 0; k < per && left > 0; k++) for (const c of cols) if (left > 0) { add(BASIC_EN[c], 1); left--; }
+  for (let k = 0; k < per && left > 0; k++) for (const c of cols) if (left > 0) { add(basicEn(c), 1); left--; }
   const combos = combosOf(cols).filter(k => k.length >= 2);
   const ranks = famOrdered().filter(p => p.on && p.id !== 'basic' && !isImposed(p)).map(p => famById(p.id)).filter(f => !f.map['*']); // 4.24: imposed families: the optimiser picks them
   for (const f of ranks) {
-    const names = combos.map(k => f.map[k]).filter(n => n && Manabase.lookup(DB, n));
+    const names = combos.map(k => f.map[k]).filter(n => n && Manabase.lookup(DB, n) && snowOk(r, n));
     for (let copy = 0; copy < 4 && left > 0; copy++) for (const n of names) if (left > 0 && (out[n] || 0) < 4) { add(Manabase.lookup(DB, n).n, 1); left--; }
     if (left <= 0) break;
   }
-  for (let i = 0; left > 0; i++, left--) add(BASIC_EN[cols[i % cols.length]], 1); // not enough checked lands: basics
+  for (let i = 0; left > 0; i++, left--) add(basicEn(cols[i % cols.length]), 1); // not enough checked lands: basics
   return out;
 }
 // 4.34: lands added before the optimiser when a 60-card deck has fewer than 60 cards: the lands of the list stay,
@@ -3116,12 +3193,12 @@ function fillLands(r, k) {
   const ranks = famOrdered().filter(p => p.on && p.id !== 'basic' && !isImposed(p)).map(p => famById(p.id)).filter(f => !f.map['*']);
   let left = k;
   for (const f of ranks) {
-    const names = combos.map(c => f.map[c]).filter(x => x && Manabase.lookup(DB, x)).map(x => Manabase.lookup(DB, x).n);
+    const names = combos.map(c => f.map[c]).filter(x => x && Manabase.lookup(DB, x) && snowOk(r, x)).map(x => Manabase.lookup(DB, x).n);
     const cap = caps[f.id]; let famN = cap ? cap.names.reduce((a, x) => a + n(x), 0) : 0;
     for (let copy = 0; copy < 4 && left > 0; copy++) for (const x of names) if (left > 0 && n(x) < 4 && (!cap || famN < cap.max)) { out[x] = (out[x] || 0) + 1; left--; famN++; }
     if (left <= 0) break;
   }
-  for (let i = 0; left > 0; i++, left--) { const b = BASIC_EN[cols[i % cols.length]]; out[b] = (out[b] || 0) + 1; }
+  for (let i = 0; left > 0; i++, left--) { const b = basicEn(cols[i % cols.length]); out[b] = (out[b] || 0) + 1; }
   return out;
 }
 // add `lands` to the main deck of the list: a land already there gets a bigger number, a new one gets its own line
@@ -3269,7 +3346,7 @@ function optDelta(state) {
   return d;
 }
 // rewrite the decklist with the changes (main deck only), then analyse again: the usual coloured deltas show the effect
-function applyChanges(delta) {
+function applyChanges(delta, stay) { // 4.43: stay = keep the page where it is
   const lines = $('#deck').value.replace(/\r/g, '').split('\n');
   let section = 'main', sawHeader = false, blankAfterMain = false, lastMain = -1, seenMain = false;
   const canon = n => { const c = Manabase.lookup(DB, n); return (c ? c.n : n).toLowerCase(); };
@@ -3291,7 +3368,7 @@ function applyChanges(delta) {
   const extra = Object.values(want).filter(w => w.d > 0).map(w => w.d + ' ' + w.name);
   if (extra.length) lines.splice(lastMain + 1, 0, ...extra);
   $('#deck').value = lines.filter(l => l !== null).join('\n');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!stay) window.scrollTo({ top: 0, behavior: 'smooth' });
   run();
 }
 // 4.22: land suggestions below the optimiser, collapsed by default (open in Commander, where the optimiser is not offered)
