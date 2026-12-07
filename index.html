@@ -244,7 +244,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.45</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.45.1</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -2176,8 +2176,8 @@ function affinityHTML(r) {
 // 4.45: Spire of Industry, offered in the Affinity alert (not in Pauper: it is not legal there)
 function spireLine() {
   const q = famPrefs.find(x => x.id === 'spire'); if (!q) return '';
-  return `<br><small class="note">${q.on ? `${tt('Spire of Industry testée.', 'Spire of Industry tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
-    : `${tt('Spire of Industry (toutes les couleurs avec un artefact) peut aussi vous aider.', 'Spire of Industry (any colour with an artifact) can help too.')} <button type="button" class="link" data-famon="spire">${tt('La tester', 'Test it')}</button>`}</small>`;
+  return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">🗼 <b>Spire of Industry</b> : ${q.on ? `${tt('testée.', 'tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
+    : `${tt('toutes les couleurs avec un artefact. Tester ?', 'any colour with an artifact. Test it?')} <span class="imp"><button type="button" data-famon="spire">${tt('Oui', 'Yes')}</button></span>`}</div>`;
 }
 // 4.45: 55 % of the spells (copies counted) multicoloured, hybrid included: Pillar of the Paruns is offered
 function multiShare(r) {
