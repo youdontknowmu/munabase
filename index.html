@@ -4023,8 +4023,21 @@ function scFrameData(src, sw, sh, q) {
 /* the name line of a straightened card: tight (grey, colour) and a looser band for the sparse reading */
 function scBands(fd, flip) {
   // generous: the outline found can be a little too big or too small (hand shake, camera), the name line stays inside
-  const t = scWarp(fd.data, fd.q, 0.0, 0.86, -0.04, 0.17, 640, flip);
-  return scCanvases(t, 0, 0, t.width, t.height, 640);
+  const t = scWarp(fd.data, fd.q, 0.0, 0.86, -0.04, 0.17, 640, flip), wide = scCanvases(t, 0, 0, t.width, t.height, 640);
+  // then only the name line: Tesseract reads a tight line much better and faster than a band with the art and the border
+  const [y0, y1] = scNameRow(wide[0]), v = y => -0.04 + 0.21 * y / t.height;
+  const n = scWarp(fd.data, fd.q, 0.0, 0.86, v(y0), v(y1), 1000, flip), tight = scCanvases(n, 0, 0, n.width, n.height, 1000);
+  return [tight[3], tight[0], wide[0]];
+}
+/* the row of the band with the most text-like detail (many sharp light/dark changes along the line) */
+function scNameRow(c) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data, E = new Float32Array(H);
+  const x0 = Math.round(W * 0.08), x1 = Math.round(W * 0.75);
+  for (let y = 0; y < H; y++) { let e = 0; for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i + 4] - d[i]) > 45) e++; } E[y] = e; }
+  const k = Math.max(8, Math.round(H * 0.18)); let best = 0, bi = 0, s = 0;
+  for (let y = 0; y < H; y++) { s += E[y] - (y >= k ? E[y - k] : 0); if (y >= k - 1 && s > best) { best = s; bi = y - k + 1; } }
+  const m = Math.round(k * 0.35);
+  return [Math.max(0, bi - m), Math.min(H, bi + k + m)];
 }
 /* which way up: the text box (light) is in the lower half of an upright card, the art in the upper half */
 function scUpright(fd) {
@@ -4078,14 +4091,30 @@ function scCanvases(src, sx, sy, sw, sh, W = 1000) {
   const k = 255 / Math.max(1, hi - lo);
   for (let i = 0, p = 0; i < d.length; i += 4, p++) { const v = Math.max(0, Math.min(255, (L[p] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; }
   g.putImageData(im, 0, 0);
-  return [gray, raw, gray];
+  return [gray, raw, gray, scFlat(L, W, H)];
+}
+/* grey levels evened out (each pixel against its surroundings): light that changes along the line no longer hides letters */
+function scFlat(L, W, H) {
+  const I = new Float64Array((W + 1) * (H + 1)), r = Math.max(6, Math.round(H * 0.6));
+  for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += L[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } }
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  const D = new Float32Array(W * H); let lo = 1e9, hi = -1e9;
+  for (let y = 0; y < H; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+    for (let x = 0; x < W; x++) { const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+      const m = (I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0]) / ((y1 - y0) * (x1 - x0));
+      const v = L[y * W + x] - m; D[y * W + x] = v; } }
+  const srt = Float32Array.from(D).sort(); lo = srt[Math.floor(srt.length * 0.02)]; hi = srt[Math.floor(srt.length * 0.98)];
+  const k = 255 / Math.max(1, hi - lo);
+  for (let p = 0, i = 0; p < W * H; p++, i += 4) { const v = Math.max(0, Math.min(255, (D[p] - lo) * k)); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
 }
 /* full: every way of reading until one is sure; otherwise only way number `pass` (the live loop goes through them in turn) */
-const SC_WAYS = [['6', 0], ['11', 0], ['6', 1]];
+// ways to read: [Tesseract page mode, picture]; the first (evened-out name line) is the one that works best, the others are tried now and then
+const SC_WAYS = [['7', 0], ['6', 0], ['7', 1], ['11', 2]];
 async function scRead(canvases, full, pass) {
   const w = SC.worker; let best = [];
   const keep = r => { if (r[0] && (!best[0] || r[0].sc > best[0].sc)) best = r; };
-  for (const [psm, ci] of full ? SC_WAYS : [SC_WAYS[pass % SC_WAYS.length]]) {
+  for (const [psm, ci] of full ? SC_WAYS : [SC_WAYS[pass % 3 ? 0 : (pass / 3 | 0) % SC_WAYS.length]]) {
     await w.setParameters({ tessedit_pageseg_mode: psm });
     for (const c of [canvases[ci]]) {
       const t = (await w.recognize(c)).data.text;
@@ -4144,8 +4173,8 @@ async function scLoop() {
         const t0 = performance.now();
         let q = scFindCard(video, video.videoWidth, video.videoHeight); q = q && scOrient(q);
         const t1 = performance.now();
-        // read as soon as the card is there; only skip a picture taken while the phone was moving a lot
-        const steady = !!(q && (!prev || scSteady(q, prev))); prev = q;
+                // read every picture where a card is found (waiting for a still picture could stall when the outline hesitates between two edges)
+        const steady = !!q; prev = q;
         scDraw(q, !!SC.hit);
         if (steady) {
           const r = await scReadCard(video, video.videoWidth, video.videoHeight, q, false, pass++);
@@ -4155,7 +4184,8 @@ async function scLoop() {
           if (n && n === SC.skip) n = null; // the card just added (or refused) is still under the camera
           else if (n) SC.skip = null;
           if (n && SC.hit && n === SC.hit.n) n = null; // the card shown is still under the camera
-          if (SC.live && n && (r[0].sc >= 0.88 || SC.last === n)) {
+          // twice in a row counts only when the next guess is clearly worse (a part of the name can match another card)
+          if (SC.live && n && (r[0].sc >= 0.88 || (SC.last === n && r[0].sc - (r[1] ? r[1].sc : 0) >= 0.06))) {
             // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
             if (SC.hit) scAdd(1, true);
             scShow(r); scFeedback(); scDraw(q, true);
