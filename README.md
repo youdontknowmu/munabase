@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.41 / What's new
+## ✨ Nouveautés de la version 4.41.1 / What's new
 
-Decks Affinity : nouvelle section **« Sorts affinity : jouables au plus tard au tour… »** (T1 à T6), comme celle du domaine. Le coût des cartes *affinity for artifacts* baisse de 1 par artefact en jeu : terrains-artefacts et artefacts de la liste, posés dès que possible, les moins chers d'abord (le mana de couleur reste à payer). Cette réduction est toujours comptée ; le mana des artefacts (rocks, Mox…) seulement si l'accélération ⚡ est cochée. Ces cartes sortent du P1 moyen et de l'optimiseur, comme les sorts de domaine, et leur ligne renvoie vers la section. Avec Mox Opal et ⚡, les cartes affinity posées pour la condition de Mox Opal profitent aussi de la réduction. Détection inchangée : au moins 4 cartes affinity, deck 60. Aucun changement pour les autres decks.
+La section « Sorts affinity » apparaît dès **une seule** carte affinity dans un deck de 60 cartes (une Thoughtcast seule n'est plus jugée comme un sort à 5). L'alerte « jouer des terrains-artefacts ? » de l'étape ③ demande toujours au moins 4 exemplaires de cartes affinity.
 
 ---
 
