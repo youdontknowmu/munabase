@@ -239,7 +239,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.40</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.41</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -811,6 +811,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      Land drops are no longer required: a missed drop can be made up by ramp. Ramp cards are cast as soon as
      possible, cheapest first, with the mana of the turn; the spells are checked first (each one on its own). */
   // 4.29: once in play, these make every land tap for any colour (Chromatic Lantern is also a rock)
+  /* 4.41: "affinity for artifacts" (Scryfall list): costs {1} less for each artifact you control. In a 60-card deck with
+     4+ copies of such cards they leave the on-curve P1 (like domain spells) and get their own table (computeAccel, aff) */
+  const AFFINITY = new Set(['Assert Authority', 'Blinkmoth Infusion', 'Broodstar', 'Chiss-Goria, Forge Tyrant', 'Chromescale Drake', 'Demonic Junker', 'Don & Raph, Hard Science', 'Emry, Lurker of the Loch', 'Ethersworn Sphinx', 'Frogmite', 'Frogmyr Enforcer', 'Furnace Dragon', 'Furnace Hellkite', 'Gearseeker Serpent', 'Imskir Iron-Eater', 'Into Thin Air', 'Krang, Master Mind', 'Lens Flare', 'Memory Guardian', 'Mycosynth Golem', 'Myr Enforcer', 'Panther Robot', 'Plated Onslaught', 'Quicksilver Behemoth', 'Qumulox', 'Reality Heist', 'Refurbished Familiar', 'Saheeli, the Gifted', 'Sami, Wildcat Captain', 'Scale of Chiss-Goria', 'Slag Strider', "Sojourner's Companion", 'Somber Hoverguard', 'Steelfin Whale', 'Tezzeret, Master of the Bridge', 'Thoughtcast', 'Thought Monitor', 'Tooth of Chiss-Goria', 'Utrom Monitor', 'Valkyrie Aerial Unit', 'Voyage Home'].map(n => n.toLowerCase()));
   const PRISM = new Set(['Chromatic Lantern', 'Joiner Adept', 'Prismatic Omen', 'Dryad of the Ilysian Grove']);
   /* 4.33: cost reducers (rd: Goblin Electromancer, the Medallions, Dragonspeaker Shaman…) are ramp too: once in play,
      they take generic mana off the matching spells. A reducer "of the chosen type" (Herald's Horn, Urza's Incubator,
@@ -878,7 +881,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   }
   function computeAccel(r, ignored, onProgress, over) { // over (4.26): { classes, edit, samples } for a modified list (optimiser)
     const { deckSize, spellsByMv, opts } = r.ctx, classes = over && over.classes || r.ctx.classes;
-    const list = accelList(r, ignored).filter(u => !u.off && !u.noTarget);
+    const AFF = over && over.aff; // 4.41: affinity table; ramp counted only when withAccel (the ⚡ box)
+    const list = AFF && !over.withAccel ? [] : accelList(r, ignored).filter(u => !u.off && !u.noTarget);
     const S = over && over.samples || opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42);
     const mull = opts.mull === false ? false : (opts.mull || true);
     // extra classes: one per ramp card that fetches lands (where the land it puts in play lives)
@@ -905,11 +909,22 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     if (conds.size) {
       const inList = new Set(list.map(u => u.name));
       r.spells.forEach(s => {
-        if (s.cmd || inList.has(s.name) || s.mv < 0 || s.domain || s.name !== s.base) return;
-        const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm' }, s, null);
+        if (s.cmd || inList.has(s.name) || s.mv < 0 || (s.domain && !s.aff) || s.name !== s.base) return;
+        const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm', aff: !!s.aff }, s, null); // 4.41: affinity cards cheaper too
         if ((conds.has('art3') && x.art) || (conds.has('leg') && x.legc) || (conds.has('dragon') && x.dragon)) for (let q = 0; q < s.qty; q++) units.push(x);
       });
     }
+    // 4.41: affinity table: every artifact of the list is cast when affordable (cheapest first), affinity cards for
+    // {1} less per artifact in play (artifact lands included)
+    if (AFF) {
+      const inUnits = new Set(units.map(u => u.name));
+      r.spells.forEach(s => {
+        if (s.cmd || inUnits.has(s.name) || s.mv < 0 || s.name !== s.base || !s.ty.includes('A')) return;
+        const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm', aff: !!s.aff }, s, null);
+        for (let q = 0; q < s.qty; q++) units.push(x);
+      });
+    }
+    const affSp = AFF ? r.spells.filter(s => s.aff) : [], affFirst = {}, affCast = {}; affSp.forEach(s => { affCast[s.idx] = new Array(7).fill(0); });
     // reducers in the list, the spells and units they make cheaper
     const reds = []; list.forEach(u => { if (u.red) u.spell.rd.forEach(e => reds.push({ name: u.name, e, chosen: u.chosen })); });
     const matchS = reds.map(d => { const m = {}; r.spells.forEach(s => { m[s.idx] = redMatch(d, s); }); return m; });
@@ -966,6 +981,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       let rampIn = 0, prismAt = Infinity;
       // 4.33: board (legend rule, reducers in play, Mox Opal / Amber / Jasper)
       const inPlay = new Set(), redOn = reds.map(() => 0); let artIn = 0, legMask = 0, dragonIn = false;
+      if (AFF) for (const s of affSp) affFirst[s.idx] = 0;
       const enter = u => {
         inPlay.add(u.name); if (u.art) artIn++; if (u.legc) legMask |= u.legMask; if (u.dragon) dragonIn = true;
         for (let i = 0; i < reds.length; i++) if (u.rs[i]) redOn[i]++;
@@ -1017,6 +1033,18 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         }
         const xmAll = petals.length ? xm.concat(petals) : xm;
         const noDrop = noDrop0 && N > 0;
+        let artNow = 0;
+        if (AFF) {
+          let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c];
+          artNow = artIn + Math.min(played, Math.floor(al + 1e-9));
+          if (t <= 6) for (const s of affSp) {
+            if (!affFirst[s.idx]) {
+              const R = artNow + (reds.length ? redFor(matchS.map(m => m[s.idx])) : 0), reqs = R ? cut(s.reqs, R, 's' + s.idx) : s.reqs;
+              if (pay(avail, N, reqs, t, xmAll, noDrop) || (prismAt <= t && prismPay(avail, N, reqs, t, xmAll, noDrop))) affFirst[s.idx] = t;
+            }
+            if (affFirst[s.idx]) affCast[s.idx][t]++;
+          }
+        }
         const sp = spellsByMv[t];
         if (sp) sp.forEach(s => {
           const R = reds.length ? redFor(matchS.map(m => m[s.idx])) : 0, reqs = R ? cut(s.reqs, R, 's' + s.idx) : s.reqs; // 4.33: reducers in play
@@ -1033,7 +1061,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         hand.sort((a, b) => (a.mv + (a.k === 'perm' ? 0.5 : 0)) - (b.mv + (b.k === 'perm' ? 0.5 : 0))); // ramp first, then the permanents for a Mox (4.33)
         for (let i = 0; i < hand.length; i++) {
           const u = hand[i]; if (u.mv === 0) continue;
-          const R = reds.length ? redFor(u.ri) : 0, ureqs = R ? cut(u.reqs, R, 'u' + u.name) : u.reqs, cost = u.mv - (u.reqs.length - ureqs.length);
+          if (u.aff) { let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c]; artNow = artIn + Math.min(played, Math.floor(al + 1e-9)); }
+          const R = (reds.length ? redFor(u.ri) : 0) + (u.aff ? artNow : 0), ureqs = R ? cut(u.reqs, R, 'u' + u.name) : u.reqs, cost = u.mv - (u.reqs.length - ureqs.length);
           if (cost > mana) continue;
           if (u.leg && inPlay.has(u.name)) continue; // legend rule (4.33)
           if (u.k === 'aura' && (u.need ? !(typesIn & u.need) : !anyLand)) continue;
@@ -1052,7 +1081,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     if (spellsByMv[0]) for (const s of spellsByMv[0]) hits[s.idx] = S;
     const p = {}; for (const k in hits) p[k] = hits[k] / S;
     let n = 0, d = 0; r.spells.forEach(s => { if (s.mv > 0 && !s.domain && !s.excluded) { n += s.qty * (p[s.idx] || 0); d += s.qty; } });
-    return { p, avg: d ? n / d : null, units: units.length };
+    const res = { p, avg: d ? n / d : null, units: units.length };
+    if (AFF) res.aff = affSp.map(s => ({ idx: s.idx, name: s.name, mv: s.mv, byTurn: affCast[s.idx].map(x => x / S) }));
+    return res;
   }
 
   /* ---------- whole analysis ---------- */
@@ -1098,11 +1129,15 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const classes = buildClasses(lands);
     const landCount = lands.reduce((a, l) => a + l.qty, 0);
 
+    // 4.41: affinity for artifacts in a 60-card deck with 4+ copies of such cards: own table, out of the on-curve P1
+    let affN = 0; spellRows.forEach(s => { if (!s.cmd && s.name === s.base && AFFINITY.has(s.base.toLowerCase())) affN += s.qty; });
+    if (!multiplayer && affN >= 4) spellRows.forEach(s => { if (!s.cmd && s.name === s.base && AFFINITY.has(s.base.toLowerCase())) s.aff = true; });
     const spellsByMv = {};
     spellRows.forEach((s, idx) => {
       s.idx = idx; s.cost = parseCost(s.costStr, opts.xVal); s.reqs = reqList(s.cost); s.mv = s.cost.mv;
       s.excluded = !!(opts.excluded && opts.excluded.has(s.name));
       if (s.dr) { s.domain = true; return; } // cost depends on domain: handled by computeDomain, not "on curve"
+      if (s.aff) { s.domain = true; return; } // 4.41: same exclusions as domain spells (s.aff tells them apart)
       (spellsByMv[s.mv] = spellsByMv[s.mv] || []).push(s);
     });
 
@@ -1129,7 +1164,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     });
     const sources = {}; for (const k of 'WUBRGC') sources[k] = lands.filter(L => (L.colors | L.cond | L.flt) & COL[k]).reduce((a, L) => a + L.qty, 0);
     const wavg = key => { let n = 0, d = 0; spellRows.forEach(s => { if (s.mv > 0 && !s.domain && !s.excluded) { n += s.qty * s[key]; d += s.qty; } }); return d ? n / d : null; };
-    const domain = domainUsed || spellRows.some(s => s.domain) ? computeDomain(classes, deckSize, spellRows.filter(s => s.domain), opts) : null;
+    const domain = domainUsed || spellRows.some(s => s.domain && !s.aff) ? computeDomain(classes, deckSize, spellRows.filter(s => s.domain && !s.aff), opts) : null;
     return { parsed, missing, lands, classes, spells: spellRows, multiplayer, sources, landCount, deckSize, dropOk: p1.dropOk, avgP1: wavg('p1'), avgP2: wavg('p2'), domain, typeCounts,
       ctx: { classes, deckSize, spellsByMv, opts } };
   }
@@ -1260,7 +1295,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const nonlands = deckSize - classes.reduce((a, c) => a + c.count, 0);
     if (nonlands < 1) return null;
     const need = new Set();
-    r.spells.forEach(s => !s.excluded && !s.domain && s.cost.pips.forEach(m => 'WUBRG'.split('').forEach(c => { if (m & COL[c]) need.add(c); })));
+    r.spells.forEach(s => !s.excluded && (!s.domain || s.aff) && s.cost.pips.forEach(m => 'WUBRG'.split('').forEach(c => { if (m & COL[c]) need.add(c); })));
     const base = computeP1(classes, deckSize, spellsByMv, o).p;
     const add = mask => computeP1(classes.concat([virtualLand(mask, 0)]), deckSize, spellsByMv,
       Object.assign({}, o, { edit: lib => { lib[lib.indexOf(-1)] = classes.length; } })).p;
@@ -1919,7 +1954,7 @@ $('#acc').checked = store.get('acc', true);
 const accIgn = new Set(store.get('accIgn', []));
 accIgn.chosen = store.get('accType', {}); // 4.33: type picked for Herald's Horn, Urza's Incubator, Cloud Key… (else the deck's most played)
 let accTypeOpen = null;
-$('#acc').addEventListener('change', () => { store.set('acc', $('#acc').checked); if (last && !isCommander(last.r)) { if (last.swapDone) startTrim(last); if ($('#acc').checked) startAcc(last); else render(); } });
+$('#acc').addEventListener('change', () => { store.set('acc', $('#acc').checked); if (last && !isCommander(last.r)) { if (last.swapDone) startTrim(last); if ($('#acc').checked) startAcc(last); else { if (isAffinity(last.r)) { last.aff = null; render(); affNow(last); } render(); } } });
 // 4.18: "?" help pages (ramp, optimiser, land suggestions), in addition to the texts already on the page
 function openHelp(k) { const d = $('#helpDlg'); d.innerHTML = HELP[k]() + `<p style="text-align:right;margin-top:12px"><button type="button" class="go" data-close style="width:auto;padding:8px 18px">${tt('Fermer', 'Close')}</button></p>`; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
 $('#accHelp').addEventListener('click', () => openHelp('acc'));
@@ -2076,15 +2111,9 @@ function impCtl(p, lock) {
   if (p.on && p.imp) return `<span class="imp on"><button type="button" data-imp="${p.id}" aria-pressed="true">📌 ${tt('Imposée', 'Imposed')}</button> <label>${tt('exemplaires', 'copies')} <select data-impn="${p.id}">${Array.from({ length: impMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === p.imp ? ' selected' : ''}>${n}</option>`).join('')}</select></label></span>`;
   return `<span class="imp"><button type="button" data-imp="${p.id}" aria-pressed="false" ${lock ? 'disabled' : ''}>📌 ${tt('Imposer', 'Impose')}</button></span>`;
 }
-// 4.40: Affinity for artifacts deck (4+ copies of cards with that keyword, Scryfall list): an alert in step ③ offers to
-// impose untapped artifact lands, at least N (4 by default, same counter as the family below); nothing checked by default
-const AFFINITY = new Set(['Assert Authority', 'Blinkmoth Infusion', 'Broodstar', 'Chiss-Goria, Forge Tyrant', 'Chromescale Drake', 'Demonic Junker', 'Don & Raph, Hard Science', 'Emry, Lurker of the Loch', 'Ethersworn Sphinx', 'Frogmite', 'Frogmyr Enforcer', 'Furnace Dragon', 'Furnace Hellkite', 'Gearseeker Serpent', 'Imskir Iron-Eater', 'Into Thin Air', 'Krang, Master Mind', 'Lens Flare', 'Memory Guardian', 'Mycosynth Golem', 'Myr Enforcer', 'Panther Robot', 'Plated Onslaught', 'Quicksilver Behemoth', 'Qumulox', 'Reality Heist', 'Refurbished Familiar', 'Saheeli, the Gifted', 'Sami, Wildcat Captain', 'Scale of Chiss-Goria', 'Slag Strider', "Sojourner's Companion", 'Somber Hoverguard', 'Steelfin Whale', 'Tezzeret, Master of the Bridge', 'Thoughtcast', 'Thought Monitor', 'Tooth of Chiss-Goria', 'Utrom Monitor', 'Valkyrie Aerial Unit', 'Voyage Home'].map(n => n.toLowerCase()));
-function isAffinity(r) {
-  if (!r || isCommander(r)) return false;
-  const seen = new Map(); // one count per card (adventure or split rows share the card)
-  for (const s of r.spells) { const n = String(s.base || s.name).toLowerCase(); if (AFFINITY.has(n)) seen.set(n, Math.max(seen.get(n) || 0, s.qty || 0)); }
-  return [...seen.values()].reduce((a, b) => a + b, 0) >= 4;
-}
+// 4.40: Affinity for artifacts deck (4+ copies of cards with that keyword; the list is in engine.js since 4.41, s.aff):
+// an alert in step ③ offers to impose untapped artifact lands, at least N (4 by default, same counter as the family below)
+function isAffinity(r) { return !!r && !isCommander(r) && r.spells.some(s => s.aff); }
 function affinityHTML(r) {
   if (!isAffinity(r)) return '';
   const p = famPrefs.find(x => x.id === 'artu'); if (!p) return '';
@@ -2339,6 +2368,7 @@ function run() {
         if (last !== mine) return;
         if (isCommander(r)) { try { mine.cmd = Manabase.computeCommander(r, 2000); } catch (e) { mine.cmd = { error: e.message }; } if (last !== mine) return; render(); }
         else if ($('#acc').checked) { accNow(mine); if (last !== mine) return; render(); }
+        else if (isAffinity(r)) { affNow(mine); if (last !== mine) return; render(); } // 4.41
         try { mine.gains = Manabase.marginal(r, Math.min(10000, +$('#ns').value)) || {}; } catch (e) { mine.gains = {}; }
         if (autoOpt && last === mine && autoOpt.text === mine.text && !isCommander(r)) { /* only the analysis of the list just built */ const a = autoOpt; autoOpt = null; mine.built = a.build; mine.filled = a.filled; startOpt(null, a); }
         if (last !== mine) return;
@@ -2601,6 +2631,20 @@ function domainHTML(r) {
   const sp = D.spells.length ? `<h3 style="font:600 14px Inter;margin:16px 0 6px">${tt('Sorts à coût réduit : jouables au plus tard au tour…', 'Cost-reduced spells: castable at the latest on turn…')}</h3><div class="scroll"><table class="dom">${head}${D.spells.map(x => `<tr><td>${esc(x.name)}</td>${T.map(t => cell(x.byTurn[t])).join('')}</tr>`).join('')}</table></div>` : '';
   return `<details class="panel" id="domaine" ${store.get('domOpen', false) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Domaine', 'Domain')}</h2></summary><div class="scroll" style="margin-top:10px"><table class="dom">${head}${rows}</table></div>
     <p class="note">${tt("Probabilité d'avoir au moins ce nombre de types de terrains de base en jeu, avec un terrain posé par tour (une fetch compte pour le meilleur terrain qu'elle peut encore aller chercher dans la bibliothèque).", 'Probability of having at least this many basic land types in play, with one land played per turn (a fetch counts as the best land it can still fetch from the library).')}</p>${sp}${domSearchHTML()}</details>`;
+}
+// 4.41: affinity spells: castable at the latest on turn… (artifacts in play always counted, ramp only with ⚡)
+function affHTML(r, mine) {
+  if (!isAffinity(r)) return '';
+  const A = mine && mine.aff, T = [1, 2, 3, 4, 5, 6], cell = p => `<td style="color:${tone(p)}">${pct(p)}</td>`;
+  const acc = $('#acc').checked;
+  const body = !A ? `<p class="note">${tt('Calcul en cours…', 'Computing…')}</p>` : A.error ? `<p class="note">${esc(A.error)}</p>`
+    : `<div class="scroll" style="margin-top:10px"><table class="dom"><tr><th></th>${T.map(t => `<th>T${t}</th>`).join('')}</tr>${A.list.map(x => `<tr><td>${esc(x.name)} <small class="note" style="margin:0">(${x.mv})</small></td>${T.map(t => cell(x.byTurn[t])).join('')}</tr>`).join('')}</table></div>`;
+  return `<details class="panel" id="affP" ${store.get('affOpen', true) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Sorts affinity : jouables au plus tard au tour…', 'Affinity spells: castable at the latest on turn…')}</h2></summary>${body}
+    <p class="note">${tt("Leur coût baisse de 1 par artefact en jeu : terrains-artefacts et artefacts de votre liste, posés dès que possible, les moins chers d'abord. Le mana de couleur reste à payer.", 'Their cost goes down by 1 for each artifact in play: artifact lands and artifacts from your list, cast as soon as possible, cheapest first. Coloured mana still has to be paid.')}<br>${acc ? tt("Accélération ⚡ comptée : le mana des artefacts (rocks, Mox…) aide aussi.", 'Ramp ⚡ counted: the mana from artifacts (rocks, Mox…) helps too.') : tt("Accélération ⚡ non comptée : les artefacts comptent pour réduire le coût, mais leur mana n'est pas utilisé.", 'Ramp ⚡ not counted: artifacts count to reduce the cost, but their mana is not used.')}<br>${tt('Ces cartes ne sont pas dans le P1 moyen ni dans l\'optimiseur, comme les sorts de domaine.', 'These cards are not in the average P1 nor in the optimiser, like domain spells.')}</p></details>`;
+}
+function affNow(mine) { // 4.41
+  if (!isAffinity(mine.r)) { mine.aff = null; return; }
+  try { mine.aff = { list: Manabase.computeAccel(mine.r, accIgn, null, { aff: true, withAccel: $('#acc').checked }).aff }; } catch (e) { mine.aff = { error: e.message }; }
 }
 function gainsHTML() {
   if (!last.gains) return `<p class="note">${tt('Analyse en cours…', 'Analysis in progress…')}</p>`;
@@ -2910,6 +2954,7 @@ function startSwaps(s, candName) {
 }
 function focusHTML(s) {
   const chk = `<label class="chk"><input type="checkbox" data-excl="${esc(s.name)}" ${s.excluded ? 'checked' : ''}> ${tt('Ignorer cette carte dans les suggestions (jouée autrement : cascade, cimetière, gratuite…)', 'Ignore this card in the suggestions (cast another way: cascade, graveyard, free…)')}</label>`;
+  if (s.aff) return chk + `<p class="note">${tt('Affinity : son coût baisse de 1 par artefact en jeu. Ses chances par tour sont dans la section Sorts affinity, en bas.', 'Affinity: its cost goes down by 1 for each artifact in play. Its odds per turn are in the Affinity spells section, below.')}</p>`;
   if (s.domain) return chk + `<p class="note">${tt('Son coût baisse avec le nombre de types de terrains de base en jeu : ses chances par tour sont dans la section Domaine, en bas.', 'Its cost goes down with the number of basic land types in play: its odds per turn are in the Domain section, below.')}</p>`;
   if (s.excluded) return chk;
   return chk + focusBody(s);
@@ -3267,6 +3312,7 @@ function optBody() {
 function accNow(mine) {
   try { mine.acc = Manabase.computeAccel(mine.r, accIgn); } catch (e) { mine.acc = { error: e.message, p: {} }; }
   mine.r.spells.forEach(s => { s.pacc = s.p1 == null ? null : Math.max(s.p1, mine.acc.p[s.idx] != null ? mine.acc.p[s.idx] : s.p1); });
+  affNow(mine); // 4.41
 }
 function startAcc(mine) { mine.acc = null; mine.r.spells.forEach(s => { delete s.pacc; }); render(); setTimeout(() => { if (last !== mine) return; accNow(mine); if (last === mine) render(); }, 20); }
 const ACC_KIND = { dork: ['dork', 'dork'], rock: ['rock', 'rock'], aura: ['enchantement de terrain', 'land aura'], mox: ['Mox', 'Mox'], once: ['usage unique', 'single use'], ramp: ['met un terrain en jeu', 'puts a land in play'], prism: ['terrains toutes couleurs', 'lands of any colour'], red: ['réduit le coût', 'cost reducer'] };
@@ -3504,8 +3550,8 @@ function render() {
   const spells = sorted(r.spells, sort.spells).map(s => {
     const ps = P && P.sp[s.name];
     const open = openRows.has(s.name);
-    return `<tr class="sp${open ? ' open' : ''}${s.excluded ? ' ex' : ''}" data-spell="${s.idx}" tabindex="0" aria-expanded="${open}"><td class="nm"><span class="chev">›</span>${s.mv > 0 && !s.domain && !isCommander(r) ? `<button type="button" class="star" data-star="${esc(s.name)}" aria-pressed="${urgent.has(s.name)}" aria-label="${tt('Carte urgente', 'Key card')}" title="${tt('Carte urgente (optimiseur)', 'Key card (optimiser)')}">${urgent.has(s.name) ? '★' : '☆'}</button>` : ''}${esc(s.name)}${s.domain ? ` <small>${tt('coût réduit par le domaine', 'cost reduced by domain')}</small>` : ''}${(() => { const sub = [s.qty > 1 ? '×' + s.qty : '', s.cmd ? tt('commandant', 'commander') : ''].filter(Boolean).join(' · '), ign = s.mv > 0 && !s.domain;
-      return sub || ign ? `<small class="sub">${sub}${ign ? `<button type="button" class="ign" data-ign="${esc(s.name)}" aria-pressed="${!!s.excluded}" title="${tt('Ignorer cette carte dans les suggestions (jouée autrement : cascade, cimetière, gratuite…)', 'Ignore this card in the suggestions (played another way: cascade, graveyard, free…)')}">${s.excluded ? tt('↺ ignorée · reprendre', '↺ ignored · restore') : tt('⊘ ignorer', '⊘ ignore')}</button>` : ''}</small>` : ''; })()}${open ? hintLine(s) : ''}</td><td style="white-space:nowrap">${costHTML(s.costStr, shownHint(s))}</td><td class="n">${s.domain ? '—' : s.mv}</td>${s.domain ? `<td class="n" colspan="${accOn ? 3 : 2}"><a href="#domaine" class="note">${tt('voir Domaine', 'see Domain')}</a></td>` : `<td class="n">${accOn ? (last.acc ? bar(s.pacc, ps && ps.pacc) : '…') : bar(s.p1, ps && ps.p1, (H => H && H.kind === 'color' && H.plus)(shownHint(s)))}</td><td class="n">${bar(s.p2, ps && ps.p2)}</td>${accOn ? `<td class="n">${bar(s.p1, ps && ps.p1, (H => H && H.kind === 'color' && H.plus)(shownHint(s)))}</td>` : ''}`}</tr>` + (open ? `<tr class="det"><td colspan="${accOn ? 6 : 5}">${focusHTML(s)}</td></tr>` : '');
+    return `<tr class="sp${open ? ' open' : ''}${s.excluded ? ' ex' : ''}" data-spell="${s.idx}" tabindex="0" aria-expanded="${open}"><td class="nm"><span class="chev">›</span>${s.mv > 0 && !s.domain && !isCommander(r) ? `<button type="button" class="star" data-star="${esc(s.name)}" aria-pressed="${urgent.has(s.name)}" aria-label="${tt('Carte urgente', 'Key card')}" title="${tt('Carte urgente (optimiseur)', 'Key card (optimiser)')}">${urgent.has(s.name) ? '★' : '☆'}</button>` : ''}${esc(s.name)}${s.domain ? ` <small>${s.aff ? tt('coût réduit par affinity', 'cost reduced by affinity') : tt('coût réduit par le domaine', 'cost reduced by domain')}</small>` : ''}${(() => { const sub = [s.qty > 1 ? '×' + s.qty : '', s.cmd ? tt('commandant', 'commander') : ''].filter(Boolean).join(' · '), ign = s.mv > 0 && !s.domain;
+      return sub || ign ? `<small class="sub">${sub}${ign ? `<button type="button" class="ign" data-ign="${esc(s.name)}" aria-pressed="${!!s.excluded}" title="${tt('Ignorer cette carte dans les suggestions (jouée autrement : cascade, cimetière, gratuite…)', 'Ignore this card in the suggestions (played another way: cascade, graveyard, free…)')}">${s.excluded ? tt('↺ ignorée · reprendre', '↺ ignored · restore') : tt('⊘ ignorer', '⊘ ignore')}</button>` : ''}</small>` : ''; })()}${open ? hintLine(s) : ''}</td><td style="white-space:nowrap">${costHTML(s.costStr, shownHint(s))}</td><td class="n">${s.domain ? '—' : s.mv}</td>${s.domain ? `<td class="n" colspan="${accOn ? 3 : 2}">${s.aff ? `<a href="#affP" class="note">${tt('voir Sorts affinity', 'see Affinity spells')}</a>` : `<a href="#domaine" class="note">${tt('voir Domaine', 'see Domain')}</a>`}</td>` : `<td class="n">${accOn ? (last.acc ? bar(s.pacc, ps && ps.pacc) : '…') : bar(s.p1, ps && ps.p1, (H => H && H.kind === 'color' && H.plus)(shownHint(s)))}</td><td class="n">${bar(s.p2, ps && ps.p2)}</td>${accOn ? `<td class="n">${bar(s.p1, ps && ps.p1, (H => H && H.kind === 'color' && H.plus)(shownHint(s)))}</td>` : ''}`}</tr>` + (open ? `<tr class="det"><td colspan="${accOn ? 6 : 5}">${focusHTML(s)}</td></tr>` : '');
   }).join('');
   const lands = sorted(r.lands, sort.lands).map(l => {
     const pl = P && P.la[l.name];
@@ -3538,6 +3584,7 @@ function render() {
     ${typesHTML(r)}
     <div class="panel"><h2>${tt('Land drops à temps', 'Land drops on time')}</h2><div class="drops">${drops}</div>${keepHTML(r)}<p class="note">${tt("Probabilité d'avoir au moins N terrains au tour N", 'Probability of having at least N lands on turn N')} (${onDraw ? tt('en piochant', 'on the draw') : tt('en commençant', 'on the play')}, ${$('#mul').checked ? `${tt('en gardant les mains de', 'keeping hands of')} ${$('#mmin').value} ${tt('à', 'to')} ${$('#mmax').value} ${tt('terrains', 'lands')}${$('#mfree').checked ? tt(', 1er mulligan gratuit', ', free first mulligan') : ''}` : tt('sans mulligan', 'no mulligan')}).</p></div>
     ${domainHTML(r)}
+    ${affHTML(r, last)}
     ${P ? `<p class="note">${tt("Les petits écarts colorés comparent avec l'analyse précédente : modifiez la liste et relancez pour mesurer un changement.", 'The small coloured deltas compare with the previous analysis: edit the list and run again to measure a change.')}</p>` : ''}
     ${LANG === 'en' ? `<details class="panel"><summary>How to read the numbers</summary>
       <p><b>Card details</b>: tap a spell to see which lands would help it most, and which one to cut to make room while hurting the deck the least.</p>
@@ -3563,10 +3610,11 @@ function render() {
     ${nextHTML('diag', cmdOn)}</div>`;
 }
 
-$('#out').addEventListener('toggle', e => { if (e.target.id === 'domaine') store.set('domOpen', e.target.open); if (e.target.id === 'optim') store.set('optOpen', e.target.open); if (e.target.id === 'landsP') store.set('landsOpen', e.target.open); if (e.target.id === 'suggP' && !isCommander(last.r)) store.set('suggOpen', e.target.open); if (e.target.id === 'typesP') store.set('typesOpen', e.target.open); }, true);
+$('#out').addEventListener('toggle', e => { if (e.target.id === 'domaine') store.set('domOpen', e.target.open); if (e.target.id === 'affP') store.set('affOpen', e.target.open); if (e.target.id === 'optim') store.set('optOpen', e.target.open); if (e.target.id === 'landsP') store.set('landsOpen', e.target.open); if (e.target.id === 'suggP' && !isCommander(last.r)) store.set('suggOpen', e.target.open); if (e.target.id === 'typesP') store.set('typesOpen', e.target.open); }, true);
 $('#out').addEventListener('click', e => {
   const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); e.stopPropagation(); openHelp(hb.dataset.help); return; }
   const vw = e.target.closest('[data-view]'); if (vw) { store.set('cmdView', vw.dataset.view); render(); return; }
+  if (e.target.closest('a[href="#affP"]')) { const d = $('#affP'); if (d) { d.open = true; store.set('affOpen', true); } return; } // 4.41
   if (e.target.closest('a[href="#domaine"]')) { const d = $('#domaine'); if (d) { d.open = true; store.set('domOpen', true); } return; }
   const b = e.target.closest('button[data-cand]');
   if (b) { const sp = last.r.spells.find(x => x.name === b.dataset.for); if (sp) startSwaps(sp, b.dataset.cand); return; }
