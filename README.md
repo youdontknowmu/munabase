@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.45.1 / What's new
 
-Alerte Affinity : la proposition de tester Spire of Industry a le même style que la question principale (texte normal, « 🗼 Spire of Industry : toutes les couleurs avec un artefact. Tester ? » et bouton « Oui » arrondi, sous un trait), au lieu d'un petit texte gris avec un lien. Aucun calcul ne change.
+Alerte Affinity : la proposition de tester Spire of Industry a le même style que la question principale (texte normal, « 🗼 Spire of Industry : toutes les couleurs avec un artefact. Tester ? » et bouton « Oui » arrondi, sous un trait), au lieu d'un petit texte gris avec un lien. L'avertissement « Checklands ou snarls cochés avec moins de deux familles ⛰ » passe aussi dans le même encadré que les autres alertes de l'étape ③ (texte inchangé). Aucun calcul ne change.
 
 ---
 
