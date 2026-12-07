@@ -239,7 +239,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.39</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.40</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -2076,6 +2076,24 @@ function impCtl(p, lock) {
   if (p.on && p.imp) return `<span class="imp on"><button type="button" data-imp="${p.id}" aria-pressed="true">📌 ${tt('Imposée', 'Imposed')}</button> <label>${tt('exemplaires', 'copies')} <select data-impn="${p.id}">${Array.from({ length: impMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === p.imp ? ' selected' : ''}>${n}</option>`).join('')}</select></label></span>`;
   return `<span class="imp"><button type="button" data-imp="${p.id}" aria-pressed="false" ${lock ? 'disabled' : ''}>📌 ${tt('Imposer', 'Impose')}</button></span>`;
 }
+// 4.40: Affinity for artifacts deck (4+ copies of cards with that keyword, Scryfall list): an alert in step ③ offers to
+// impose untapped artifact lands, at least N (4 by default, same counter as the family below); nothing checked by default
+const AFFINITY = new Set(['Assert Authority', 'Blinkmoth Infusion', 'Broodstar', 'Chiss-Goria, Forge Tyrant', 'Chromescale Drake', 'Demonic Junker', 'Don & Raph, Hard Science', 'Emry, Lurker of the Loch', 'Ethersworn Sphinx', 'Frogmite', 'Frogmyr Enforcer', 'Furnace Dragon', 'Furnace Hellkite', 'Gearseeker Serpent', 'Imskir Iron-Eater', 'Into Thin Air', 'Krang, Master Mind', 'Lens Flare', 'Memory Guardian', 'Mycosynth Golem', 'Myr Enforcer', 'Panther Robot', 'Plated Onslaught', 'Quicksilver Behemoth', 'Qumulox', 'Reality Heist', 'Refurbished Familiar', 'Saheeli, the Gifted', 'Sami, Wildcat Captain', 'Scale of Chiss-Goria', 'Slag Strider', "Sojourner's Companion", 'Somber Hoverguard', 'Steelfin Whale', 'Tezzeret, Master of the Bridge', 'Thoughtcast', 'Thought Monitor', 'Tooth of Chiss-Goria', 'Utrom Monitor', 'Valkyrie Aerial Unit', 'Voyage Home'].map(n => n.toLowerCase()));
+function isAffinity(r) {
+  if (!r || isCommander(r)) return false;
+  const seen = new Map(); // one count per card (adventure or split rows share the card)
+  for (const s of r.spells) { const n = String(s.base || s.name).toLowerCase(); if (AFFINITY.has(n)) seen.set(n, Math.max(seen.get(n) || 0, s.qty || 0)); }
+  return [...seen.values()].reduce((a, b) => a + b, 0) >= 4;
+}
+function affinityHTML(r) {
+  if (!isAffinity(r)) return '';
+  const p = famPrefs.find(x => x.id === 'artu'); if (!p) return '';
+  const n = impN(p), mx = impMax('artu');
+  const ctr = `<button type="button" data-impd="artu" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="${tt('Un de moins', 'One less')}">−</button> <b style="min-width:18px;text-align:center">${n}</b> <button type="button" data-impd="artu" data-d="1" ${n >= mx ? 'disabled' : ''} aria-label="${tt('Un de plus', 'One more')}">+</button>`;
+  return `<div class="warn aff" style="border-left-color:var(--acc)">🤖 <b>${tt('Deck Affinity détecté', 'Affinity deck detected')}</b> : ${p.on
+    ? `${tt('terrains-artefacts dégagés imposés.', 'untapped artifact lands imposed.')}<span class="imp on"><span style="white-space:nowrap">📌 ${tt('Au moins', 'At least')}</span> ${ctr}</span><button type="button" class="link" data-affoff>${tt('Ne plus imposer', 'Stop imposing')}</button>`
+    : `${tt('jouer des terrains-artefacts ?', 'play artifact lands?')} <span class="imp"><button type="button" data-affon>${tt('Oui, au moins', 'Yes, at least')}</button> ${ctr}</span>`}</div>`;
+}
 // 4.37: what can be suggested with the families checked now (names in preference order; a name opens its block)
 function famSummaryHTML(cmd) {
   let k = 0;
@@ -2128,6 +2146,7 @@ function renderFam() {
     <p class="note" style="margin-top:0">${tt('Chaque budget pré-coche pour vous des familles réputées efficaces dans cette tranche de prix.', 'Each budget pre-checks land families known to be efficient in that price range.')}</p>
     <div class="seg wrap" id="presets">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-preset="${k}" aria-pressed="${famPreset === k}">${LANG === 'en' && p.labelEn ? p.labelEn : p.label}<small>${PDESC[k] || ''}</small></button>`).join('')}</div>
     ${famSummaryHTML(cmd)}
+    ${affinityHTML(r)}
     ${famPreset === 'custom' ? `<p class="note">${tt('Réglage personnalisé : vos propres choix de familles, plus bas.', 'Custom setting: your own choice of families, below.')}</p>` : ''}${famCheckNoTyped() ? `<p class="note" style="color:var(--warn)">⚠ ${tt(`Checklands ou snarls cochés avec moins de deux familles <span class="bt">${MTN}</span> : ces terrains arriveront souvent engagés.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `Checklands or snarls checked with fewer than two <span class="bt">${MTN}</span> families: they will often enter tapped.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</p>` : ''}
     <div style="margin-top:14px">${nextHTML('bud', cmd)}</div></div>
     <div class="panel"><h2 style="display:flex;align-items:center;gap:8px">${tt('Personnaliser les familles de terrains', 'Customise the land families')} <button type="button" class="qm" data-help="fam" aria-label="${tt('Aide : familles de terrains', 'Help: land families')}">?</button></h2>
@@ -2145,6 +2164,8 @@ $('#famView').addEventListener('click', e => {
   const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); openHelp(hb.dataset.help); return; }
   const id = e.target.closest('button[data-impd]');
   if (id) { const p = famPrefs.find(x => x.id === id.dataset.impd); p.imp = Math.max(1, Math.min(impMax(p.id), impN(p) + +id.dataset.d)); famChanged(); return; }
+  if (e.target.closest('button[data-affon]')) { const p = famPrefs.find(x => x.id === 'artu'); p.on = true; famChanged(); return; } // 4.40
+  if (e.target.closest('button[data-affoff]')) { const p = famPrefs.find(x => x.id === 'artu'); p.on = false; famChanged(); return; } // keeps the count
   const ib = e.target.closest('button[data-imp]');
   if (ib) { // impose checks the family (it counts in the 9); un-impose leaves it checked
     const p = famPrefs.find(x => x.id === ib.dataset.imp);
