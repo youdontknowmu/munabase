@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.38
+
+Réglages par défaut plus justes pour qui ne touche pas aux réglages avancés : mains gardées de **2 à 4 terrains** (au lieu de 2 à 5), **1er mulligan gratuit** coché, **accélération ⚡ comptée** (deck 60 ; sans effet en Commander). Mulligans toujours simulés par défaut. Un réglage déjà choisi sur l'appareil est gardé ; un deck de Mes decks ou un lien partagé d'avant la 4.38 se recharge avec les réglages de l'époque (2 à 5, sans mulligan gratuit, sans ⚡), et les decks enregistrés désormais gardent toujours ces réglages explicitement. **Optimisation renforcée toujours active** : la case disparaît (optimiseur et compromis domaine). Calculs inchangés à réglages égaux (7 decks de test identiques à la 4.37 avec l'ancienne combinaison).
+
+Télécharger / Download : [Manabase-4.38.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.38.apk)
+
 ## 4.37
 
 Chiffres expliqués en un coup d'œil : petit encadré sous le titre « Sorts » (étape ②) : **P1** = % de parties où le sort est jouable à temps (terrains piochés et bonnes couleurs), le chiffre crucial (viser en général plus de 75 %, 3 parties sur 4) ; **P2** = bonnes couleurs obtenues au bon tour, en supposant un terrain posé à chaque tour, indicatif seulement ; **symbole entouré** = les couleurs disponibles dans vos terrains sont ce qui pénalise le plus ce sort ; **+** = c'est surtout le nombre de terrains qui limite la carte (avec un vrai symbole entouré et un vrai « + » en exemple, `keyHTML`). Étape ③ Budget : phrase qui dit que chaque budget coche des familles efficaces pour ce prix et qu'on peut les modifier plus bas, puis la liste « Actuellement, pourront vous être proposés » des familles cochées, dans l'ordre de préférence (📌 pour les imposées, « 3 couleurs et plus » pour les triomes, mention Commander), mise à jour à chaque changement ; toucher un nom ouvre son bloc et met la famille en évidence (`famSummaryHTML`). Calculs inchangés.
