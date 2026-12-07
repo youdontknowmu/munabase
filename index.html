@@ -170,7 +170,7 @@ dialog#scanDlg::backdrop{background:rgba(0,0,0,.6)}
 .schead{display:flex;align-items:center;gap:8px}.schead h2{flex:1;margin:0;font:600 17px Inter}.scx{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:600 14px Inter;cursor:pointer}
 .scview{position:relative;margin-top:10px;background:#000;border-radius:10px;overflow:hidden;line-height:0}.scview video{width:100%;height:min(48vh,520px);object-fit:cover;display:block}
 .scover{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.scflash{position:absolute;inset:0;pointer-events:none;background:#3ecf6a;opacity:0}.scflash.on{animation:scfl .45s ease-out}@keyframes scfl{0%{opacity:.55}100%{opacity:0}}
-.schint{position:absolute;left:0;right:0;top:8px;text-align:center;color:#fff;font:600 13px Inter;text-shadow:0 1px 3px #000;line-height:1.3}.scsound{margin:6px 0 0;font-size:13px}
+.schint{position:absolute;left:0;right:0;top:8px;text-align:center;color:#fff;font:600 13px Inter;text-shadow:0 1px 3px #000;line-height:1.3}.scsound{margin:6px 0 0;font-size:13px}.scdiag{margin:2px 0 0;color:var(--mute);font:11px 'JetBrains Mono',monospace;min-height:14px}
 .scframe{position:absolute;left:5%;right:5%;top:38%;aspect-ratio:8/1;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .2s;line-height:1.2}
 .scframe span{position:absolute;left:0;right:0;top:-22px;text-align:center;color:#fff;font:600 12px Inter;text-shadow:0 1px 2px #000}
 .scframe.hit{border-color:#3ecf6a}
@@ -3879,7 +3879,7 @@ function scLoad(prog) {
       Tesseract.createWorker(['eng', 'fra'], 1, { workerPath: OCR_BASE + 'worker.min.js', langPath: OCR_BASE.replace(/\/$/, ''),
         corePath: OCR_BASE + (simd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'), logger: m => prog && prog(m) }),
       fetch(OCR_BASE + 'noms_fr.json').then(r => { if (!r.ok) throw new Error('noms_fr'); return r.json(); })]);
-    await w.setParameters({ tessedit_pageseg_mode: '7' });
+    await w.setParameters({ tessedit_pageseg_mode: '7', tessedit_do_invert: '0' });
     scBuildIndex(fr); SC.worker = w; return w;
   })();
   SC.load.catch(() => { SC.load = null; });
@@ -4022,18 +4022,30 @@ function scFrameData(src, sw, sh, q) {
 }
 /* the name line of a straightened card: tight (grey, colour) and a looser band for the sparse reading */
 function scBands(fd, flip) {
-  const t = scWarp(fd.data, fd.q, 0.06, 0.80, 0.035, 0.11, 900, flip), l = scWarp(fd.data, fd.q, 0.03, 0.97, 0.015, 0.15, 900, flip);
-  const [tg, tr] = scCanvases(t, 0, 0, t.width, t.height), [lg] = scCanvases(l, 0, 0, l.width, l.height);
-  return [tg, tr, lg];
+  // generous: the outline found can be a little too big or too small (hand shake, camera), the name line stays inside
+  const t = scWarp(fd.data, fd.q, 0.0, 0.86, -0.04, 0.17, 640, flip);
+  return scCanvases(t, 0, 0, t.width, t.height, 640);
+}
+/* which way up: the text box (light) is in the lower half of an upright card, the art in the upper half */
+function scUpright(fd) {
+  const a = scWarp(fd.data, fd.q, 0.15, 0.85, 0.15, 0.45, 40, false), b = scWarp(fd.data, fd.q, 0.15, 0.85, 0.6, 0.88, 40, false);
+  const m = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / d.length; };
+  return m(b) >= m(a);
 }
 /* read a card found in a picture: upright first, upside down when unsure */
 async function scReadCard(src, sw, sh, q, full, pass) {
-  const fd = scFrameData(src, sw, sh, q);
-  let r = await scRead(scBands(fd, false), full, pass);
-  if (!r[0] || r[0].sc < 0.8) { const r2 = await scRead(scBands(fd, true), full, pass); if (r2[0] && (!r[0] || r2[0].sc > r[0].sc)) r = r2; }
+  const fd = scFrameData(src, sw, sh, q), up = scUpright(fd);
+  let r = await scRead(scBands(fd, !up), full, pass);
+  // the other way up only when the first read found nothing, and only a sure reading counts (the bottom line holds other text)
+  if ((!r[0] || r[0].sc < 0.7) && (full || pass % 3 === 2)) { const r2 = await scRead(scBands(fd, up), full, pass); if (r2[0] && r2[0].sc >= 0.9 && (!r[0] || r2[0].sc > r[0].sc)) r = r2; }
   return r;
 }
-const scSteady = (a, b) => { const s = Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]); return a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.06 * s); };
+const scSteady = (a, b) => { const s = Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]); return a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.2 * s); };
+/* small timing line under the video (to tune the scanner on real phones) */
+function scDiag(v, tf, tr, best) {
+  const el = $('#scDiag'); if (!el) return;
+  el.textContent = `${v.videoWidth}×${v.videoHeight} · ${tt('repérage', 'finding')} ${Math.round(tf)} ms` + (tr ? ` · ${tt('lecture', 'reading')} ${Math.round(tr)} ms` : ` · ${tt('pas de carte', 'no card')}`) + (best ? ` · ${best.n} ${best.sc.toFixed(2)}` : '');
+}
 /* outline of the card found, drawn over the video (same object-fit: cover mapping) */
 function scDraw(q, ok) {
   const v = $('#scVideo'), c = $('#scOver'); if (!v || !c) return;
@@ -4055,8 +4067,8 @@ function scFeedback() {
   } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
 }
-function scCanvases(src, sx, sy, sw, sh) {
-  const W = 1000, H = Math.max(20, Math.round(sh * W / sw));
+function scCanvases(src, sx, sy, sw, sh, W = 1000) {
+  const H = Math.max(20, Math.round(sh * W / sw));
   const raw = document.createElement('canvas'); raw.width = W; raw.height = H; raw.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
   const gray = document.createElement('canvas'); gray.width = W; gray.height = H; const g = gray.getContext('2d');
   const im = raw.getContext('2d').getImageData(0, 0, W, H), d = im.data, hist = new Uint32Array(256), L = new Uint8Array(W * H);
@@ -4069,7 +4081,7 @@ function scCanvases(src, sx, sy, sw, sh) {
   return [gray, raw, gray];
 }
 /* full: every way of reading until one is sure; otherwise only way number `pass` (the live loop goes through them in turn) */
-const SC_WAYS = [['7', 0], ['7', 1], ['11', 2]];
+const SC_WAYS = [['6', 0], ['11', 0], ['6', 1]];
 async function scRead(canvases, full, pass) {
   const w = SC.worker; let best = [];
   const keep = r => { if (r[0] && (!best[0] || r[0].sc > best[0].sc)) best = r; };
@@ -4129,23 +4141,27 @@ async function scLoop() {
     if (!SC.busy && video.videoWidth && !(SC.hit && SC.hit.typed)) {
       SC.busy = true;
       try {
+        const t0 = performance.now();
         let q = scFindCard(video, video.videoWidth, video.videoHeight); q = q && scOrient(q);
-        const steady = !!(q && prev && scSteady(q, prev)); prev = q;
+        const t1 = performance.now();
+        // read as soon as the card is there; only skip a picture taken while the phone was moving a lot
+        const steady = !!(q && (!prev || scSteady(q, prev))); prev = q;
         scDraw(q, !!SC.hit);
         if (steady) {
           const r = await scReadCard(video, video.videoWidth, video.videoHeight, q, false, pass++);
+          scDiag(video, t1 - t0, performance.now() - t1, r[0]);
           // shown at once when sure, or when the same card comes out twice in a row
           let n = r[0] && r[0].sc >= 0.75 ? r[0].n : null;
           if (n && n === SC.skip) n = null; // the card just added (or refused) is still under the camera
           else if (n) SC.skip = null;
           if (n && SC.hit && n === SC.hit.n) n = null; // the card shown is still under the camera
-          if (SC.live && n && (r[0].sc >= 0.93 || SC.last === n)) {
+          if (SC.live && n && (r[0].sc >= 0.88 || SC.last === n)) {
             // another card under the camera while one is shown: the one shown was right, 1 copy (quick scan of a Commander deck)
             if (SC.hit) scAdd(1, true);
             scShow(r); scFeedback(); scDraw(q, true);
           }
           SC.last = n; wait = 30;
-        } else wait = 80;
+        } else { wait = 80; scDiag(video, t1 - t0, 0, null); }
       } catch (e) {}
       SC.busy = false;
     }
@@ -4158,6 +4174,7 @@ async function scStart() {
   const cur = $('#deck').value; SC.fresh = !cur.trim() || sameText(cur, SAMPLE); SC.skip = null;
   d.innerHTML = `<div class="schead"><h2 id="scT">${tt('📷 Scanner mes cartes', '📷 Scan my cards')}</h2><button type="button" class="qm" data-help="scan" aria-label="${tt('Aide', 'Help')}">?</button><button type="button" class="scx" id="scDone">${tt('Terminer', 'Done')}</button></div>
     <div class="scview"><video id="scVideo" playsinline muted autoplay></video><canvas id="scOver" class="scover"></canvas><div id="scFlash" class="scflash"></div><span class="schint">${tt('Cadrez toute la carte, posée à plat', 'Frame the whole card, lying flat')}</span></div>
+    <p id="scDiag" class="scdiag"></p>
     <label class="chk scsound"><input type="checkbox" id="scSound"${store.get('scSound', true) ? ' checked' : ''}><span>${tt('🔊 Son quand une carte est reconnue', '🔊 Sound when a card is recognised')}</span></label>
     <p id="scMsg" class="note" role="status" aria-live="polite"></p>
     <div id="scRes" class="scres" hidden></div>
