@@ -1885,8 +1885,8 @@ function keyHTML() {
   const ring = pip(PIPC.R, '').replace('class="pip"', 'class="pip hot"'), plus = '<span class="plus" style="margin-left:0">+</span>';
   return `<ul class="key">
     <li><b>P1</b> : ${tt('% de parties où le sort est jouable à temps (terrains piochés <b>et</b> bonnes couleurs).', '% of games the spell is castable on time (lands drawn <b>and</b> right colours).')} <b style="color:var(--acc)">${tt('Crucial.', 'Crucial.')}</b></li>
-    <li><b>P2</b> : ${tt('indicatif seulement. Bonnes couleurs, en supposant le bon nombre de terrains pioché.', 'indicative only. Right colours, assuming enough lands drawn.')}</li>
-    <li>${ring} ${tt('Symbole entouré : la couleur qui manque le plus.', 'Circled symbol: the colour missing most.')}</li>
+    <li><b>P2</b> : ${tt('bonnes couleurs obtenues au bon tour, en supposant que vous avez pu poser un terrain à chaque tour.', 'right colours on the right turn, assuming you could play a land every turn.')} <i>${tt('Indicatif seulement.', 'Indicative only.')}</i></li>
+    <li>${ring} ${tt('Symbole entouré : les couleurs disponibles dans vos terrains sont ce qui pénalise le plus la jouabilité de ce sort.', 'Circled symbol: the colours your lands make are what hurts this spell most.')}</li>
     <li>${plus} : ${tt("c'est surtout le nombre de terrains qui limite cette carte.", 'land count is what limits this card most.')}</li></ul>`;
 }
 function colorsHTML(mask) { return 'WUBRGC'.split('').filter((c, i) => mask & (1 << i)).map(c => pip(PIPC[c], '')).join('') || '<small>—</small>'; }
