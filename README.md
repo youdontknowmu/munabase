@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.45.1 / What's new
+## ✨ Nouveautés de la version 4.45.2 / What's new
 
-Alerte Affinity : la proposition de tester Spire of Industry a le même style que la question principale (texte normal, « 🗼 Spire of Industry : toutes les couleurs avec un artefact. Tester ? » et bouton « Oui » arrondi, sous un trait), au lieu d'un petit texte gris avec un lien. L'avertissement « Checklands ou snarls cochés avec moins de deux familles ⛰ » passe aussi dans le même encadré que les autres alertes de l'étape ③ (texte inchangé). Aucun calcul ne change.
+Étape ③ : nouvelle alerte 🗼 quand au moins 40 % des sorts (exemplaires comptés, créatures-artefacts comprises) sont des artefacts et que les sorts ont au moins deux couleurs : « essayer Spire of Industry ? » avec un bouton « Oui » (`artShare`, `spireHTML`). Pas dans un deck Affinity (la Spire est déjà proposée dans son alerte) ni en Pauper. Aucun calcul ne change.
 
 ---
 
