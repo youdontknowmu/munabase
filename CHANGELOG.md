@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.45.2
+
+Étape ③ : nouvelle alerte 🗼 quand au moins 40 % des sorts (exemplaires comptés, créatures-artefacts comprises) sont des artefacts et que les sorts ont au moins deux couleurs : « essayer Spire of Industry ? » avec un bouton « Oui » (`artShare`, `spireHTML`). Pas dans un deck Affinity (la Spire est déjà proposée dans son alerte) ni en Pauper. Aucun calcul ne change.
+
+Télécharger / Download : [Manabase-4.45.2.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.45.2.apk)
+
 ## 4.45.1
 
 Alerte Affinity : la proposition de tester Spire of Industry a le même style que la question principale (texte normal, « 🗼 Spire of Industry : toutes les couleurs avec un artefact. Tester ? » et bouton « Oui » arrondi, sous un trait), au lieu d'un petit texte gris avec un lien. L'avertissement « Checklands ou snarls cochés avec moins de deux familles ⛰ » passe aussi dans le même encadré que les autres alertes de l'étape ③ (texte inchangé). Aucun calcul ne change.

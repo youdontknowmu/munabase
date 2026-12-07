@@ -244,7 +244,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.45.1</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.45.2</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -2179,6 +2179,20 @@ function spireLine() {
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">🗼 <b>Spire of Industry</b> : ${q.on ? `${tt('testée.', 'tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
     : `${tt('toutes les couleurs avec un artefact. Tester ?', 'any colour with an artifact. Test it?')} <span class="imp"><button type="button" data-famon="spire">${tt('Oui', 'Yes')}</button></span>`}</div>`;
 }
+// 4.45.2: outside Affinity decks, 40 % of the spells (copies) artifacts and two colours or more: Spire of Industry is offered
+function artShare(r) {
+  let n = 0, a = 0;
+  r.spells.forEach(s => { if (s.cmd || s.name !== s.base) return; n += s.qty; if (s.ty && s.ty.includes('A')) a += s.qty; });
+  return n ? a / n : 0;
+}
+function spireHTML(r) {
+  if (!r || famPauper || isAffinity(r) || spellColors(r).length < 2) return '';
+  const q = famPrefs.find(x => x.id === 'spire'), share = artShare(r); if (!q || share < 0.4) return '';
+  const head = `🗼 <b>${tt(`${Math.round(share * 100)} % d'artefacts`, `${Math.round(share * 100)} % artifacts`)}</b> : `;
+  const body = q.on ? `${tt('Spire of Industry testée.', 'Spire of Industry tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
+    : `${tt('essayer Spire of Industry ?', 'try Spire of Industry?')} <span class="imp"><button type="button" data-famon="spire">${tt('Oui', 'Yes')}</button></span><br><small class="note">${tt('Toutes les couleurs quand vous contrôlez un artefact. Gardée seulement si elle aide.', 'Any colour while you control an artifact. Kept only if it helps.')}</small>`;
+  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}</div>`;
+}
 // 4.45: 55 % of the spells (copies counted) multicoloured, hybrid included: Pillar of the Paruns is offered
 function multiShare(r) {
   let n = 0, m = 0;
@@ -2276,6 +2290,7 @@ function renderFam() {
     ${famSummaryHTML(cmd)}
     ${affinityHTML(r)}
     ${snowHTML(r)}
+    ${spireHTML(r)}
     ${pillarHTML(r)}
     ${famPreset === 'custom' && !famPauper ? `<p class="note">${tt('Réglage personnalisé : vos propres choix de familles, plus bas.', 'Custom setting: your own choice of families, below.')}</p>` : ''}${famCheckNoTyped() ? `<div class="warn aff" style="border-left-color:var(--acc)">${tt(`⚠️ <b>Checklands ou snarls cochés avec moins de deux familles <span class="bt">${MTN}</span></b> : ces terrains arriveront souvent engagés.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `⚠️ <b>Checklands or snarls checked with fewer than two <span class="bt">${MTN}</span> families</b>: they will often enter tapped.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</div>` : ''}
     <div style="margin-top:14px">${nextHTML('bud', cmd)}</div></div>
