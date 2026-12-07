@@ -3316,7 +3316,10 @@ function avgMv(r) {
 }
 const landCap = r => { if (hasLandfall(r)) return Infinity; const a = avgMv(r); return a == null ? 24 : Math.round(19.59 + 1.9 * a); };
 // 4.26: the ramp already in the deck counts in the optimiser and "too many lands?" when the box is checked (P1 ⚡)
-const accFor = r => !isCommander(r) && $('#acc').checked && Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) ? accIgn : null;
+// 4.45: with Spire of Industry (in the list or checked) and artifacts among the spells, the ⚡ simulation counts too:
+// it casts the artifacts, which give the Spire its colours (Affinity decks often have no ramp at all)
+const spireArt = r => r.spells.some(s => !s.cmd && s.ty && s.ty.includes('A')) && (r.lands.some(L => L.ca) || !!(famPrefs.find(x => x.id === 'spire') || {}).on);
+const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) || spireArt(r)) ? accIgn : null;
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
