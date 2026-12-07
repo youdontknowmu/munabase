@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.41
+
+Decks Affinity : nouvelle section **« Sorts affinity : jouables au plus tard au tour… »** (T1 à T6), comme celle du domaine. Le coût des cartes *affinity for artifacts* baisse de 1 par artefact en jeu : terrains-artefacts et artefacts de la liste, posés dès que possible, les moins chers d'abord (le mana de couleur reste à payer). Cette réduction est toujours comptée ; le mana des artefacts (rocks, Mox…) seulement si l'accélération ⚡ est cochée. Ces cartes sortent du P1 moyen et de l'optimiseur, comme les sorts de domaine, et leur ligne renvoie vers la section. Avec Mox Opal et ⚡, les cartes affinity posées pour la condition de Mox Opal profitent aussi de la réduction. Détection inchangée : au moins 4 cartes affinity, deck 60. Aucun changement pour les autres decks.
+
+Télécharger / Download : [Manabase-4.41.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.41.apk)
+
 ## 4.40
 
 Decks Affinity : quand la liste contient au moins 4 cartes avec *affinity for artifacts* (Frogmite, Myr Enforcer, Thoughtcast, Sojourner's Companion…), une alerte apparaît à l'étape ③ Budget : « 🤖 Deck Affinity détecté : jouer des terrains-artefacts ? [Oui, au moins − 4 +] ». Rien n'est coché d'office. « Oui » coche et impose les artefacts-terrains dégagés, au moins N en tout (1 à 12, terrains-artefacts déjà dans la liste compris), avec le même compteur que la famille plus bas ; « Ne plus imposer » la décoche. Aucun changement pour les autres decks, ni pour un deck Affinity tant qu'on ne clique pas sur « Oui ».
