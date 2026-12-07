@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.42
+
+**Mode Pauper** (étape ③) : une case « Deck Pauper » ne laisse proposer que des terrains légaux en Pauper (vérifiés sur Scryfall) : gainlands, guildgates, campus de Strixhaven, bilands neigeuses, bilands typées des paires ennemies, Thriving lands, bridges, bouncelands, artefacts-terrains dégagés, Evolving Wilds / Terramorphic Expanse, Landscapes (MH3), Panoramas, basiques. Les nouvelles familles n'apparaissent qu'en mode Pauper. Toutes cochées d'office (sauf les artefacts-terrains dégagés, réservés aux decks Affinity), et en Pauper une famille engagée cochée n'est plus imposée : l'optimiseur décide combien en jouer (📌 pour imposer). Le mode garde ses propres réglages ; le réglage habituel revient tel quel quand on le décoche, et Mes decks l'enregistre. Base : les Thriving lands (et les Gates de Baldur's Gate) ne comptent plus comme 5 couleurs mais comme leur couleur + la couleur choisie, prise comme l'autre couleur la plus présente dans les coûts des sorts (`th`, `thrivingPick`) ; les Landscapes, Panoramas et sacs-terrains de New Capenna ne vont plus chercher que des basiques (`fb`), plus les terrains typés non basiques. Decks de test : decks/deck_pauper.txt, decks/deck_pauper3.txt.
+
+Télécharger / Download : [Manabase-4.42.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.42.apk)
+
 ## 4.41.1
 
 La section « Sorts affinity » apparaît dès **une seule** carte affinity dans un deck de 60 cartes (une Thoughtcast seule n'est plus jugée comme un sort à 5). L'alerte « jouer des terrains-artefacts ? » de l'étape ③ demande toujours au moins 4 exemplaires de cartes affinity.
