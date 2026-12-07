@@ -101,7 +101,7 @@ tr.det>td{background:var(--bg);padding:14px 16px}
 .pip.hot{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font:700 15px/1 Inter;vertical-align:middle;margin-left:4px}
 .key{list-style:none;margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:6px;font-size:14px;line-height:1.5}
-.famsum{margin:10px 0 0;font-size:14px;line-height:1.6}.famsum a{color:var(--acc);text-decoration:none;font-weight:600}.famsum small{color:var(--mute)}
+.famsum{margin:10px 0 0;font-size:14px;line-height:1.6}.famsum a{color:var(--acc);text-decoration:none;font-weight:600}.famsum small{color:var(--mute)}.famsum .note{display:inline-block;margin-top:6px}
 .fam.flash{outline:2px solid var(--acc);border-radius:6px}
 .key li{margin:2px 0}.key .pip{vertical-align:middle;margin:0 6px 0 4px}.key .plus{margin-right:4px}
 td.nm small.sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.ign{border:0;background:none;color:var(--mute);font:12px Inter;padding:3px 0;margin:-3px 0;min-height:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ign[aria-pressed=true]{color:var(--acc)}td.nm small.hint{color:var(--acc)}td.nm small.hint .pip{width:14px;height:14px;margin:0 1px}
@@ -2080,7 +2080,7 @@ function famSummaryHTML(cmd) {
     const tri = famKind(f) === 'tri' ? ` <small>${tt('(3 couleurs et plus)', '(3+ colours)')}</small>` : '';
     return `<a href="#" data-famgo="${p.id}">${pin}${esc(p.id === 'basic' ? tt('basiques', 'basics') : famLabel(f))}</a>${tri}`;
   });
-  return `<p class="famsum"><b>${tt('Actuellement, pourront vous être proposés', 'Currently, can be suggested')} :</b><br>${items.join(' · ')}${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
+  return `<p class="famsum"><b>${tt('Actuellement, pourront vous être proposés', 'Currently, can be suggested')} :</b><br>${items.join(' · ')}<br><span class="note">${tt("Rien n'est figé : ouvrez les blocs plus bas pour cocher ou décocher des familles.", 'Nothing is fixed: open the blocks below to check or uncheck families.')}</span>${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
 }
 function renderFam() {
   const r = last && last.r, cmd = r && isCommander(r), n = famCount(), full = n >= PER_COMBO;
@@ -2121,7 +2121,7 @@ function renderFam() {
     mid: tt('Ajoute les shocklands, les verges, les horizon lands…', 'Adds shocklands, verges, horizon lands…'),
     max: tt('Les meilleurs terrains, fetchlands comprises.', 'The best lands, fetchlands included.') };
   $('#famView').innerHTML = `<div class="panel bud" style="margin-bottom:20px"><h2 style="margin-bottom:6px">${tt('Budget des terrains', 'Land budget')}</h2>
-    <p class="note" style="margin-top:0">${tt('Chaque budget coche pour vous des familles de terrains efficaces pour ce prix. Rien n\'est figé : ouvrez les blocs plus bas pour cocher ou décocher des familles.', 'Each budget checks efficient land families for that price. Nothing is fixed: open the blocks below to check or uncheck families.')}</p>
+    <p class="note" style="margin-top:0">${tt('Chaque budget pré-coche pour vous des familles réputées efficaces dans cette tranche de prix.', 'Each budget pre-checks land families known to be efficient in that price range.')}</p>
     <div class="seg wrap" id="presets">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-preset="${k}" aria-pressed="${famPreset === k}">${LANG === 'en' && p.labelEn ? p.labelEn : p.label}<small>${PDESC[k] || ''}</small></button>`).join('')}</div>
     ${famSummaryHTML(cmd)}
     ${famPreset === 'custom' ? `<p class="note">${tt('Réglage personnalisé : vos propres choix de familles, plus bas.', 'Custom setting: your own choice of families, below.')}</p>` : ''}${famCheckNoTyped() ? `<p class="note" style="color:var(--warn)">⚠ ${tt(`Checklands ou snarls cochés avec moins de deux familles <span class="bt">${MTN}</span> : ces terrains arriveront souvent engagés.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `Checklands or snarls checked with fewer than two <span class="bt">${MTN}</span> families: they will often enter tapped.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</p>` : ''}
