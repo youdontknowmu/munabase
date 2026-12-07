@@ -3870,9 +3870,28 @@ function scMatch(txt) {
   return res;
 }
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.head.appendChild(s); });
+/* in the Android app: names read by ML Kit on the phone (much faster than Tesseract), same use as a Tesseract worker */
+function scNative() {
+  const A = window.ManabaseApp; if (!A || !A.ocrAvailable) return null;
+  try { if (!A.ocrAvailable()) return null; } catch (e) { return null; }
+  let id = 0; const wait = new Map();
+  window.mbOcr = (i, t, err) => { const f = wait.get(i); if (f) { wait.delete(i); f(err ? null : t); } };
+  const call = c => new Promise(res => { const i = ++id; wait.set(i, res); setTimeout(() => { if (wait.has(i)) { wait.delete(i); res(null); } }, 5000); A.ocr(i, c.toDataURL('image/jpeg', 0.92)); });
+  return { native: true, setParameters: async () => {}, recognize: async c => { const t = await call(c); if (t === null) throw new Error('native'); return { data: { text: t } }; } };
+}
 function scLoad(prog) {
   if (SC.load) return SC.load;
   SC.load = (async () => {
+    const nat = scNative();
+    if (nat) {
+      // first call loads the model; if it fails, Tesseract takes over
+      const c = document.createElement('canvas'); c.width = 400; c.height = 60; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 60); g.fillStyle = '#000'; g.font = '36px serif'; g.fillText('Manabase', 20, 44);
+      try {
+        const [, fr] = await Promise.all([nat.recognize(c), fetch(OCR_BASE + 'noms_fr.json').then(r => { if (!r.ok) throw new Error('noms_fr'); return r.json(); })]);
+        scBuildIndex(fr); SC.worker = nat; return nat;
+      } catch (e) {}
+    }
     if (!window.Tesseract) await loadScript(OCR_BASE + 'tesseract.min.js');
     const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
     const [w, fr] = await Promise.all([
@@ -4027,7 +4046,7 @@ function scBands(fd, flip) {
   // then only the name line: Tesseract reads a tight line much better and faster than a band with the art and the border
   const [y0, y1] = scNameRow(wide[0]), v = y => -0.04 + 0.21 * y / t.height;
   const n = scWarp(fd.data, fd.q, 0.0, 0.86, v(y0), v(y1), 1000, flip), tight = scCanvases(n, 0, 0, n.width, n.height, 1000);
-  return [tight[3], tight[0], wide[0]];
+  return [tight[3], tight[0], wide[0], tight[1], wide[1]];
 }
 /* the row of the band with the most text-like detail (many sharp light/dark changes along the line) */
 function scNameRow(c) {
@@ -4057,7 +4076,7 @@ const scSteady = (a, b) => { const s = Math.hypot(a[1][0] - a[0][0], a[1][1] - a
 /* small timing line under the video (to tune the scanner on real phones) */
 function scDiag(v, tf, tr, best) {
   const el = $('#scDiag'); if (!el) return;
-  el.textContent = `${v.videoWidth}×${v.videoHeight} · ${tt('repérage', 'finding')} ${Math.round(tf)} ms` + (tr ? ` · ${tt('lecture', 'reading')} ${Math.round(tr)} ms` : ` · ${tt('pas de carte', 'no card')}`) + (best ? ` · ${best.n} ${best.sc.toFixed(2)}` : '');
+  el.textContent = `${SC.worker && SC.worker.native ? 'ML Kit' : 'Tesseract'} · ${v.videoWidth}×${v.videoHeight} · ${tt('repérage', 'finding')} ${Math.round(tf)} ms` + (tr ? ` · ${tt('lecture', 'reading')} ${Math.round(tr)} ms` : ` · ${tt('pas de carte', 'no card')}`) + (best ? ` · ${best.n} ${best.sc.toFixed(2)}` : '');
 }
 /* outline of the card found, drawn over the video (same object-fit: cover mapping) */
 function scDraw(q, ok) {
@@ -4111,12 +4130,15 @@ function scFlat(L, W, H) {
 /* full: every way of reading until one is sure; otherwise only way number `pass` (the live loop goes through them in turn) */
 // ways to read: [Tesseract page mode, picture]; the first (evened-out name line) works best; live, the 2nd and 3rd are tried now and then, the slower last one only for "Read now" and photos
 const SC_WAYS = [['7', 0], ['6', 0], ['7', 1], ['11', 2]];
+// ML Kit (Android app): the name line in colour first, now and then the wider band and the evened-out line
+const SC_NWAYS = [['', 3], ['', 4], ['', 0]];
 async function scRead(canvases, full, pass) {
   const w = SC.worker; let best = [];
   const keep = r => { if (r[0] && (!best[0] || r[0].sc > best[0].sc)) best = r; };
-  for (const [psm, ci] of full ? SC_WAYS : [SC_WAYS[pass % 3 ? 0 : 1 + (pass / 3 | 0) % 2]]) {
+  const ways = w.native ? SC_NWAYS : SC_WAYS;
+  for (const [psm, ci] of full ? ways : [ways[pass % 3 ? 0 : 1 + (pass / 3 | 0) % 2]]) {
     await w.setParameters({ tessedit_pageseg_mode: psm });
-    for (const c of [canvases[ci]]) {
+    for (const c of [canvases[ci] || canvases[1]]) {
       const t = (await w.recognize(c)).data.text;
       keep(scMatch(t.replace(/\n/g, ' '))); for (const line of t.split('\n')) if (line.trim().length > 2) keep(scMatch(line));
       if (best[0] && best[0].sc >= 0.9) return best;
