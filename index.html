@@ -3292,7 +3292,7 @@ const zonesTable = () => `<table style="margin:6px 0"><thead><tr><th>${tt('Jouab
 const HELP = {
   scan: () => LANG === 'en' ? `<h2 id="helpDlgT">Scanning cards</h2>
     <ul><li>Lay the card flat and <b>frame all of it</b>, fairly close (it can be crooked, or in a card slinger). Its outline shows up once it is found; when it is recognised, the picture flashes green, a short sound plays (it can be turned off) and the card shows up below.</li>
-    <li>Check the name, then tap the number of copies, <b>1</b> to <b>4</b>: the card is added and the camera moves on to the next one. <b>Other…</b> is for more copies (basic lands, for instance).</li>
+    <li>Check the name, then tap the number of copies, <b>1</b> to <b>4</b>: the card is added and the camera moves on to the next one. <b>Other…</b> is for more copies (basic lands, for instance). A card already scanned is not counted again while it stays under the camera: for several copies, use these buttons.</li>
     <li>Singleton deck: no need to tap anything. Put the next card under the camera: the card shown is added with 1 copy. "Done" also counts the last card shown. You can fix the numbers in the list afterwards.</li>
     <li>If the card is wrong, pick one of the other suggestions, tap <b>Not this one</b>, or type the name.</li>
     <li>English and French cards are recognised. A plain background and good light help; if glare gets in the way, tilt the phone a little. White-bordered and borderless cards are harder to find: "Read now" or typing the name still work.</li>
@@ -3300,7 +3300,7 @@ const HELP = {
     <li>When you are done, tap <b>Done</b>: the list is analysed. You can still correct it by hand.</li></ul>`
   : `<h2 id="helpDlgT">Scanner ses cartes</h2>
     <ul><li>Posez la carte à plat et <b>cadrez-la en entier</b>, d'assez près (elle peut être de travers, ou dans un card slinger). Son contour s'affiche quand elle est repérée ; quand elle est reconnue, l'image flashe en vert, un petit son retentit (on peut le couper) et la carte s'affiche en dessous.</li>
-    <li>Vérifiez le nom, puis touchez le nombre d'exemplaires, de <b>1</b> à <b>4</b> : la carte est ajoutée et la caméra passe à la suivante. <b>Autre…</b> sert pour en mettre plus (terrains de base, par exemple).</li>
+    <li>Vérifiez le nom, puis touchez le nombre d'exemplaires, de <b>1</b> à <b>4</b> : la carte est ajoutée et la caméra passe à la suivante. <b>Autre…</b> sert pour en mettre plus (terrains de base, par exemple). Une carte déjà scannée n'est pas recomptée tant qu'elle reste sous la caméra : pour plusieurs exemplaires, utilisez ces boutons.</li>
     <li>Deck en un exemplaire (Commander) : pas besoin de toucher quoi que ce soit. Passez à la carte suivante sous la caméra : la carte affichée est ajoutée en 1 exemplaire. « Terminer » compte aussi la dernière carte affichée. Vous pourrez corriger les nombres dans la liste ensuite.</li>
     <li>Si ce n'est pas la bonne carte, choisissez une autre proposition, touchez <b>Ce n'est pas elle</b>, ou tapez le nom.</li>
     <li>Les cartes en français et en anglais sont reconnues. Un fond uni et une bonne lumière aident ; si un reflet gêne, inclinez un peu le téléphone. Les cartes à bord blanc ou sans bord sont plus difficiles à repérer : « Lire maintenant » ou le nom tapé restent possibles.</li>
