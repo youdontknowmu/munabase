@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.45 / What's new
+## ✨ Nouveautés de la version 4.45.1 / What's new
 
-**Pillar of the Paruns et Spire of Industry** dans le bloc « 5 couleurs » (décochées par défaut, jamais imposées : le moteur ne les garde que si elles aident). Pillar of the Paruns : dégagée, toutes les couleurs, mais seulement pour les sorts multicolores (au moins deux couleurs dans le coût, hybrides compris) ; elle ne paie rien pour les autres sorts, générique compris. Spire of Industry : dégagée, incolore, toutes les couleurs si vous contrôlez un artefact (un artefact-terrain en jeu, ou un artefact posé quand « Compter l'accélération ⚡ » est cochée) ; le PV payé n'est pas compté (⚠ un peu optimiste). Avec une Spire (dans la liste ou cochée) et des artefacts parmi les sorts, l'optimiseur travaille sur P1 ⚡ même sans carte d'accélération (`spireArt` dans `accFor`), car les decks Affinity n'en ont souvent aucune. Étape ③ : nouvelle alerte 💎 quand au moins 55 % des sorts sont multicolores (« essayer Pillar of the Paruns ? »), et l'alerte Affinity propose aussi de tester Spire of Industry. Aucun autre calcul ne change : chiffres identiques à la 4.44 sur 11 decks.
+Alerte Affinity : la proposition de tester Spire of Industry a le même style que la question principale (texte normal, « 🗼 Spire of Industry : toutes les couleurs avec un artefact. Tester ? » et bouton « Oui » arrondi, sous un trait), au lieu d'un petit texte gris avec un lien. L'avertissement « Checklands ou snarls cochés avec moins de deux familles ⛰ » passe aussi dans le même encadré que les autres alertes de l'étape ③ (texte inchangé). Aucun calcul ne change.
 
 ---
 
