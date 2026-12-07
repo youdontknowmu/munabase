@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.45
+
+**Pillar of the Paruns et Spire of Industry** dans le bloc « 5 couleurs » (décochées par défaut, jamais imposées : le moteur ne les garde que si elles aident). Pillar of the Paruns : dégagée, toutes les couleurs, mais seulement pour les sorts multicolores (au moins deux couleurs dans le coût, hybrides compris) ; elle ne paie rien pour les autres sorts, générique compris. Spire of Industry : dégagée, incolore, toutes les couleurs si vous contrôlez un artefact (un artefact-terrain en jeu, ou un artefact posé quand « Compter l'accélération ⚡ » est cochée) ; le PV payé n'est pas compté (⚠ un peu optimiste). Étape ③ : nouvelle alerte 💎 quand au moins 55 % des sorts sont multicolores (« essayer Pillar of the Paruns ? »), et l'alerte Affinity propose aussi de tester Spire of Industry. Aucun autre calcul ne change : chiffres identiques à la 4.44 sur 11 decks.
+
+Télécharger / Download : [Manabase-4.45.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.45.apk)
+
 ## 4.44
 
 **P2 masqué par défaut** : P2 suppose que tous les terrains ont été posés, c'est donc le cas favorable, alors que l'outil cherche à sécuriser les mauvaises parties ; il troublait plus qu'il n'aidait. La colonne « P2 si land drops », la tuile « P2 moyen », la ligne P2 de l'encadré au-dessus des sorts et son paragraphe dans « Comment lire les chiffres » n'apparaissent plus. Une case « Afficher P2 (couleurs, si tous les terrains sont posés) », tout en bas des réglages avancés et décochée par défaut, les fait revenir. C'est une préférence de l'appareil (`mb.showP2`, `p2On()`), qui n'est pas enregistrée dans Mes decks ni dans les liens partagés ; un tri sur P2 repasse sur P1 quand on la décoche. Aucun calcul ne change (P2 toujours calculé) : chiffres identiques à la 4.43 sur 7 decks avec la case cochée. **Une seule colonne de pourcentages** dans le tableau des sorts : « P1 ⚡ » si « Compter l'accélération ⚡ » est cochée, « P1 global » sinon ; la colonne « P1 sans ⚡ » est supprimée (elle ne revient pas avec la case P2) et les textes qui en parlaient (aide « ? » de l'accélération, « Comment lire les chiffres ») sont reformulés. Les suggestions de terrains restent calculées sur le P1 sans accélération, comme avant.
