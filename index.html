@@ -100,6 +100,10 @@ tr.det>td{background:var(--bg);padding:14px 16px}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
 .pip.hot{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font:700 15px/1 Inter;vertical-align:middle;margin-left:4px}
+.key{list-style:none;margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:6px;font-size:14px;line-height:1.5}
+.famsum{margin:10px 0 0;font-size:14px;line-height:1.6}.famsum a{color:var(--acc);text-decoration:none;font-weight:600}.famsum small{color:var(--mute)}.famsum .note{display:inline-block;margin-top:6px}
+.fam.flash{outline:2px solid var(--acc);border-radius:6px}
+.key li{margin:2px 0}.key .pip{vertical-align:middle;margin:0 6px 0 4px}.key .plus{margin-right:4px}
 td.nm small.sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.ign{border:0;background:none;color:var(--mute);font:12px Inter;padding:3px 0;margin:-3px 0;min-height:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ign[aria-pressed=true]{color:var(--acc)}td.nm small.hint{color:var(--acc)}td.nm small.hint .pip{width:14px;height:14px;margin:0 1px}
 .steps{display:flex;gap:4px;padding:0 max(4vw,16px);border-bottom:1px solid var(--line);margin-top:8px;overflow-x:auto}
 .steps button{border:0;background:none;color:var(--mute);font:600 15px Inter;padding:10px 12px;min-height:44px;cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -235,7 +239,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.36</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.37</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -1876,6 +1880,15 @@ function hintLine(s) {
   if (H.kind === 'land') return `<small class="hint">↑ ${tt('un terrain de plus', 'one more land')} : ${fmtPts(H.land)}</small>`;
   return `<small class="hint">↑ ${tt('une source', 'one more')} ${H.colors.map(c => pip(PIPC[c], '')).join('')} ${tt('de plus', 'source')} : ${fmtPts(H.best)}${H.plus ? ` (${fmtPts(H.land)} ${tt("avec n'importe quel terrain", 'with any land')})` : ''}</small>`;
 }
+// 4.37: very short key above the spell table (P1, P2, circled symbol, "+"), with real examples of the circle and the "+"
+function keyHTML() {
+  const ring = pip(PIPC.R, '').replace('class="pip"', 'class="pip hot"'), plus = '<span class="plus" style="margin-left:0">+</span>';
+  return `<ul class="key">
+    <li><b>P1</b> : ${tt('% de parties où le sort est jouable à temps (terrains piochés <b>et</b> bonnes couleurs).', '% of games the spell is castable on time (lands drawn <b>and</b> right colours).')} <b style="color:var(--acc)">${tt('Crucial', 'Crucial')}</b>${tt(' : visez en général plus de 75 % (3 parties sur 4).', ': usually aim above 75 % (3 games out of 4).')}</li>
+    <li><b>P2</b> : ${tt('bonnes couleurs obtenues au bon tour, en supposant que vous avez pu poser un terrain à chaque tour.', 'right colours on the right turn, assuming you could play a land every turn.')} <i>${tt('Indicatif seulement.', 'Indicative only.')}</i></li>
+    <li>${ring} ${tt('Symbole entouré : les couleurs disponibles dans vos terrains sont ce qui pénalise le plus la jouabilité de ce sort.', 'Circled symbol: the colours your lands make are what hurts this spell most.')}</li>
+    <li>${plus} : ${tt("c'est surtout le nombre de terrains qui limite cette carte.", 'land count is what limits this card most.')}</li></ul>`;
+}
 function colorsHTML(mask) { return 'WUBRGC'.split('').filter((c, i) => mask & (1 << i)).map(c => pip(PIPC[c], '')).join('') || '<small>—</small>'; }
 // colour scale: ≥90 green · 76–90 yellow · 70–76 dark orange · 54–70 red · <54 violet
 const tone = p => p == null ? 'var(--mute)' : p < .54 ? 'var(--crit)' : p < .70 ? 'var(--bad)' : p < .76 ? 'var(--hot)' : p < .9 ? 'var(--warn)' : 'var(--ok)';
@@ -2059,6 +2072,16 @@ function impCtl(p, lock) {
   if (p.on && p.imp) return `<span class="imp on"><button type="button" data-imp="${p.id}" aria-pressed="true">📌 ${tt('Imposée', 'Imposed')}</button> <label>${tt('exemplaires', 'copies')} <select data-impn="${p.id}">${Array.from({ length: impMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === p.imp ? ' selected' : ''}>${n}</option>`).join('')}</select></label></span>`;
   return `<span class="imp"><button type="button" data-imp="${p.id}" aria-pressed="false" ${lock ? 'disabled' : ''}>📌 ${tt('Imposer', 'Impose')}</button></span>`;
 }
+// 4.37: what can be suggested with the families checked now (names in preference order; a name opens its block)
+function famSummaryHTML(cmd) {
+  let k = 0;
+  const items = famPrefs.filter(p => p.on && (!famCounted(p.id) || ++k <= PER_COMBO)).map(p => {
+    const f = famById(p.id), pin = p.imp || famAutoImp(p.id) ? '📌 ' : '';
+    const tri = famKind(f) === 'tri' ? ` <small>${tt('(3 couleurs et plus)', '(3+ colours)')}</small>` : '';
+    return `<a href="#" data-famgo="${p.id}">${pin}${esc(p.id === 'basic' ? tt('basiques', 'basics') : famLabel(f))}</a>${tri}`;
+  });
+  return `<p class="famsum"><b>${tt('Actuellement, pourront vous être proposés', 'Currently, can be suggested')} :</b><br>${items.join(' · ')}<br><span class="note">${tt("Rien n'est figé : ouvrez les blocs plus bas pour cocher ou décocher des familles.", 'Nothing is fixed: open the blocks below to check or uncheck families.')}</span>${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
+}
 function renderFam() {
   const r = last && last.r, cmd = r && isCommander(r), n = famCount(), full = n >= PER_COMBO;
   const noBasic = r && r.lands.length && !hasBasics(r);
@@ -2098,8 +2121,9 @@ function renderFam() {
     mid: tt('Ajoute les shocklands, les verges, les horizon lands…', 'Adds shocklands, verges, horizon lands…'),
     max: tt('Les meilleurs terrains, fetchlands comprises.', 'The best lands, fetchlands included.') };
   $('#famView').innerHTML = `<div class="panel bud" style="margin-bottom:20px"><h2 style="margin-bottom:6px">${tt('Budget des terrains', 'Land budget')}</h2>
-    <p class="note" style="margin-top:0">${tt('Il décide quels terrains peuvent vous être proposés.', 'It decides which lands can be suggested to you.')}</p>
+    <p class="note" style="margin-top:0">${tt('Chaque budget pré-coche pour vous des familles réputées efficaces dans cette tranche de prix.', 'Each budget pre-checks land families known to be efficient in that price range.')}</p>
     <div class="seg wrap" id="presets">${Object.entries(PRESETS).map(([k, p]) => `<button type="button" data-preset="${k}" aria-pressed="${famPreset === k}">${LANG === 'en' && p.labelEn ? p.labelEn : p.label}<small>${PDESC[k] || ''}</small></button>`).join('')}</div>
+    ${famSummaryHTML(cmd)}
     ${famPreset === 'custom' ? `<p class="note">${tt('Réglage personnalisé : vos propres choix de familles, plus bas.', 'Custom setting: your own choice of families, below.')}</p>` : ''}${famCheckNoTyped() ? `<p class="note" style="color:var(--warn)">⚠ ${tt(`Checklands ou snarls cochés avec moins de deux familles <span class="bt">${MTN}</span> : ces terrains arriveront souvent engagés.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `Checklands or snarls checked with fewer than two <span class="bt">${MTN}</span> families: they will often enter tapped.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</p>` : ''}
     <div style="margin-top:14px">${nextHTML('bud', cmd)}</div></div>
     <div class="panel"><h2 style="display:flex;align-items:center;gap:8px">${tt('Personnaliser les familles de terrains', 'Customise the land families')} <button type="button" class="qm" data-help="fam" aria-label="${tt('Aide : familles de terrains', 'Help: land families')}">?</button></h2>
@@ -2127,6 +2151,10 @@ $('#famView').addEventListener('click', e => {
   const swap = (i, d) => { const b = famBlock(famPrefs[i].id); let j = i + d; while (j >= 0 && j < famPrefs.length && famBlock(famPrefs[j].id) !== b) j += d; if (j < 0 || j >= famPrefs.length) return; [famPrefs[i], famPrefs[j]] = [famPrefs[j], famPrefs[i]]; famChanged(); };
   if (up) swap(+up.dataset.up, -1);
   if (dn) swap(+dn.dataset.down, 1);
+  const fg = e.target.closest('a[data-famgo]');
+  if (fg) { e.preventDefault(); const b = famBlock(fg.dataset.famgo); famOpen.add(b); store.set('famOpen', [...famOpen]); renderFam();
+    const row = document.querySelector(`#famView input[data-fam="${fg.dataset.famgo}"]`), d = document.querySelector(`#famView details[data-blk="${b}"]`);
+    const t = (row && row.closest('.fam')) || d; if (t) { t.scrollIntoView({ block: 'center' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1200); } return; }
   const pr = e.target.closest('[data-preset]');
   if (pr) { famPrefs = presetPrefs(pr.dataset.preset); famChanged(pr.dataset.preset); }
 });
@@ -3472,7 +3500,7 @@ function render() {
       ${typesTile(r)}
     </div>
     ${condWarnHTML(r)}
-    ${cmdMode ? cmdHTML(r) : `    <div class="panel" id="spellsP"><h2>${tt('Sorts', 'Spells')}</h2>${cmdOn ? '' : `<p class="note" style="margin-top:0">${tt('☆ = à jouer à temps (l\'optimiseur fera un effort particulier pour lui) · ⊘ ignorer = joué autrement (warp, cascade, cimetière, gratuit…), en général un sort cher.', '☆ = to cast on time (the optimiser will make a special effort for it) · ⊘ ignore = played another way (warp, cascade, graveyard, free…), usually an expensive spell.')}</p>`}${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 ⚡', 'P1 ⚡'), 'n') : th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n')}${accOn ? th('spells', 'p1', tt('P1 sans ⚡', 'P1 without ⚡'), 'n') : ''}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
+    ${cmdMode ? cmdHTML(r) : `    <div class="panel" id="spellsP"><h2>${tt('Sorts', 'Spells')}</h2>${keyHTML()}${cmdOn ? '' : `<p class="note" style="margin-top:0">${tt('☆ = à jouer à temps (l\'optimiseur fera un effort particulier pour lui) · ⊘ ignorer = joué autrement (warp, cascade, cimetière, gratuit…), en général un sort cher.', '☆ = to cast on time (the optimiser will make a special effort for it) · ⊘ ignore = played another way (warp, cascade, graveyard, free…), usually an expensive spell.')}</p>`}${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 ⚡', 'P1 ⚡'), 'n') : th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n')}${accOn ? th('spells', 'p1', tt('P1 sans ⚡', 'P1 without ⚡'), 'n') : ''}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
     </div><div class="pane p-imp">
     ${optHTML()}
     ${r.domain && !cmdOn ? `<p class="note" style="margin:0">${tt('Deck domaine ?', 'Domain deck?')} <a href="#" data-godom style="color:var(--acc);font-weight:600">${tt('Accélérer le domaine', 'Speed up domain')} →</a></p>` : ''}
