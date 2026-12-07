@@ -2080,7 +2080,7 @@ function famSummaryHTML(cmd) {
     const tri = famKind(f) === 'tri' ? ` <small>${tt('(3 couleurs et plus)', '(3+ colours)')}</small>` : '';
     return `<a href="#" data-famgo="${p.id}">${pin}${esc(p.id === 'basic' ? tt('basiques', 'basics') : famLabel(f))}</a>${tri}`;
   });
-  return `<p class="famsum"><b>${tt('Pourront vous être proposés', 'Can be suggested')} :</b> ${items.join(' · ')}${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
+  return `<p class="famsum"><b>${tt('Actuellement, pourront vous être proposés', 'Currently, can be suggested')} :</b><br>${items.join(' · ')}${cmd ? `<br><small>${tt('En Commander, toutes les familles qui arrivent dégagées sont aussi testées, même décochées.', 'In Commander, every family that enters untapped is also tested, even unchecked.')}</small>` : ''}</p>`;
 }
 function renderFam() {
   const r = last && last.r, cmd = r && isCommander(r), n = famCount(), full = n >= PER_COMBO;
