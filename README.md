@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.38 / What's new
+## ✨ Nouveautés de la version 4.39 / What's new
 
-Réglages par défaut plus justes pour qui ne touche pas aux réglages avancés : mains gardées de **2 à 4 terrains** (au lieu de 2 à 5), **1er mulligan gratuit** coché, **accélération ⚡ comptée** (deck 60 ; sans effet en Commander). Mulligans toujours simulés par défaut. Un réglage déjà choisi sur l'appareil est gardé ; un deck de Mes decks ou un lien partagé d'avant la 4.38 se recharge avec les réglages de l'époque (2 à 5, sans mulligan gratuit, sans ⚡), et les decks enregistrés désormais gardent toujours ces réglages explicitement. **Optimisation renforcée toujours active** : la case disparaît (optimiseur et compromis domaine). Calculs inchangés à réglages égaux (7 decks de test identiques à la 4.37 avec l'ancienne combinaison).
+Réducteurs de coût : la tournure « Each spell you cast that's … costs {N} less to cast » est maintenant reconnue (base intégrée et base Scryfall). **Goblin Anarchomancer** (sorts rouges ou verts, −1) et **Ancient Cellarspawn** (sorts Demon, Horror ou Nightmare, −1) comptent donc dans l'accélération ⚡, comme les autres réducteurs (actifs au tour suivant). Seules ces 2 cartes de la base utilisaient cette tournure ; le reste de la base est identique. Calculs inchangés pour les decks sans ces cartes.
 
 ---
 
