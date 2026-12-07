@@ -244,7 +244,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.45.2</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.45.3</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -2173,11 +2173,18 @@ function affinityHTML(r) {
     ? `${tt('terrains-artefacts dégagés imposés.', 'untapped artifact lands imposed.')}<span class="imp on"><span style="white-space:nowrap">📌 ${tt('Au moins', 'At least')}</span> ${ctr}</span><button type="button" class="link" data-affoff>${tt('Ne plus imposer', 'Stop imposing')}</button>`
     : `${tt('jouer des terrains-artefacts ?', 'play artifact lands?')} <span class="imp"><button type="button" data-affon>${tt('Oui, au moins', 'Yes, at least')}</button> ${ctr}</span>`}${spireLine()}</div>`;
 }
+// 4.45.3: "at most N" counter of a 5-colour land, shown in its alert (same value as its line in the 5-colour block)
+function limCtr(id) {
+  const n = famLim(id), mx = limMax(id);
+  return `<button type="button" data-limd="${id}" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="${tt('Un de moins', 'One less')}">−</button> <b style="min-width:18px;text-align:center">${n}</b> <button type="button" data-limd="${id}" data-d="1" ${n >= mx ? 'disabled' : ''} aria-label="${tt('Un de plus', 'One more')}">+</button>`;
+}
+const famOnTxt = (id, name) => `${name} ${tt('testée, au plus', 'tested, at most')} <span class="imp on">${limCtr(id)}</span> <button type="button" class="link" data-famoff="${id}">${tt('Ne plus proposer', 'Stop suggesting')}</button>`;
+const famAskBtn = id => `<span class="imp"><button type="button" data-famon="${id}">${tt('Oui, au plus', 'Yes, at most')}</button> ${limCtr(id)}</span>`;
 // 4.45: Spire of Industry, offered in the Affinity alert (not in Pauper: it is not legal there)
 function spireLine() {
   const q = famPrefs.find(x => x.id === 'spire'); if (!q) return '';
-  return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">🗼 <b>Spire of Industry</b> : ${q.on ? `${tt('testée.', 'tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
-    : `${tt('toutes les couleurs avec un artefact. Tester ?', 'any colour with an artifact. Test it?')} <span class="imp"><button type="button" data-famon="spire">${tt('Oui', 'Yes')}</button></span>`}</div>`;
+  return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">🗼 ${q.on ? famOnTxt('spire', '<b>Spire of Industry</b>')
+    : `<b>Spire of Industry</b> : ${tt('toutes les couleurs avec un artefact. Tester ?', 'any colour with an artifact. Test it?')} ${famAskBtn('spire')}`}</div>`;
 }
 // 4.45.2: outside Affinity decks, 40 % of the spells (copies) artifacts and two colours or more: Spire of Industry is offered
 function artShare(r) {
@@ -2189,8 +2196,8 @@ function spireHTML(r) {
   if (!r || famPauper || isAffinity(r) || spellColors(r).length < 2) return '';
   const q = famPrefs.find(x => x.id === 'spire'), share = artShare(r); if (!q || share < 0.4) return '';
   const head = `🗼 <b>${tt(`${Math.round(share * 100)} % d'artefacts`, `${Math.round(share * 100)} % artifacts`)}</b> : `;
-  const body = q.on ? `${tt('Spire of Industry testée.', 'Spire of Industry tested.')} <button type="button" class="link" data-famoff="spire">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
-    : `${tt('essayer Spire of Industry ?', 'try Spire of Industry?')} <span class="imp"><button type="button" data-famon="spire">${tt('Oui', 'Yes')}</button></span><br><small class="note">${tt('Toutes les couleurs quand vous contrôlez un artefact. Gardée seulement si elle aide.', 'Any colour while you control an artifact. Kept only if it helps.')}</small>`;
+  const body = q.on ? famOnTxt('spire', 'Spire of Industry')
+    : `${tt('essayer Spire of Industry ?', 'try Spire of Industry?')} ${famAskBtn('spire')}<br><small class="note">${tt('Toutes les couleurs quand vous contrôlez un artefact. Gardée seulement si elle aide.', 'Any colour while you control an artifact. Kept only if it helps.')}</small>`;
   return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}</div>`;
 }
 // 4.45: 55 % of the spells (copies counted) multicoloured, hybrid included: Pillar of the Paruns is offered
@@ -2203,8 +2210,8 @@ function pillarHTML(r) {
   if (!r || famPauper) return '';
   const q = famPrefs.find(x => x.id === 'pillar'), share = multiShare(r); if (!q || share < 0.55) return '';
   const head = `💎 <b>${tt(`${Math.round(share * 100)} % de sorts multicolores`, `${Math.round(share * 100)} % multicoloured spells`)}</b> : `;
-  const body = q.on ? `${tt('Pillar of the Paruns testée.', 'Pillar of the Paruns tested.')} <button type="button" class="link" data-famoff="pillar">${tt('Ne plus proposer', 'Stop suggesting')}</button>`
-    : `${tt('essayer Pillar of the Paruns ?', 'try Pillar of the Paruns?')} <span class="imp"><button type="button" data-famon="pillar">${tt('Oui', 'Yes')}</button></span><br><small class="note">${tt('Toutes les couleurs, mais seulement pour les sorts multicolores. Gardée seulement si elle aide.', 'Any colour, but only for multicoloured spells. Kept only if it helps.')}</small>`;
+  const body = q.on ? famOnTxt('pillar', 'Pillar of the Paruns')
+    : `${tt('essayer Pillar of the Paruns ?', 'try Pillar of the Paruns?')} ${famAskBtn('pillar')}<br><small class="note">${tt('Toutes les couleurs, mais seulement pour les sorts multicolores. Gardée seulement si elle aide.', 'Any colour, but only for multicoloured spells. Kept only if it helps.')}</small>`;
   return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}</div>`;
 }
 // 4.43: snow deck (4+ copies of cards that use {S} or count snow permanents, r.snowN; Commander too): an alert in step ③
@@ -2330,6 +2337,8 @@ $('#famView').addEventListener('click', e => {
     else if (famPauper) delete p.imp; else p.on = false;
     famChanged(); return;
   }
+  const ld = e.target.closest('button[data-limd]'); // 4.45.3: "at most N" from an alert
+  if (ld) { const p = famPrefs.find(x => x.id === ld.dataset.limd); if (p) { p.lim = Math.max(1, Math.min(limMax(p.id), famLim(p.id) + +ld.dataset.d)); if (p.on) famChanged(); else { store.set('fam', famPrefs); renderFam(); } } return; }
   const fo = e.target.closest('button[data-famon],button[data-famoff]'); // 4.45: Pillar / Spire from an alert
   if (fo) { const p = famPrefs.find(x => x.id === (fo.dataset.famon || fo.dataset.famoff)); if (p) { p.on = fo.dataset.famon != null; famChanged(); } return; }
   if (e.target.closest('button[data-affon]')) { const p = famPrefs.find(x => x.id === 'artu'); p.on = true; famChanged(); return; } // 4.40
