@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.45.3 / What's new
+## ✨ Nouveautés de la version 4.46 / What's new
 
-Les alertes 💎 (Pillar of the Paruns), 🗼 (Spire of Industry) et la ligne Spire de l'alerte Affinity ont le compteur « au plus − N + » (1 à 4, 4 par défaut) : « Oui, au plus − 4 + » avant de cocher, « testée, au plus − N + · Ne plus proposer » ensuite. C'est le même réglage que « au plus N exemplaires » de la ligne dans le bloc 5 couleurs (`limCtr`, `data-limd`). Aucun calcul ne change.
+**Pioche en plus** : un compteur « Pioche en plus − 0 + » (0, 1, 2, 3…) dans les réglages avancés, repris en petit sous « Lancer l'optimisation » (les deux sont reliés). Un « et si ? » pour les decks qui piochent (cantrips, cartes qui font piocher) : N cartes de plus sont vues dès le début de la partie, après les mulligans, prises dans le reste de la bibliothèque (ce peut être des terrains). Tous les P1 / P1 ⚡, les land drops, les suggestions et l'optimiseur en tiennent compte ; les mains et les pioches restent les mêmes qu'à 0 (tirage à part, `xdOf` / `dealHand` dans engine.js), et les petits écarts colorés montrent le gain par rapport à l'analyse précédente. Un encadré rappelle que les chiffres sont optimistes et que la référence reste 0, aide « ? ». Le compteur revient toujours à 0 : jamais enregistré (ni réglages, ni Mes decks, ni liens de partage), remis à 0 au chargement d'un deck enregistré. À 0, calculs strictement identiques à la 4.45.3.
 
 ---
 

@@ -164,6 +164,7 @@ td select{min-height:32px;padding:3px 6px;font-size:13px;max-width:170px}
 details{font-size:14px;color:var(--mute)}details p{margin:6px 0}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 .empty{color:var(--mute);padding:40px 10px;text-align:center}
 .accrow{display:flex;align-items:center;gap:6px;margin-bottom:12px}.accrow .chk{margin:0}
+.xdc{display:inline-flex;align-items:center;gap:6px}.xdc button[data-xd]{width:28px;height:28px;min-height:0;padding:0;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px Inter;cursor:pointer}.xdc b{min-width:16px;text-align:center}.xdc.on b{color:var(--acc)}
 .bt{color:var(--mute);font-weight:400;font-size:12px}
 .qm{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--acc);font:700 13px Inter;cursor:pointer;flex:none}
 .acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:13px;color:var(--mute)}
@@ -225,6 +226,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         <label class="chk" style="margin:0"><input type="checkbox" id="mfree" checked> <span data-en="Free first mulligan (no card put on the bottom)">1er mulligan gratuit (aucune carte remise en dessous)</span></label>
       </div>
       <div class="accrow" id="accRow"><label class="chk"><input type="checkbox" id="acc" checked><span data-en="Count ramp ⚡ (dorks, rocks…)">Compter l'accélération ⚡ (dorks, rocks…)</span></label><button type="button" class="qm" id="accHelp" aria-label="Aide : ce qui est compté" data-en-al="Help: what is counted">?</button></div>
+      <div class="row"><span style="display:flex;align-items:center;gap:6px"><span data-en="Extra draw">Pioche en plus</span><button type="button" class="qm" data-help="xd" aria-label="Aide : pioche en plus" data-en-al="Help: extra draw">?</button></span><span class="xdc"><button type="button" data-xd="-1" aria-label="Une carte de moins" data-en-al="One card less">−</button><b class="xdv">0</b><button type="button" data-xd="1" aria-label="Une carte de plus" data-en-al="One card more">+</button></span></div>
       <div class="row"><label for="ns">Simulations</label><select id="ns"><option selected>5000</option><option>10000</option><option>20000</option><option>30000</option></select></div>
       <label class="chk" style="margin:0"><input type="checkbox" id="showP2"> <span data-en="Show P2 (colours, if every land drop is made)">Afficher P2 (couleurs, si tous les terrains sont posés)</span></label>
     </div></details>
@@ -244,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.45.3</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.46</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -604,7 +606,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      Three shuffles are always drawn so every run consumes the same random numbers (same hands across runs).
      Cards put on the bottom: a land if the hand has 4+ lands (the most duplicated one), otherwise a spell.
      Returns the sequence of cards seen in order (kept hand, then draws) and the kept hand size. */
-  function dealHand(lib, depth, rnd, mull, anyNonLand) {
+  /* 4.46 "extra draw" (a what-if): n more cards seen from the start of the game, after the mulligans. They come from
+     the cards left in the library, with their own random numbers: hands and draws stay the same as with 0. */
+  function xdOf(opts, seed) { const n = Math.max(0, Math.floor(+(opts && opts.xd) || 0)); return n ? { n, rnd: rng((seed ^ 0x2545F491) >>> 0) } : null; }
+  function dealHand(lib, depth, rnd, mull, anyNonLand, xd) {
     const lo = mull && mull.min != null ? mull.min : 2, hi = mull && mull.max != null ? mull.max : 5, free = !!(mull && mull.free);
     const perms = [];
     for (let m = 0; m < (mull ? 3 : 1); m++) {
@@ -624,11 +629,19 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       } else idx = anyNonLand ? hand.findIndex(x => x < 0) : hand.indexOf(-1); // computeAccel (4.18): first non-land, ramp cards included
       hand.splice(idx < 0 ? 0 : idx, 1);
     }
+    if (xd) {
+      const cnt = new Map(); for (const x of lib) cnt.set(x, (cnt.get(x) || 0) + 1);
+      for (const x of p) cnt.set(x, cnt.get(x) - 1);
+      const rest = []; cnt.forEach((c, x) => { for (let i = 0; i < c; i++) rest.push(x); });
+      const n = Math.min(xd.n, rest.length);
+      for (let j = 0; j < n; j++) { const r = j + Math.floor(xd.rnd() * (rest.length - j)); const t = rest[j]; rest[j] = rest[r]; rest[r] = t; }
+      return { seq: hand.concat(rest.slice(0, n), p.slice(7)), hand: hand.length + n };
+    }
     return { seq: hand.concat(p.slice(7)), hand: hand.length };
   }
 
   function computeP1(classes, deckSize, spellsByMv, opts, onProgress) {
-    const S = opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42);
+    const S = opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42), XD = xdOf(opts, opts.seed || 42);
     const counts = classes.map(c => c.count);
     const lib = []; counts.forEach((c, i) => { for (let j = 0; j < c; j++) lib.push(i); });
     while (lib.length < deckSize) lib.push(-1);
@@ -643,7 +656,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const need = Math.min(lib.length, 7 + maxMv);
     const mull = opts.mull === false ? false : (opts.mull || true);
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, need, rnd, mull), seq = D.seq;
+      const D = dealHand(lib, need, rnd, mull, false, XD), seq = D.seq;
       const seenFor = t => D.hand + t - 1 + (onDraw ? 1 : 0);
       let landsSoFar = 0, pos = 0, ok = true;
       const avail = classes.map(() => 0);
@@ -719,7 +732,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     return false;
   }
   function computeDomain(classes, deckSize, domSpells, opts) {
-    const S = opts.domSamples || Math.min(opts.samples || 20000, 20000), T = 6, rnd = rng(4242), onDraw = !!opts.onDraw;
+    const S = opts.domSamples || Math.min(opts.samples || 20000, 20000), T = 6, rnd = rng(4242), onDraw = !!opts.onDraw, XD = xdOf(opts, 4242);
     const lib = []; classes.forEach((c, i) => { for (let j = 0; j < c.count; j++) lib.push(i); });
     while (lib.length < deckSize) lib.push(-1);
     if (opts.edit) opts.edit(lib);
@@ -729,7 +742,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const cast = {}; domSpells.forEach(s => cast[s.idx] = new Array(T + 1).fill(0));
     const cacheD = new Map(), cacheC = new Map();
     for (let it = 0; it < S; it++) {
-      const Dh = dealHand(lib, depth, rnd, mull), seq = Dh.seq;
+      const Dh = dealHand(lib, depth, rnd, mull, false, XD), seq = Dh.seq;
       const seenFor = t => Dh.hand + t - 1 + (onDraw ? 1 : 0);
       const avail = classes.map(() => 0); let pos = 0, lands = 0;
       const first = {};
@@ -776,7 +789,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   }
   function computeCommander(r, samples) {
     const { classes, deckSize, opts } = r.ctx;
-    const S = samples || 2000, rnd = rng(9090), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
+    const S = samples || 2000, rnd = rng(9090), XD = xdOf(opts, 9090), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
     const spells = r.spells.filter(s => s.mv > 0 && !s.domain);
     const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3] }); });
     const lib = []; classes.forEach((c, i) => { for (let j = 0; j < c.count; j++) lib.push(i); });
@@ -787,7 +800,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const stat = spells.map(() => ({ byL: 0, byR: 0, dL: 0, dR: 0 }));
     const cache = new Map();
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, depth, rnd, mull), seq = D.seq;
+      const D = dealHand(lib, depth, rnd, mull, false, XD), seq = D.seq;
       const avail = classes.map(() => 0); let lands = 0, pos = 0;
       const hand = [], ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
       const eL = spells.map(() => 0), eR = spells.map(() => 0);
@@ -904,7 +917,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const { deckSize, spellsByMv, opts } = r.ctx, classes = over && over.classes || r.ctx.classes;
     const AFF = over && over.aff; // 4.41: affinity table; ramp counted only when withAccel (the ⚡ box)
     const list = AFF && !over.withAccel ? [] : accelList(r, ignored).filter(u => !u.off && !u.noTarget);
-    const S = over && over.samples || opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42);
+    const S = over && over.samples || opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42), XD = xdOf(opts, opts.seed || 42);
     const mull = opts.mull === false ? false : (opts.mull || true);
     // extra classes: one per ramp card that fetches lands (where the land it puts in play lives)
     const classesX = classes.slice(), units = [];
@@ -998,7 +1011,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const plainCache = new Map();
     let artOnNow = false; // 4.45: an artifact (not a land) in play, for Spire of Industry
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, need, rnd, mull, true), seq = D.seq;
+      const D = dealHand(lib, need, rnd, mull, true, XD), seq = D.seq;
       const avail = classesX.map(() => 0), plain = classes.map(() => 0);
       let seen = 0, plainSeen = 0, plainOk = true, played = 0, pos = 0, discarded = false;
       const hand = [], prods = [], petals = [], pending = [];
@@ -1964,6 +1977,11 @@ function hintLine(s) {
   return `<small class="hint">↑ ${tt('une source', 'one more')} ${H.colors.map(c => pip(PIPC[c], '')).join('')} ${tt('de plus', 'source')} : ${fmtPts(H.best)}${H.plus ? ` (${fmtPts(H.land)} ${tt("avec n'importe quel terrain", 'with any land')})` : ''}</small>`;
 }
 // 4.37: very short key above the spell table (P1, P2, circled symbol, "+"), with real examples of the circle and the "+"
+// 4.46: reminder shown while the extra draw is above 0
+function xdNote() {
+  const n = last && last.r.ctx && last.r.ctx.opts.xd || 0; if (!n) return '';
+  return `<div class="warn aff" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>${tt(`Pioche en plus : <b>+${n}</b> carte${n > 1 ? 's' : ''} vue${n > 1 ? 's' : ''} dès le début. Chiffres optimistes, la référence reste 0.`, `Extra draw: <b>+${n}</b> card${n > 1 ? 's' : ''} seen from the start. Optimistic numbers, 0 stays the reference.`)}</span>${xdHTML()}</div>`;
+}
 function keyHTML() {
   const ring = pip(PIPC.R, '').replace('class="pip"', 'class="pip hot"'), plus = '<span class="plus" style="margin-left:0">+</span>';
   return `<ul class="key">
@@ -2007,6 +2025,17 @@ $('#acc').addEventListener('change', () => { store.set('acc', $('#acc').checked)
 // 4.18: "?" help pages (ramp, optimiser, land suggestions), in addition to the texts already on the page
 function openHelp(k) { const d = $('#helpDlg'); d.innerHTML = HELP[k]() + `<p style="text-align:right;margin-top:12px"><button type="button" class="go" data-close style="width:auto;padding:8px 18px">${tt('Fermer', 'Close')}</button></p>`; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
 $('#accHelp').addEventListener('click', () => openHelp('acc'));
+// 4.46: "extra draw" (what if?), never saved: always 0 when the page opens or a saved deck is loaded
+let XDRAW = 0;
+const xdHTML = () => `<span class="xdc${XDRAW ? ' on' : ''}"><button type="button" data-xd="-1" aria-label="${tt('Une carte de moins', 'One card less')}">−</button><b class="xdv">${XDRAW}</b><button type="button" data-xd="1" aria-label="${tt('Une carte de plus', 'One card more')}">+</button></span>`;
+const xdShow = () => document.querySelectorAll('.xdc').forEach(e => { e.classList.toggle('on', XDRAW > 0); e.querySelector('.xdv').textContent = XDRAW; });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-xd]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const v = Math.max(0, XDRAW + +b.dataset.xd); if (v === XDRAW) return;
+  XDRAW = v; xdShow(); if (DB && $('#deck').value.trim()) run();
+}, true);
+$('#adv').addEventListener('click', e => { const hb = e.target.closest('button[data-help]'); if (hb) { e.preventDefault(); openHelp(hb.dataset.help); } });
 $('#helpDlg').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#helpDlg')) { const d = $('#helpDlg'); if (d.close) d.close(); else d.removeAttribute('open'); } });
 const showMul = () => { $('#mulOpts').hidden = !$('#mul').checked; };
 showMul();
@@ -2508,7 +2537,7 @@ function run() {
     const text = $('#deck').value;
     store.set('deck', text); store.set('x', +$('#xv').value); store.set('mdfc', $('#mdfc').value);
     try {
-      const r = Manabase.analyze(DB, text, { xVal: +$('#xv').value || 0, onDraw, samples: +$('#ns').value, mdfcAsLand: $('#mdfc').value === '1', overrides, objective: 'weak', excluded, mull: mullOpt(), commanderPick: $('#cmdPick').value || store.get('cmdPick', '') });
+      const r = Manabase.analyze(DB, text, { xVal: +$('#xv').value || 0, onDraw, samples: +$('#ns').value, mdfcAsLand: $('#mdfc').value === '1', overrides, objective: 'weak', excluded, mull: mullOpt(), xd: XDRAW, commanderPick: $('#cmdPick').value || store.get('cmdPick', '') });
       SNOWB = snowBas(r); // 4.43
       if (last && last.text !== text || last && last.cfg !== cfgKey()) prev = last;
       last = { text, cfg: cfgKey(), r, sp: Object.fromEntries(r.spells.map(s => [s.name, s])), la: Object.fromEntries(r.lands.map(l => [l.name, l])) };
@@ -2576,7 +2605,7 @@ function run() {
     $('#go').disabled = false; $('#go').textContent = tt('Analyser mon deck →', 'Analyse my deck →');
   }, 30);
 }
-const cfgKey = () => [onDraw, $('#cmdPick').value, JSON.stringify(mullOpt()), $('#xv').value, $('#mdfc').value, JSON.stringify(overrides), [...excluded].join(',')].join('|');
+const cfgKey = () => [XDRAW, onDraw, $('#cmdPick').value, JSON.stringify(mullOpt()), $('#xv').value, $('#mdfc').value, JSON.stringify(overrides), [...excluded].join(',')].join('|');
 
 const TYPE_FR = LANG === 'en' ? { Plains: 'Plains', Island: 'Island', Swamp: 'Swamp', Mountain: 'Mountain', Forest: 'Forest' } : { Plains: 'Plaine', Island: 'Île', Swamp: 'Marais', Mountain: 'Montagne', Forest: 'Forêt' };
 const TYPE_COL = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
@@ -3462,7 +3491,7 @@ function optBody() {
       <p class="note">${starTxt}</p>${famImposed().length ? `<p class="note">📌 ${tt('Familles imposées', 'Imposed families')} : <b style="color:var(--ink)">${famImposed().map(p => `${esc(famLabel(famById(p.id)))} ×${p.imp}`).join(', ')}</b>. ${tt("Ajoutées d'abord, puis jamais retirées.", 'Added first, then never cut.')}</p>` : ''}
       ${wideBox()}
       ${missingTo60(r) && r.landCount ? `<p class="note">${tt(`Votre liste fait ${r.deckSize} cartes : l'optimisation ajoutera d'abord ${missingTo60(r)} terrain${missingTo60(r) > 1 ? 's' : ''} pour arriver à 60 (familles cochées, puis basiques).<br>Si vous comptez ajouter des sorts, mettez-les dans la liste avant.`, `Your list has ${r.deckSize} cards: the optimiser will first add ${missingTo60(r)} land${missingTo60(r) > 1 ? 's' : ''} to reach 60 (checked families, then basics).<br>If you plan to add spells, put them in the list first.`)}</p>` : ''}
-      ${last.gains ? `<div class="acts"><button type="button" class="go" data-opt="go"${r.landCount ? '' : ' disabled'}>${tt("Lancer l'optimisation", 'Run the optimiser')}</button></div><p class="note">${tt("Terrains proposés : ceux des familles cochées dans l'étape ③ Budget.<br>Jamais retirés : vos terrains 🔒 et les terrains utilitaires incolores.<br>Durée : de quelques secondes à deux minutes.", 'Suggested lands: those of the families checked in step ③ Budget.<br>Never cut: your 🔒 lands and colourless utility lands.<br>Time: from a few seconds to two minutes.')}</p>` : `<p class="note">${tt("Disponible à la fin de l'analyse…", 'Available once the analysis is done…')}</p>`}
+      ${last.gains ? `<div class="acts"><button type="button" class="go" data-opt="go"${r.landCount ? '' : ' disabled'}>${tt("Lancer l'optimisation", 'Run the optimiser')}</button></div><p class="note" style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12px">${tt('Pioche en plus', 'Extra draw')} ${xdHTML()} <button type="button" class="qm" data-help="xd" aria-label="${tt('Aide : pioche en plus', 'Help: extra draw')}" style="width:22px;height:22px;font-size:11px">?</button></p><p class="note">${tt("Terrains proposés : ceux des familles cochées dans l'étape ③ Budget.<br>Jamais retirés : vos terrains 🔒 et les terrains utilitaires incolores.<br>Durée : de quelques secondes à deux minutes.", 'Suggested lands: those of the families checked in step ③ Budget.<br>Never cut: your 🔒 lands and colourless utility lands.<br>Time: from a few seconds to two minutes.')}</p>` : `<p class="note">${tt("Disponible à la fin de l'analyse…", 'Available once the analysis is done…')}</p>`}
       <h3 class="sub" style="margin-top:22px">${tt('Créer une nouvelle manabase optimisée', 'Create a new optimised mana base')}</h3>
       <p class="note" style="margin-top:0">${tt("Garde vos terrains 🔒, retire les autres et repart de zéro pour choisir le meilleur parmi vos terrains autorisés.<br>Marche aussi avec une liste sans aucun terrain : collez seulement vos sorts, l'outil complète jusqu'à 60 cartes.", 'Keeps your 🔒 lands, removes the others and starts from scratch to pick the best among your allowed lands.<br>Also works with a list that has no lands at all: just paste your spells, the tool fills up to 60 cards.')}</p>
       <div class="row" style="margin-top:8px"><label for="optN">${tt('Nombre de terrains', 'Number of lands')}</label><span><input id="optN" type="number" min="1" max="${r.deckSize + 40}" value="${defaultLandCount(r)}" style="width:64px">${missingTo60(r) ? ` <small class="note" style="margin:0">${tt('(pour arriver à 60)', '(to reach 60)')}</small>` : ''}</span></div>
@@ -3489,7 +3518,7 @@ function optBody() {
        <p class="note">${tt('Au total : retirer', 'In total: cut')} ${outs.map(([n, v]) => `${-v} × ${esc(n)}`).join(', ')} ; ${tt('ajouter', 'add')} ${ins.map(([n, v]) => `${v} × ${esc(n)}`).join(', ')}. ${tt('Coût du deck', 'Deck cost')} ${sb.toFixed(0)} → ${sa.toFixed(0)} (${sb ? sgn((sa - sb) / sb) : '0'} %).</p>`
     : `<p style="margin:0">${tt("Aucun échange de terrain n'améliore le deck de façon mesurable : la manabase est déjà au mieux pour ce nombre de terrains, parmi vos familles cochées.", 'No land swap improves the deck measurably: the mana base is already at its best for this land count, among your checked families.')}</p>`;
   h += `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>${tt('Sort', 'Spell')}</th><th class="n">${tt('Avant', 'Before')}</th><th class="n">${tt('Après', 'After')}</th><th class="n">${tt('Écart', 'Change')}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">${O.cfg.accel ? tt(`P1 ⚡ (accélération du deck comprise) sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.<br>L'optimiseur ne propose que des terrains.`, `P1 ⚡ (the deck's ramp included) over ${fmtN(O.cfg.full)} hands, the same before and after.<br>The optimiser only suggests lands.`) : tt(`P1 global sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.`, `Overall P1 over ${fmtN(O.cfg.full)} hands, the same before and after.`)}</p>`;
+    <p class="note">${O.cfg.accel ? tt(`P1 ⚡ (accélération du deck comprise) sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.<br>L'optimiseur ne propose que des terrains.`, `P1 ⚡ (the deck's ramp included) over ${fmtN(O.cfg.full)} hands, the same before and after.<br>The optimiser only suggests lands.`) : tt(`P1 global sur ${fmtN(O.cfg.full)} mains, les mêmes avant et après.`, `Overall P1 over ${fmtN(O.cfg.full)} hands, the same before and after.`)}${r.ctx.opts.xd ? `<br>${tt(`Calculé avec <b>${r.ctx.opts.xd}</b> carte${r.ctx.opts.xd > 1 ? 's' : ''} piochée${r.ctx.opts.xd > 1 ? 's' : ''} en plus.`, `Computed with <b>${r.ctx.opts.xd}</b> extra card${r.ctx.opts.xd > 1 ? 's' : ''} drawn.`)}` : ''}</p>`;
   h += `<div class="acts">${st.steps.length ? `<button type="button" class="go" data-opt="apply">${tt('Appliquer à la liste', 'Apply to the list')}</button>` : ''}<button type="button" class="ghost" data-opt="clear">${tt('Effacer', 'Clear')}</button></div>`;
   if (st.steps.length) h += `<p class="note">${tt("« Appliquer » modifie votre liste et relance l'analyse : les petits écarts colorés montrent alors le gain, carte par carte.", '"Apply" edits your list and runs the analysis again: the small coloured deltas then show the gain, card by card.')}</p>`;
   const tgt = tt('75 %', '75%');
@@ -3703,6 +3732,16 @@ const HELP = {
     <li><b>Plafond</b> : rien n'est proposé au-delà du nombre de terrains conseillé par la formule de Frank Karsten, <b>19,6 + 1,9 × CMC moyen</b> des sorts, arrondi (1,8 → 23 terrains, 2,0 → 23, 2,5 → 24, 3,0 → 25, 3,5 → 26). La moyenne laisse de côté les cartes à coût 0 et les cartes marquées « ignorer » (par exemple celles qu'on lance en cascade). Plus de terrains est rarement la solution : une carte encore difficile manque surtout de terrains pile à son tour, et la lancer un tour plus tard passe souvent très bien.</li>
     <li><b>Landfall</b> : si une carte de votre liste a la capacité landfall, il n'y a pas de plafond, et « Terrains en trop ? » ne s'affiche pas.</li></ul>`,
   acc: accHelpHTML,
+  xd: () => LANG === 'en' ? `<h2 id="helpDlgT">Extra draw</h2>
+    <p>A "what if?": as if you had drawn 1, 2, 3… more cards early on (a cantrip, a card that draws…).</p>
+    <ul><li>The extra cards are seen from the start of the game, after the mulligans. They can be lands.</li>
+    <li>Every P1 and the optimiser use them. Same hands as with 0, plus the extra cards.</li>
+    <li>Optimistic: <b>0 stays the reference</b>. Back to 0 every time the app opens; never saved.</li></ul>`
+  : `<h2 id="helpDlgT">Pioche en plus</h2>
+    <p>Un « et si ? » : comme si vous aviez pioché 1, 2, 3… cartes de plus en début de partie (cantrip, carte qui fait piocher…).</p>
+    <ul><li>Les cartes en plus sont vues dès le début de la partie, après les mulligans. Elles peuvent être des terrains.</li>
+    <li>Tous les P1 et l'optimiseur en tiennent compte. Mêmes mains qu'à 0, plus les cartes en plus.</li>
+    <li>Optimiste : <b>la référence reste 0</b>. Revient à 0 à chaque ouverture, jamais enregistré.</li></ul>`,
   opt: () => LANG === 'en' ? `<h2 id="helpDlgT">How the optimiser makes its choices</h2>
     <p>Not all castability points are worth the same. Going from 97% to 95% on a card barely shows in a game; going from 78% to 80% really changes that card's life. So the optimiser thinks in terms of <b>cost</b>: each point a card is missing to reach 100% costs more or less depending on the zone it falls in.</p>${zonesTable()}
     <p>A swap that costs a 97% card 2 points (cost 0.2) but gives a 78% card 2 points (gain 5) is a great deal, and the optimiser happily takes it. So it can lower cards that are already very comfortable a little to lift the ones lagging behind, just as you would by hand.</p>
@@ -3782,7 +3821,7 @@ function render() {
       ${typesTile(r)}
     </div>
     ${condWarnHTML(r)}
-    ${cmdMode ? cmdHTML(r) : `    <div class="panel" id="spellsP"><h2>${tt('Sorts', 'Spells')}</h2>${keyHTML()}${cmdOn ? '' : `<p class="note" style="margin-top:0">${tt('☆ = à jouer à temps (l\'optimiseur fera un effort particulier pour lui) · ⊘ ignorer = joué autrement (warp, cascade, cimetière, gratuit…), en général un sort cher.', '☆ = to cast on time (the optimiser will make a special effort for it) · ⊘ ignore = played another way (warp, cascade, graveyard, free…), usually an expensive spell.')}</p>`}${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 ⚡', 'P1 ⚡'), 'n') : th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${p2On() ? th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n') : ''}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
+    ${xdNote()}${cmdMode ? cmdHTML(r) : `    <div class="panel" id="spellsP"><h2>${tt('Sorts', 'Spells')}</h2>${keyHTML()}${cmdOn ? '' : `<p class="note" style="margin-top:0">${tt('☆ = à jouer à temps (l\'optimiseur fera un effort particulier pour lui) · ⊘ ignorer = joué autrement (warp, cascade, cimetière, gratuit…), en général un sort cher.', '☆ = to cast on time (the optimiser will make a special effort for it) · ⊘ ignore = played another way (warp, cascade, graveyard, free…), usually an expensive spell.')}</p>`}${accOn ? accHTML(r) : ''}<div class="scroll"><table id="ts"><thead><tr>${th('spells', 'name', tt('Sort', 'Spell'))}<th>${tt('Coût', 'Cost')}</th>${th('spells', 'mv', tt('Tour', 'Turn'), 'n')}${accOn ? th('spells', 'pacc', tt('P1 ⚡', 'P1 ⚡'), 'n') : th('spells', 'p1', tt('P1 global', 'P1 overall'), 'n')}${p2On() ? th('spells', 'p2', tt('P2 si land drops', 'P2 if land drops'), 'n') : ''}</tr></thead><tbody>${spells}</tbody></table></div></div>`}
     </div><div class="pane p-imp">
     ${optHTML()}
     ${r.domain && !cmdOn ? `<p class="note" style="margin:0">${tt('Deck domaine ?', 'Domain deck?')} <a href="#" data-godom style="color:var(--acc);font-weight:600">${tt('Accélérer le domaine', 'Speed up domain')} →</a></p>` : ''}
@@ -3914,6 +3953,7 @@ const refill = (set, arr) => { set.clear(); arr.forEach(x => set.add(x)); };
 // put a deck and its settings in place, as if the page had been opened with them
 function applySnap(s) {
   s = cleanSnap(s);
+  XDRAW = 0; xdShow(); // 4.46: never saved
   const g = (k, d) => s[k] === undefined ? d : s[k];
   // 4.38: a deck saved or shared before 4.38 has no mulligan/ramp keys when they were left as they were: keep the defaults of that time (2 to 5, no free mulligan, ramp not counted)
   if (s.mmin === undefined && s.mmax === undefined && s.mfree === undefined) { s.mmin = 2; s.mmax = 5; s.mfree = false; }
