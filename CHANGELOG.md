@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.47
+
+**Glistening Sphere** comptée dans l'accélération ⚡ (elle était ignorée). Elle arrive engagée : posée au tour 3, elle donne du mana à partir du tour 4. Hors deck poison : 1 mana de n'importe quelle couleur. Dans un deck poison (au moins une carte qui donne des marqueurs poison : toxic, infect, poisonous, « gets N poison counters » ; champ `px` de la base, `gives_poison` dans extract.py, `givesPoison` dans fromScryfall), Corrupted est pondéré : dans une partie sur deux (tirage à part, mêmes mains), elle donne 3 mana d'une seule couleur au lieu de 1, jamais les deux (`payX` dans computeAccel essaie chaque couleur). Mention « 3 mana une partie sur deux (deck poison) » dans la liste des accélérations. En Commander (liste des pierres), 1 mana. Sans Sphere, ou case ⚡ décochée, calculs strictement identiques à la 4.46.
+
+Télécharger / Download : [Manabase-4.47.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.47.apk)
+
 ## 4.46
 
 **Pioche en plus** : un compteur « Pioche en plus − 0 + » (0, 1, 2, 3…) dans les réglages avancés, repris en petit sous « Lancer l'optimisation » (les deux sont reliés). Un « et si ? » pour les decks qui piochent (cantrips, cartes qui font piocher) : N cartes de plus sont vues dès le début de la partie, après les mulligans, prises dans le reste de la bibliothèque (ce peut être des terrains). Tous les P1 / P1 ⚡, les land drops, les suggestions et l'optimiseur en tiennent compte ; les mains et les pioches restent les mêmes qu'à 0 (tirage à part, `xdOf` / `dealHand` dans engine.js), et les petits écarts colorés montrent le gain par rapport à l'analyse précédente. Un encadré rappelle que les chiffres sont optimistes et que la référence reste 0, aide « ? ». Le compteur revient toujours à 0 : jamais enregistré (ni réglages, ni Mes decks, ni liens de partage), remis à 0 au chargement d'un deck enregistré. À 0, calculs strictement identiques à la 4.45.3.
