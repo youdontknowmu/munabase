@@ -806,7 +806,11 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const { classes, deckSize, opts } = r.ctx;
     const S = samples || 2000, rnd = rng(9090), XD = xdOf(opts, 9090), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
     const spells = r.spells.filter(s => s.mv > 0 && !s.domain);
-    const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3], corr: !!s.corr }); });
+    const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3], corr: !!s.corr, fer: s.fer || 0 }); });
+    // 4.47: Ferocious (Fanatic of Rhonas): the creatures of power 4+ are cast too (after the rocks, with the mana left),
+    // the commander included (in hand from the start, cast once)
+    const FER = rocks.some(k => k.fer), cmdP4 = [];
+    if (FER) r.spells.forEach(s => { if (s.cr && s.p4 && s.mv > 0 && !s.mp && s.name === s.base) { const u = { name: s.base, mv: s.mv, perm: true }; if (s.cmd) cmdP4.push(u); else for (let q = 0; q < s.qty; q++) rocks.push(u); } });
     const rndC = rng((9090 ^ 0x2f6b1d3) >>> 0); // 4.47: Corrupted games (Glistening Sphere in a poison deck), own generator
     const lib = []; classes.forEach((c, i) => { for (let j = 0; j < c.count; j++) lib.push(i); });
     rocks.forEach((_, k) => lib.push(-2 - k));
@@ -819,13 +823,14 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const D = dealHand(lib, depth, rnd, mull, false, XD), seq = D.seq;
       const corrupted = rndC() < 0.5; // 4.47: drawn every game, same hands
       const avail = classes.map(() => 0); let lands = 0, pos = 0;
-      const hand = [], ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
+      const hand = cmdP4.slice(), ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
+      let pow4In = false; // 4.47: a creature of power 4+ in play (Ferocious)
       const eL = spells.map(() => 0), eR = spells.map(() => 0);
       for (let t = 1; t <= T; t++) {
         const upto = Math.min(D.hand + t - 1 + (onDraw ? 1 : 0), seq.length);
         for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; lands++; } else if (x <= -2) hand.push(rocks[-2 - x]); }
         const n0 = Math.min(t, lands), fa = fetchAdjust(F, classes, avail, n0), n = n0 - fa.dead;
-        const rockMasks = [], ones = []; ready.forEach(k => { if (k.readyAt <= t) { if (k.one) ones.push(k.amount); else for (let a = 0; a < k.amount; a++) rockMasks.push(k.mask || ALL); } });
+        const rockMasks = [], ones = []; ready.forEach(k => { if (k.readyAt <= t) { if (k.one) ones.push(k.amount); else { const n = k.fer && pow4In ? k.fer : k.amount; for (let a = 0; a < n; a++) rockMasks.push(k.mask || ALL); } } });
         const keyL = t + ':' + n + ':' + avail.join(',') + fa.sig, keyR = keyL + ':' + rockMasks.join(',') + (ones.length ? ':o' + ones.join(',') : '');
         spells.forEach((s, si) => {
           if (!eL[si]) { const k = 'L' + si + '|' + keyL; let v = cache.get(k); if (v == null) { v = payWith(fa.cls, fa.av, n, [], s.reqs, t); cache.set(k, v); } if (v) eL[si] = t; }
@@ -833,8 +838,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         });
         // cast affordable rocks/dorks (cheapest first) with this turn's mana; they produce from the next turn
         let mana = n + rockMasks.length + ones.reduce((a, x) => a + x, 0);
-        hand.sort((a, b) => a.mv - b.mv);
-        while (hand.length && hand[0].mv <= mana) { const k = hand.shift(); mana -= k.mv; ready.push(k.corr && corrupted ? { readyAt: t + 1, amount: 3, mask: ALL, one: true } : { readyAt: t + 1, amount: k.amount, mask: k.mask }); } // 4.47: entering tapped changes nothing (mana from the next turn anyway)
+        hand.sort((a, b) => (a.perm ? 100 : 0) + a.mv - (b.perm ? 100 : 0) - b.mv); // rocks first, then the creatures of power 4+ (4.47)
+        for (let i = 0; i < hand.length; i++) {
+          const k = hand[i]; if (k.mv > mana) continue;
+          hand.splice(i, 1); i--; mana -= k.mv;
+          if (k.perm) { pow4In = true; continue; }
+          ready.push(k.corr && corrupted ? { readyAt: t + 1, amount: 3, mask: ALL, one: true } : { readyAt: t + 1, amount: k.amount, mask: k.mask, fer: k.fer }); // 4.47: entering tapped changes nothing (mana from the next turn anyway)
+        }
       }
       spells.forEach((s, si) => {
         const st = stat[si], l = eL[si] || T + 1, rr = eR[si] || T + 1;
@@ -843,7 +853,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       });
     }
     return {
-      rocks: rocks.length, rockNames: [...new Set(rocks.map(k => k.name))],
+      rocks: rocks.filter(k => !k.perm).length, rockNames: [...new Set(rocks.filter(k => !k.perm).map(k => k.name))],
       spells: spells.map((s, si) => ({ idx: s.idx, name: s.name, mv: s.mv, byL: stat[si].byL / S, byR: stat[si].byR / S, delayL: stat[si].dL / S, delayR: stat[si].dR / S })),
     };
   }
@@ -1200,7 +1210,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         spellRows.push({ name, base: card.n, costStr: cost, qty: e.qty, cmd: !!isCmd, mdfc: !!card.mdfc, dr: label === '' ? card.dr || 0 : 0,
           mp: label === '' && card.mp && !isCmd ? card.mp : null, ac: label === '' && card.ac && !isCmd ? card.ac : null,
           // 4.33: types of the face cast (cost reducers, legend rule, Mox Opal/Amber/Jasper)
-          ty: label === '' || label === 'Escape' ? card.ty || '' : '', st: label === '' || label === 'Escape' ? card.st || '' : '', cr: (label === '' || label === 'Escape') && !!card.cr, p4: (label === '' || label === 'Escape') && !!card.p4,
+          ty: label === '' || label === 'Escape' ? card.ty || '' : '', st: label === '' || label === 'Escape' ? card.st || '' : '', cr: (label === '' || label === 'Escape') && !!card.cr, p4: (label === '' || label === 'Escape') && !!card.p4, p4print: (label === '' || label === 'Escape') && !!card.p4,
           rd: label === '' && card.rd && !isCmd ? card.rd : null });
         if (card.dom) domainUsed = true;
       }
@@ -1236,7 +1246,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
        mana of any colour. In a poison deck (one card that gives poison counters is enough), Corrupted is weighted: in
        half of the games (drawn once per game, computeAccel) it makes three mana of ONE colour instead. Never both. */
     // 4.47: Ferocious mana (one {G} without a creature of power 4+, more with one: computeAccel)
-    spellRows.forEach(s => { if (s.mp && s.name === s.base && FEROCIOUS[s.base]) s.fer = FEROCIOUS[s.base]; });
+    let ferN = 0; spellRows.forEach(s => { if (s.mp && s.name === s.base && FEROCIOUS[s.base]) { s.fer = FEROCIOUS[s.base]; ferN += s.qty; } });
+    // forced in the page (opts.p4f): creature counted as power 4+ (variable power, counters…)
+    if (opts.p4f) spellRows.forEach(s => { if (s.cr && opts.p4f.has(s.name)) s.p4 = true; });
     spellRows.forEach(s => { if (!s.cmd && s.name === s.base && s.base === SPHERE) { s.mp = [1, 'WUBRG', 0, 0]; if (pxN) s.corr = true; } });
     const spellsByMv = {};
     spellRows.forEach((s, idx) => {
@@ -1271,7 +1283,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const sources = {}; for (const k of 'WUBRGC') sources[k] = lands.filter(L => (L.colors | L.cond | L.flt) & COL[k]).reduce((a, L) => a + L.qty, 0);
     const wavg = key => { let n = 0, d = 0; spellRows.forEach(s => { if (s.mv > 0 && !s.domain && !s.excluded) { n += s.qty * s[key]; d += s.qty; } }); return d ? n / d : null; };
     const domain = domainUsed || spellRows.some(s => s.domain && !s.aff) ? computeDomain(classes, deckSize, spellRows.filter(s => s.domain && !s.aff), opts) : null;
-    return { parsed, missing, lands, classes, spells: spellRows, multiplayer, thPick, sources, landCount, deckSize, dropOk: p1.dropOk, avgP1: wavg('p1'), avgP2: wavg('p2'), domain, typeCounts, affN: multiplayer ? 0 : affN, snowN, pxN,
+    return { parsed, missing, lands, classes, spells: spellRows, multiplayer, thPick, sources, landCount, deckSize, dropOk: p1.dropOk, avgP1: wavg('p1'), avgP2: wavg('p2'), domain, typeCounts, affN: multiplayer ? 0 : affN, snowN, pxN, ferN,
       ctx: { classes, deckSize, spellsByMv, opts } };
   }
 
@@ -2108,6 +2120,7 @@ $('#mul').addEventListener('change', () => { store.set('mul', $('#mul').checked 
 }));
 const mullOpt = () => $('#mul').checked ? { min: +$('#mmin').value, max: +$('#mmax').value, free: $('#mfree').checked } : false;
 const excluded = new Set(store.get('excl', []));
+const p4f = new Set(store.get('p4f', [])); // 4.47: creatures counted as power 4+ (Ferocious), set in the opened spell row
 const urgent = new Set(store.get('urgent', []));
 const locked = new Set(store.get('locked', [])); // lands the optimiser must keep
 function setPD() { for (const b of $('#pd').children) b.setAttribute('aria-pressed', String((b.dataset.v === 'draw') === onDraw)); }
@@ -2596,7 +2609,7 @@ function run() {
     const text = $('#deck').value;
     store.set('deck', text); store.set('x', +$('#xv').value); store.set('mdfc', $('#mdfc').value);
     try {
-      const r = Manabase.analyze(DB, text, { xVal: +$('#xv').value || 0, onDraw, samples: +$('#ns').value, mdfcAsLand: $('#mdfc').value === '1', overrides, objective: 'weak', excluded, mull: mullOpt(), xd: XDRAW, commanderPick: $('#cmdPick').value || store.get('cmdPick', '') });
+      const r = Manabase.analyze(DB, text, { xVal: +$('#xv').value || 0, onDraw, samples: +$('#ns').value, mdfcAsLand: $('#mdfc').value === '1', overrides, objective: 'weak', excluded, p4f, mull: mullOpt(), xd: XDRAW, commanderPick: $('#cmdPick').value || store.get('cmdPick', '') });
       SNOWB = snowBas(r); // 4.43
       if (last && last.text !== text || last && last.cfg !== cfgKey()) prev = last;
       last = { text, cfg: cfgKey(), r, sp: Object.fromEntries(r.spells.map(s => [s.name, s])), la: Object.fromEntries(r.lands.map(l => [l.name, l])) };
@@ -2664,7 +2677,7 @@ function run() {
     $('#go').disabled = false; $('#go').textContent = tt('Analyser mon deck →', 'Analyse my deck →');
   }, 30);
 }
-const cfgKey = () => [XDRAW, onDraw, $('#cmdPick').value, JSON.stringify(mullOpt()), $('#xv').value, $('#mdfc').value, JSON.stringify(overrides), [...excluded].join(',')].join('|');
+const cfgKey = () => [XDRAW, onDraw, $('#cmdPick').value, JSON.stringify(mullOpt()), $('#xv').value, $('#mdfc').value, JSON.stringify(overrides), [...excluded].join(','), [...p4f].join(',')].join('|');
 
 const TYPE_FR = LANG === 'en' ? { Plains: 'Plains', Island: 'Island', Swamp: 'Swamp', Mountain: 'Mountain', Forest: 'Forest' } : { Plains: 'Plaine', Island: 'Île', Swamp: 'Marais', Mountain: 'Montagne', Forest: 'Forêt' };
 const TYPE_COL = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
@@ -3231,7 +3244,9 @@ function startSwaps(s, candName) {
   render(); setTimeout(step, 0);
 }
 function focusHTML(s) {
-  const chk = `<label class="chk"><input type="checkbox" data-excl="${esc(s.name)}" ${s.excluded ? 'checked' : ''}> ${tt('Ignorer cette carte dans les suggestions (jouée autrement : cascade, cimetière, gratuite…)', 'Ignore this card in the suggestions (cast another way: cascade, graveyard, free…)')}</label>`;
+  let chk = `<label class="chk"><input type="checkbox" data-excl="${esc(s.name)}" ${s.excluded ? 'checked' : ''}> ${tt('Ignorer cette carte dans les suggestions (jouée autrement : cascade, cimetière, gratuite…)', 'Ignore this card in the suggestions (cast another way: cascade, graveyard, free…)')}</label>`;
+  const r0 = last && last.r;
+  if (r0 && r0.ferN && s.cr && !s.p4print) chk += `<label class="chk"><input type="checkbox" data-p4f="${esc(s.name)}" ${p4f.has(s.name) ? 'checked' : ''}> ${tt('Compter comme une créature de force 4 ou plus (Ferocious : Fanatic of Rhonas, Whisperer of the Wilds)', 'Count it as a creature of power 4 or more (Ferocious: Fanatic of Rhonas, Whisperer of the Wilds)')}</label>`;
   if (s.aff) return chk + `<p class="note">${tt('Affinity : son coût baisse de 1 par artefact en jeu. Ses chances par tour sont dans la section Sorts affinity, en bas.', 'Affinity: its cost goes down by 1 for each artifact in play. Its odds per turn are in the Affinity spells section, below.')}</p>`;
   if (s.domain) return chk + `<p class="note">${tt('Son coût baisse avec le nombre de types de terrains de base en jeu : ses chances par tour sont dans la section Domaine, en bas.', 'Its cost goes down with the number of basic land types in play: its odds per turn are in the Domain section, below.')}</p>`;
   if (s.excluded) return chk;
@@ -3651,7 +3666,7 @@ function accHelpHTML() {
     <li><b>Herald's Horn, Urza's Incubator, Gathering Stone, Cloud Key</b>: the chosen type is the one your deck plays most. The "Click here to change the type" link lets you pick another one.</li>
     <li><b>Mox Opal, Mox Amber, Mox Jasper</b>: counted only when their condition is met (3 artifacts in play, artifact lands included; a legendary creature or planeswalker; a Dragon). For that, the tool also puts into play, with the mana left, the cheap permanents of the hand that meet it. It is an approximation.</li>
     <li><b>Glistening Sphere</b>: enters tapped, makes mana from the turn after it arrives. One mana of any colour; in a poison deck (toxic, infect…), three mana of a single colour in half the games.</li>
-    <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b>: one {G}, or {G}{G}{G}{G} / {G}{G} (Ferocious) on the turns a creature of power 4 or more is in play. For that, the tool also casts the creatures of power 4+ from the hand with the mana left (printed power: variable powers do not count).</li>
+    <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b>: one {G}, or {G}{G}{G}{G} / {G}{G} (Ferocious) on the turns a creature of power 4 or more is in play. For that, the tool also casts the creatures of power 4+ from the hand with the mana left (printed power; for a variable power, tick the box in the creature's opened row).</li>
     <li><b>Legendary cards</b>: only one copy of a name counts in play, a second one never adds mana.</li></ul>
     <h3>How it is computed</h3><ul>
     <li>Each turn, the tool checks the spells first, then casts the ramp cards in hand, cheapest first, with that turn's mana and if the colours allow it.</li>
@@ -3677,7 +3692,7 @@ function accHelpHTML() {
     <li><b>Herald's Horn, Urza's Incubator, Gathering Stone, Cloud Key</b> : le type choisi est celui que votre deck joue le plus. Le lien « Cliquez ici pour modifier le type » permet d'en choisir un autre.</li>
     <li><b>Mox Opal, Mox Amber, Mox Jasper</b> : comptés seulement quand leur condition est remplie (3 artefacts en jeu, terrains-artefacts compris ; une créature légendaire ou un planeswalker ; un Dragon). Pour ça, l'outil pose aussi en jeu, avec le mana qui reste, les permanents bon marché de la main qui remplissent la condition. C'est une approximation.</li>
     <li><b>Glistening Sphere</b> : arrive engagée, donne du mana dès le tour qui suit son arrivée. Un mana de n'importe quelle couleur ; dans un deck poison (toxic, infect…), trois mana d'une seule couleur une partie sur deux.</li>
-    <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b> : un {G}, ou {G}{G}{G}{G} / {G}{G} (Ferocious) les tours où une créature de force 4 ou plus est en jeu. Pour ça, l'outil pose aussi les créatures de force 4+ de la main avec le mana qui reste (force imprimée : les forces variables ne comptent pas).</li>
+    <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b> : un {G}, ou {G}{G}{G}{G} / {G}{G} (Ferocious) les tours où une créature de force 4 ou plus est en jeu. Pour ça, l'outil pose aussi les créatures de force 4+ de la main avec le mana qui reste (force imprimée ; pour une force variable, cochez la case dans la ligne dépliée de la créature).</li>
     <li><b>Cartes légendaires</b> : un seul exemplaire du même nom compte en jeu, un deuxième n'ajoute jamais de mana.</li></ul>
     <h3>Comment c'est calculé</h3><ul>
     <li>À chaque tour, l'outil vérifie d'abord les sorts, puis lance les cartes d'accélération de la main, la moins chère d'abord, avec le mana du tour et si les couleurs le permettent.</li>
@@ -3965,6 +3980,8 @@ function toggleRow(idx) {
 }
 $('#out').addEventListener('keydown', e => { const tr = e.target.closest('tr.sp'); if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleRow(+tr.dataset.spell); } });
 $('#out').addEventListener('change', e => {
+  const pf = e.target.closest('input[data-p4f]'); // 4.47
+  if (pf) { if (pf.checked) p4f.add(pf.dataset.p4f); else p4f.delete(pf.dataset.p4f); store.set('p4f', [...p4f]); run(); return; }
   const x = e.target.closest('input[data-excl]');
   if (x) { if (x.checked) excluded.add(x.dataset.excl); else excluded.delete(x.dataset.excl); store.set('excl', [...excluded]); run(); return; }
   const s = e.target.closest('select[data-land]'); if (!s) return;
@@ -3974,7 +3991,7 @@ $('#out').addEventListener('change', e => {
 });
 /* ---------- 4.35: my decks (saved on this device with their settings), export/import, share code and link ---------- */
 // settings kept with each deck: the same keys the page already keeps between visits
-const SNAP = ['deck', 'ov', 'draw', 'x', 'mdfc', 'mul', 'mmin', 'mmax', 'mfree', 'acc', 'accIgn', 'accType', 'excl', 'urgent', 'locked', 'cmdPick', 'famPreset', 'fam', 'domStar', 'pauper', 'famP'];
+const SNAP = ['deck', 'ov', 'draw', 'x', 'mdfc', 'mul', 'mmin', 'mmax', 'mfree', 'acc', 'accIgn', 'accType', 'excl', 'urgent', 'locked', 'cmdPick', 'famPreset', 'fam', 'domStar', 'pauper', 'famP', 'p4f'];
 const SHARE_URL = 'https://youdontknowmu.github.io/munabase/';
 function snapshot() {
   const s = {};
@@ -4002,7 +4019,7 @@ function cleanSnap(s) {
   if (s.mmax !== undefined) o.mmax = clampN(s.mmax, 0, 7, 5);
   if (s.mfree !== undefined) o.mfree = !!s.mfree;
   if (s.acc !== undefined) o.acc = !!s.acc;
-  for (const k of ['accIgn', 'excl', 'urgent', 'locked']) if (s[k] !== undefined) o[k] = strArr(s[k]);
+  for (const k of ['accIgn', 'excl', 'urgent', 'locked', 'p4f']) if (s[k] !== undefined) o[k] = strArr(s[k]);
   if (s.accType !== undefined) { const t = {}; for (const [k, v] of Object.entries(plainObj(s.accType))) if (typeof v === 'string') t[k] = v; o.accType = t; }
   if (typeof s.cmdPick === 'string') o.cmdPick = s.cmdPick;
   if (typeof s.famPreset === 'string') o.famPreset = PRESETS[s.famPreset] ? s.famPreset : 'custom';
@@ -4030,7 +4047,7 @@ function applySnap(s) {
   $('#mmin').value = g('mmin', 2); $('#mmax').value = g('mmax', 4); $('#mfree').checked = g('mfree', true);
   $('#acc').checked = g('acc', true);
   refill(accIgn, g('accIgn', [])); accIgn.chosen = g('accType', {}); accTypeOpen = null;
-  refill(excluded, g('excl', [])); refill(urgent, g('urgent', [])); refill(locked, g('locked', []));
+  refill(excluded, g('excl', [])); refill(p4f, g('p4f', [])); refill(urgent, g('urgent', [])); refill(locked, g('locked', []));
   $('#cmdPick').innerHTML = ''; // rebuilt from the saved choice at the next analysis
   famPauper = false; famPreset = g('famPreset', 'mid'); famPrefs = famFrom(g('fam', null)); famFixBasics();
   store.set('famPreset', famPreset); store.set('fam', famPrefs); famDirty = false;
