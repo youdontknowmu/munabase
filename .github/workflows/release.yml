@@ -1,0 +1,26 @@
+# Crée la release GitHub (tag vX, titre « Manabase X », texte releases/vX.md, APK joint)
+# dès qu'une fusion sur main change le numéro de version (version.json). Rien à faire à la main.
+# Peut aussi être lancé depuis l'onglet Actions (« Run workflow »). Ne recrée jamais une release existante.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [version.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version version.json)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "La release v$V existe déjà."; exit 0; fi
+          NOTES="releases/v$V.md"
+          [ -f "$NOTES" ] || { echo "Manabase $V" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          cp "versions/Manabase-$V.apk" Manabase.apk 2>/dev/null || true
+          gh release create "v$V" Manabase.apk --title "Manabase $V" --notes-file "$NOTES" --target "$GITHUB_SHA"
