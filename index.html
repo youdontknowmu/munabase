@@ -136,7 +136,7 @@ details.fblk>summary h3{margin:8px 0}details.fblk>summary::before{content:'›';
 .upd{margin:4px max(4vw,16px) 8px;padding:10px 14px;border:1px solid var(--acc);border-radius:8px;background:var(--panel);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px}
 .upd a{color:var(--acc)}.upd .btns{display:flex;gap:8px;margin-left:auto;flex-shrink:0}.upd small{flex-basis:100%;color:var(--mute);font-size:13px}
 .upd button{white-space:nowrap;flex-shrink:0;border:1px solid var(--acc);border-radius:8px;padding:0 14px;min-height:40px;font:600 14px Inter;cursor:pointer;background:none;color:var(--acc)}
-.upd button.ugo{background:var(--acc);color:#fff}.upd button:disabled{opacity:.6;cursor:default}
+.upd button.ugo{background:var(--acc);color:#fff}.upd a.ugo{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid var(--acc);border-radius:8px;padding:0 14px;min-height:40px;font:600 14px Inter;background:var(--acc);color:#fff;text-decoration:none}.upd button:disabled{opacity:.6;cursor:default}
 .lang{position:absolute;top:14px;right:max(4vw,16px)}.lang button{padding:4px 10px;min-height:30px;font-size:13px}header{position:relative}
 .foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 16px 28px}.foot a{color:var(--acc)}
 .fam{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:6px}
@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.49</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.49.1</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -2552,28 +2552,22 @@ document.body.dataset.step = 'deck';
    Moxfield has no official API — this relies on its internal endpoint and may stop working. */
 const APP = /ManabaseApp/.test(navigator.userAgent) || !!window.MANABASE_MOXTEST;
 if (!/ManabaseApp/.test(navigator.userAgent)) $('#getapk').hidden = false;
-/* 4.28: Android app only. At each launch, read version.json in the GitHub repository; if a newer APK exists,
-   a bar offers to download it inside the app, then Android's installer opens (one tap to confirm). */
-if (window.ManabaseApp && ManabaseApp.update) (async () => {
+/* 4.28: Android app only. At each launch, read version.json in the GitHub repository; if a newer APK exists, a bar
+   offers it. 4.49.1: the APK is downloaded by the browser (the app no longer installs anything itself: Play Protect
+   blocked that), the player opens the downloaded file to install it. */
+if (window.ManabaseApp && ManabaseApp.versionCode) (async () => {
   let v;
   try {
     const r = await fetch('https://raw.githubusercontent.com/youdontknowmu/munabase/main/version.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return; v = await r.json();
   } catch (e) { return; } // offline: nothing to show
   if (!v || !(+v.versionCode > ManabaseApp.versionCode()) || !/^https:\/\/github\.com\/youdontknowmu\/munabase\//.test(v.apk || '')) return;
-  const bar = $('#updBar'), NOTE = tt('La première fois, Android vous demande d\'autoriser Manabase à installer des applications : c\'est normal, il suffit de l\'activer une fois. Vos réglages sont conservés.', 'The first time, Android asks you to allow Manabase to install apps: that is expected, you only turn it on once. Your settings are kept.');
+  const bar = $('#updBar'), NOTE = tt('Le navigateur télécharge l\'APK : ouvrez-le ensuite (notification ou Téléchargements) et touchez « Mettre à jour ». Vos réglages sont conservés.', 'Your browser downloads the APK: then open it (notification or Downloads) and tap "Update". Your settings are kept.');
   bar.innerHTML = `<span>📲 ${tt('Nouvelle version', 'New version')} <b>${esc(v.version)}</b> ${tt('disponible', 'available')} · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md">${tt('Quoi de neuf ?', 'What\'s new?')}</a></span>
-    <span class="btns"><button type="button" class="ugo" id="updGo">${tt('Mettre à jour', 'Update')}</button><button type="button" id="updLater">${tt('Plus tard', 'Later')}</button></span>
+    <span class="btns"><a class="ugo" id="updGo" href="${esc(v.apk)}" role="button">${tt('Télécharger', 'Download')}</a><button type="button" id="updLater">${tt('Plus tard', 'Later')}</button></span>
     <small id="updMsg">${NOTE}</small>`;
   bar.hidden = false;
   $('#updLater').onclick = () => { bar.hidden = true; };
-  $('#updGo').onclick = () => { $('#updGo').disabled = true; $('#updMsg').textContent = tt('Téléchargement…', 'Downloading…'); ManabaseApp.update(v.apk); };
-  window.mbUpd = (k, x) => {
-    const msg = $('#updMsg');
-    if (k === 'p') msg.textContent = tt('Téléchargement… ', 'Downloading… ') + (x >= 0 ? x + ' %' : '');
-    else if (k === 'ok') { $('#updGo').disabled = false; $('#updGo').textContent = tt('Réinstaller', 'Install again'); msg.textContent = tt('L\'installation s\'ouvre : touchez « Mettre à jour ». ', 'The installer is opening: tap "Update". ') + NOTE; }
-    else { $('#updGo').disabled = false; msg.innerHTML = esc(tt('Le téléchargement n\'a pas abouti. Réessayez, ou ', 'The download did not finish. Try again, or ')) + `<a href="${esc(v.apk)}">${tt('téléchargez l\'APK avec le navigateur', 'download the APK with your browser')}</a>.`; }
-  };
 })();
 async function importMoxfield(url) {
   const msg = $('#moxmsg'); msg.hidden = false;
