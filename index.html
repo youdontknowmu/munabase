@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.49.1</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.50</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -1804,6 +1804,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const capOk = (op, cls) => excess(withOps([op], cls ? [cls] : null)) <= Math.max(0, excess(st));
     // 4.27: family-wide caps (cfg.caps = { famId: { max, names } }, original duals): no more lands of a family once its total is reached
     const famFull = c => { const k = c.capFam && cfg.caps && cfg.caps[c.capFam]; return !!k && k.names.reduce((a, n) => a + (S.qty[n] || 0), 0) >= k.max; };
+    // 4.50: a full family can still swap one of its lands for another, when there is one to take out
+    const capSwapOk = c => { const k = cfg.caps[c.capFam]; return k.names.some(n => n !== c.name && S.qty[n] > 0 && !locked.has(n)); };
     let evals = 0;
     /* 4.23: quick first pass. Up to 9 families can be checked; when a colour combination has more than cfg.preKeep
        candidates, each one is tried once on fewer hands (in place of a spell, same hands for all) and only the preKeep
@@ -1867,14 +1869,58 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         }
       }
     }
+    /* 4.50: a list over a family's total cap (fetchlands, original duals): before the usual search, one land of the
+       family at a time goes out (never a 🔒 one), each time the swap that costs least: the 3 removals of the family that
+       cost least × the 3 best lands outside the family (in place of a spell, quick run), on full runs. Nothing happens
+       when no family is over its cap. */
+    if (cfg.caps && !cfg.init) {
+      const tot = K => K.names.reduce((a, n) => a + (S.qty[n] || 0), 0);
+      for (const [fam, K] of Object.entries(cfg.caps)) {
+        while (tot(K) > K.max) {
+          const { counts } = stateCounts(r, st);
+          const cur = sc(st, screen); evals++; yield { round: 0, evals, phase: 'cap' };
+          const rem = [];
+          for (let i = 0; i < counts.length; i++) {
+            if (counts[i] <= 0) continue;
+            const names = i < nb ? base[i].members.map(m => r.lands[m].name) : [S.addedNames[i - nb]];
+            const n = names.filter(x => K.names.includes(x) && S.qty[x] > 0 && !locked.has(x)).sort((a, b) => S.qty[b] - S.qty[a])[0]; if (!n) continue;
+            rem.push([i, n, sc(withOps([[i, nb + st.added.length]], [colourless()]), screen) - cur]); evals++; yield { round: 0, evals, phase: 'cap' };
+          }
+          const addG = [];
+          for (const c of cfg.cands.filter(c => c.capFam !== fam && !K.names.includes(c.name) && !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)) && !famFull(c))) {
+            const [k, cls] = idxOf(c);
+            addG.push([c, cur - sc(withOps([[-1, k]], cls ? [cls] : null), screen)]); evals++; yield { round: 0, evals, phase: 'cap' };
+          }
+          rem.sort((a, b) => a[2] - b[2]); addG.sort((a, b) => b[1] - a[1]);
+          let best = null;
+          for (const [c] of addG.slice(0, 3)) {
+            const [k, cls] = idxOf(c);
+            for (const [i, n] of rem.filter(([i, n]) => capOk([i, k], cls)).slice(0, 3)) {
+              const v = sc(withOps([[i, k]], cls ? [cls] : null), full); evals++; yield { round: 0, evals, phase: 'cap' };
+              if (!best || v < best.sc) best = { c, i, n, k, cls, sc: v };
+            }
+          }
+          if (!best) break; // only 🔒 lands of the family left, or nothing to put in
+          const curF = sc(st, full); evals++;
+          if (best.cls) { st.added.push(best.cls); S.addedNames.push(best.c.name); candIdx[best.c.name] = best.k; }
+          st.ops.push([best.i, best.k]);
+          S.qty[best.n]--; S.qty[best.c.name] = (S.qty[best.c.name] || 0) + 1;
+          removed.add(best.n); added.add(best.c.name);
+          S.steps.push({ out: best.n, in: best.c.name, gain: curF - best.sc, capped: true });
+        }
+      }
+    }
     for (let round = 0; round < (cfg.maxRounds || 12); round++) {
       const { counts } = stateCounts(r, st), stCls = stateClasses(r, st);
       const cur = sc(st, screen); evals++; yield { round, evals, phase: 'screen' };
-      const cands = cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)) && !famFull(c));
+      /* 4.50: a land of a capped family whose total is reached (fetches, original duals) stays a candidate, but only to
+         replace a land of the same family (Flooded Strand → Windswept Heath once new lands change the best targets),
+         even one the optimiser put in itself. Nothing changes when no family is at its cap. */
+      const cands = cfg.cands.filter(c => !removed.has(c.name) && (S.qty[c.name] || 0) < (c.basic ? 99 : Math.min(maxCopies, c.max || 99)) && (!famFull(c) || capSwapOk(c)));
       const addG = [];
       for (const c of cands) {
         const [k, cls] = idxOf(c);
-        if (!capOk([-1, k], cls)) continue;
+        if (!famFull(c) && !capOk([-1, k], cls)) continue;
         addG.push([c, cur - sc(withOps([[-1, k]], cls ? [cls] : null), screen)]); evals++; yield { round, evals, phase: 'screen' };
       }
       const rem = [];
@@ -1884,7 +1930,20 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         const n = nameOut(i); if (!n || added.has(n)) continue;
         rem.push([i, n, sc(withOps([[i, nb + st.added.length]], [colourless()]), screen) - cur]); evals++; yield { round, evals, phase: 'screen' };
       }
-      addG.sort((a, b) => b[1] - a[1]); rem.sort((a, b) => a[2] - b[2]);
+      // 4.50: removals for the swaps inside a full family: its lands only, those the optimiser put in included
+      const remF = [], fullCaps = cfg.caps ? Object.values(cfg.caps).filter(k => k.names.reduce((a, n) => a + (S.qty[n] || 0), 0) >= k.max) : [];
+      if (fullCaps.length && cands.some(c => famFull(c))) {
+        const inFull = n => fullCaps.some(k => k.names.includes(n));
+        for (let i = 0; i < counts.length; i++) {
+          if (counts[i] <= 0) continue;
+          const names = i < nb ? base[i].members.map(m => r.lands[m].name) : [S.addedNames[i - nb]];
+          const n = names.filter(x => inFull(x) && S.qty[x] > 0 && !locked.has(x)).sort((a, b) => S.qty[b] - S.qty[a])[0]; if (!n) continue;
+          const same = rem.find(x => x[0] === i && x[1] === n);
+          if (same) { remF.push(same); continue; }
+          remF.push([i, n, sc(withOps([[i, nb + st.added.length]], [colourless()]), screen) - cur]); evals++; yield { round, evals, phase: 'screen' };
+        }
+      }
+      addG.sort((a, b) => b[1] - a[1]); rem.sort((a, b) => a[2] - b[2]); remF.sort((a, b) => a[2] - b[2]);
       const curF = sc(st, full); evals++;
       let best = null;
       // the topAdd best candidates that can be paired (4.20: a fetch that would leave too few targets is skipped
@@ -1894,13 +1953,15 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const thr = Math.max(cfg.minGain || 0.5, 0.002 * curF), tried = new Set();
       const passes = [[cfg.topAdd || 5, cfg.topRem || 5]]; if (cfg.wide) passes.push([cfg.wideAdd || 12, cfg.wideRem || 6]); // "reinforced" option
       for (const [TA, TR] of passes) {
-        let pairedAdds = 0;
+        let pairedAdds = 0, swAdds = 0;
         for (const [c] of addG) {
-          if (pairedAdds >= TA) break;
+          const sw = famFull(c); // 4.50: swap inside a full family (its own 3 places, not one of the topAdd places)
+          if (sw ? swAdds >= 3 : pairedAdds >= TA) continue;
           const [k, cls] = idxOf(c);
-          const rems = rem.filter(([i, n]) => n !== c.name && capOk([i, k], cls)).slice(0, TR);
+          const K = sw && cfg.caps[c.capFam];
+          const rems = (sw ? remF.filter(([i, n]) => K.names.includes(n)) : rem).filter(([i, n]) => n !== c.name && capOk([i, k], cls)).slice(0, TR);
           if (!rems.length) continue;
-          pairedAdds++;
+          if (sw) swAdds++; else pairedAdds++;
           for (const [i, n] of rems) {
             if (tried.has(c.name + '|' + i)) continue; tried.add(c.name + '|' + i);
             const v = sc(withOps([[i, k]], cls ? [cls] : null), full); evals++; yield { round, evals, phase: 'pairs' };
@@ -2364,7 +2425,11 @@ function tribalHTML(r) {
   const head = `👥 <b>${tt(`${r.tribeCount} créatures sur ${r.creN}`, `${r.tribeCount} creatures out of ${r.creN}`)}</b> ${tt('de type', 'of type')} ${T}${picked ? ' ' + tt('(choisi)', '(chosen)') : ''} : `;
   const body = q.on ? famOnTxt('tribal', 'Unclaimed Territory (Terra Nullius)')
     : `${tt('essayer Unclaimed Territory (Terra Nullius) ?', 'try Unclaimed Territory?')} ${famAskBtn('tribal')}<br><small class="note">${tt(`Incolore, ou toutes les couleurs pour vos créatures ${esc(ctypeWord(r.tribe))}. Gardée seulement si elle aide.`, `Colourless, or any colour for your ${esc(r.tribe)} creatures. Kept only if it helps.`)}</small>`;
-  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body} ${tribePick(r)}</div>`;
+  // 4.50: Cavern of Souls just under, same calculation (tried before Unclaimed Territory when both are checked)
+  const qc = famPrefs.find(x => x.id === 'cavern');
+  const cav = !qc ? '' : '<br>' + (qc.on ? famOnTxt('cavern', 'Cavern of Souls')
+    : `${tt('et Cavern of Souls ?', 'and Cavern of Souls?')} ${famAskBtn('cavern')}<br><small class="note">${tt("Même calcul, l'effet anti-contresort en plus (non compté). Passe devant Terra Nullius si les deux sont cochées.", "Same calculation, plus the \"can't be countered\" part (not counted). Comes before Unclaimed Territory when both are checked.")}</small>`);
+  return `<div class="warn aff" style="border-left-color:var(--acc)">${head}${body}${cav} ${tribePick(r)}</div>`;
 }
 // 4.43: snow deck (4+ copies of cards that use {S} or count snow permanents, r.snowN; Commander too): an alert in step ③
 // turns the list's basics into snow-covered ones and imposes at least N snow duals (Commander: snow lands only proposed)
@@ -2411,7 +2476,7 @@ function renderFam() {
   const HEAD = {
     untap: [tt('Dégagées ou dégagées sous conditions', 'Untapped, or untapped under conditions'), ''],
     tap: [tt('Engagées', 'Tapped'), famPauper ? tt("En Pauper, toutes cochées d'office : l'optimiseur décide combien en jouer (il ne compte que le mana, pas la vie ou le scry). 📌 pour en imposer un nombre.", 'In Pauper, all checked by default: the optimiser decides how many to play (it only counts mana, not life or scry). 📌 to impose a number of them.') : tt("Rien de coché d'office. Le calcul ne compte que le mana, pas l'effet (vie, scry, surveil…) : face aux dégagées, elles ne seraient presque jamais proposées. Une famille engagée cochée est donc imposée (📌) : réglez combien d'exemplaires l'optimiseur doit en jouer.", "Nothing checked by default. The calculation only counts mana, not the effect (life, scry, surveil…): against untapped lands, they would hardly ever be suggested. So a checked tapped family is imposed (📌): set how many copies the optimiser must play.") + ` <button type="button" class="qm" data-help="imp" aria-label="${tt('Aide : imposer une famille', 'Help: impose a family')}">?</button>`],
-    fetch: [tt('Fetchs', 'Fetches'), famPauper ? tt("Elles vont chercher une basique de votre liste, qui arrive engagée. Toujours testées si cochées, sans compter dans les 9, et seulement si votre liste a des basiques.", 'They fetch a basic from your list, which enters tapped. Always tested when checked, without counting in the 9, and only if your list has basics.') : tt('Prismatic Vista et Fabled Passage sont toujours testées si cochées, sans compter dans les 9.', 'Prismatic Vista and Fabled Passage are always tested when checked, without counting in the 9.')],
+    fetch: [tt('Fetchs', 'Fetches'), famPauper ? tt("Elles vont chercher une basique de votre liste, qui arrive engagée. Toujours testées si cochées, sans compter dans les 9, et seulement si votre liste a des basiques.", 'They fetch a basic from your list, which enters tapped. Always tested when checked, without counting in the 9, and only if your list has basics.') : tt("Prismatic Vista et Fabled Passage sont toujours testées si cochées, sans compter dans les 9. La vie perdue n'est pas comptée : limitez les fetchlands (au plus N en tout) et Prismatic Vista (au plus N) si besoin.", "Prismatic Vista and Fabled Passage are always tested when checked, without counting in the 9. The life lost is not counted: cap fetchlands (at most N in all) and Prismatic Vista (at most N) if needed.")],
     tri: [tt('Triomes', 'Triomes'), tt('Utilisés dès que le deck a 3 couleurs ou plus, sans compter dans les 9 : sans types en Économique, avec types au-dessus.', 'Used as soon as the deck has 3 colours or more, without counting in the 9: typeless in Budget, with types above.')],
     five: [tt('5 couleurs', '5 colours'), tt("Rarement joués : rien de coché d'office. Toujours testés s'ils sont cochés, sans compter dans les 9, et vous choisissez combien d'exemplaires au plus (1 à 4). Le calcul est souvent optimiste (⚠). Command Tower et Path of Ancestry n'apparaissent qu'avec un deck Commander.", 'Rarely played: nothing checked by default. Always tested when checked, without counting in the 9, and you choose how many copies at most (1 to 4). The calculation is often optimistic (⚠). Command Tower and Path of Ancestry only show with a Commander deck.')],
     basic: ['', ''],
@@ -2434,7 +2499,7 @@ function renderFam() {
       else if (p.on) badge = `<span class="bdg">${tt('toujours testé si coché', 'always tested when checked')}</span>`;
       const prevJ = j > 0, nextJ = j < items.length - 1;
       rows += `<div class="fam${p.on || veiled ? '' : ' off'}${veiled ? ' veiled' : ''}"><input type="checkbox" data-fam="${p.id}" ${p.on ? 'checked' : ''} ${lock || veiled || (p.id === 'basic' && p.on && famNeedBasics()) ? 'disabled' : ''} aria-label="${esc(famLabel(f))}"${lock ? ` title="${tt('Déjà 9 familles cochées', '9 families already checked')}"` : ''}>
-      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${p.on && ['check', 'snarl'].includes(p.id) && famCheckNoTyped() ? `<small class="fwarn">⚠ ${tt(`Elles ont besoin de terrains avec types de base pour arriver dégagées.<br>Avec moins de deux familles <span class="bt">${MTN}</span> cochées, l'optimiseur a surtout les basiques pour les aider.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `They need lands with basic land types to enter untapped.<br>With fewer than two <span class="bt">${MTN}</span> families checked, the optimiser mostly has basics to help them.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</small>` : ''}${p.id === 'basic' && p.on && famNeedBasics() ? `<small class="note" style="display:block;margin-top:4px">${tt('Toujours cochées : vos checklands, snarls ou fetchs en ont besoin.', 'Always checked: your checklands, snarls or fetches need them.')}</small>` : ''}${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && p.on && !f.cmdOnly ? `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${Array.from({ length: limMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === (p.lim || limMax(p.id)) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${p.id === 'dual' ? tt('en tout dans le deck', 'in all in the deck') : tt('exemplaire(s)', 'copy(ies)')}</label></span>` : ''}</div>
+      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${p.on && ['check', 'snarl'].includes(p.id) && famCheckNoTyped() ? `<small class="fwarn">⚠ ${tt(`Elles ont besoin de terrains avec types de base pour arriver dégagées.<br>Avec moins de deux familles <span class="bt">${MTN}</span> cochées, l'optimiseur a surtout les basiques pour les aider.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `They need lands with basic land types to enter untapped.<br>With fewer than two <span class="bt">${MTN}</span> families checked, the optimiser mostly has basics to help them.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</small>` : ''}${p.id === 'basic' && p.on && famNeedBasics() ? `<small class="note" style="display:block;margin-top:4px">${tt('Toujours cochées : vos checklands, snarls ou fetchs en ont besoin.', 'Always checked: your checklands, snarls or fetches need them.')}</small>` : ''}${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && p.on && !f.cmdOnly ? `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${p.id === 'fetch' ? `<option value="0"${p.lim ? '' : ' selected'}>${tt('sans limite', 'no limit')}</option>` : ''}${Array.from({ length: limMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === (p.lim || (p.id === 'fetch' ? 0 : limMax(p.id))) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${FAM_TOTAL.has(p.id) ? tt('en tout dans le deck', 'in all in the deck') : tt('exemplaire(s)', 'copy(ies)')}</label></span>` : ''}</div>
       <div class="mv"><button type="button" data-up="${i}" ${prevJ ? '' : 'disabled'} aria-label="${tt('Monter', 'Move up')}">↑</button><button type="button" data-down="${i}" ${nextJ ? '' : 'disabled'} aria-label="${tt('Descendre', 'Move down')}">↓</button></div>
       ${veiled ? `<div class="veil"><span>${tt('Aucune basique dans votre liste', 'No basic land in your list')}</span> <button type="button" class="qm" data-help="nobasic" aria-label="${tt('Aide : pourquoi grisée', 'Help: why greyed out')}">?</button></div>` : ''}</div>`;
     });
@@ -2520,7 +2585,7 @@ $('#famView').addEventListener('change', e => {
   if (e.target.closest('[data-snowonly]')) { snowOnlyPref = e.target.checked; store.set('snowOnly', snowOnlyPref); renderFam(); famDirty = true; if (snowOnlyPref && last) snowConvert(last.r); return; } // 4.43
   if (e.target.closest('[data-pauper]')) { setPauper(e.target.checked); renderFam(); famDirty = true; return; } // 4.42
   const ls = e.target.closest('[data-lim]');
-  if (ls) { famPrefs.find(x => x.id === ls.dataset.lim).lim = +ls.value; famChanged(); return; }
+  if (ls) { famPrefs.find(x => x.id === ls.dataset.lim).lim = +ls.value || undefined; famChanged(); return; } // 4.50: 0 = no limit
   const ns = e.target.closest('[data-impn]');
   if (ns) { famPrefs.find(x => x.id === ns.dataset.impn).imp = +ns.value; famChanged(); return; }
   const c = e.target.closest('[data-fam]'); if (!c) return;
@@ -2853,9 +2918,10 @@ function domainCandidates(r) {
     if (!always.includes(p.id) && !(ifChecked.includes(p.id) && famTested(p, cmd))) continue;
     for (const n of Object.values(f.map).flat()) {
       const c = Manabase.lookup(DB, n); if (!c || !c.l || out.some(o => o.name === c.n)) continue;
-      if (owned(c.n) >= (p.id === 'basic' ? 99 : cmd ? 1 : 4)) continue;
+      const mx = p.id === 'basic' ? 99 : cmd ? 1 : p.id === 'vista' && p.on ? famLim('vista') : 4; // 4.50: Prismatic Vista's "at most N"
+      if (owned(c.n) >= mx) continue;
       const cls = Manabase.candidateClass(r, c); if (!cls || !cls.types) continue;
-      out.push({ name: c.n, kind: famLabel(f), cls, colors: 'WUBRG'.split('').filter(k => cls.colors & Manabase.COL[k]) });
+      out.push({ name: c.n, kind: famLabel(f), cls, colors: 'WUBRG'.split('').filter(k => cls.colors & Manabase.COL[k]), max: mx, fam: p.id });
     }
   }
   return out;
@@ -2901,8 +2967,8 @@ function startDomComp() {
   const mine = last, r = mine.r;
   if (!r.diag) return;
   const ns = +$('#ns').value, star = !!store.get('domStar', false);
-  const cands = domainCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: !!c.cls.basic && !c.cls.targets }));
-  const cfg = { cands, locked: keepSet(r), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), maxCopies: 4,
+  const cands = domainCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: !!c.cls.basic && !c.cls.targets, max: c.max, capFam: c.fam }));
+  const cfg = { cands, locked: keepSet(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), maxCopies: 4,
     full: Math.min(5000, ns), screen: 1500, topAdd: 5, topRem: 5, maxRounds: 12, dom: { star }, wide: optWide() };
   const gen = Manabase.optimize(r, cfg), C = mine.domc = { gen, running: true, evals: 0, t0: Date.now(), cfg, star };
   C.before = Manabase.runState(r, { added: [], ops: [] }, cfg.full);
@@ -3048,8 +3114,10 @@ const FAMILIES = [
   // 4.45
   { id: 'pillar', label: 'Pillar of the Paruns', note: 'dégagée, toutes les couleurs, mais seulement pour les sorts multicolores (rien pour les autres)', noteEn: 'untapped, any colour, but only for multicoloured spells (nothing for the others)', on: false, map: { '*': ['Pillar of the Paruns'] } },
   { id: 'spire', label: 'Spire of Industry', note: '⚠ calcul un peu optimiste : dégagée, incolore, toutes les couleurs si vous contrôlez un artefact (un artefact-terrain, ou un artefact posé si ⚡ est cochée) ; le PV payé n’est pas compté', noteEn: '⚠ a bit optimistic: untapped, colourless, any colour if you control an artifact (an artifact land, or an artifact cast when ⚡ is checked); the life paid is not counted', on: false, map: { '*': ['Spire of Industry'] } },
-  // 4.49: any colour only for the creatures of the chosen type (Cavern of Souls: same calculation, never suggested)
-  { id: 'tribal', label: 'Unclaimed Territory (Terra Nullius)', note: 'dégagée, incolore ; toutes les couleurs, mais seulement pour vos créatures du type choisi (Cavern of Souls se calcule pareil)', noteEn: 'untapped, colourless; any colour, but only for your creatures of the chosen type (Cavern of Souls works out the same)', on: false, map: { '*': ['Unclaimed Territory'] } },
+  // 4.49: any colour only for the creatures of the chosen type
+  { id: 'tribal', label: 'Unclaimed Territory (Terra Nullius)', note: 'dégagée, incolore ; toutes les couleurs, mais seulement pour vos créatures du type choisi', noteEn: 'untapped, colourless; any colour, but only for your creatures of the chosen type', on: false, map: { '*': ['Unclaimed Territory'] } },
+  // 4.50: Cavern of Souls, same calculation as Unclaimed Territory; tried first when both are checked
+  { id: 'cavern', label: 'Cavern of Souls', note: 'comme Terra Nullius : dégagée, incolore ; toutes les couleurs, mais seulement pour vos créatures du type choisi (l’effet anti-contresort n’est pas compté) · passe devant Terra Nullius si les deux sont cochées', noteEn: 'like Unclaimed Territory: untapped, colourless; any colour, but only for your creatures of the chosen type (the "can\'t be countered" part is not counted) · comes before Unclaimed Territory when both are checked', on: false, map: { '*': ['Cavern of Souls'] } },
   { id: 'tower', label: 'Command Tower', note: 'Commander seulement : dégagée, couleurs de votre commandant', noteEn: "Commander only: untapped, your commander's colours", on: false, cmdOnly: true, map: { '*': ['Command Tower'] } },
   { id: 'ancestry', label: 'Path of Ancestry', note: 'Commander seulement : engagée, couleurs de votre commandant, scry', noteEn: "Commander only: tapped, your commander's colours, scry", on: false, cmdOnly: true, map: { '*': ['Path of Ancestry'] } },
   // 4.42: lands only shown in Pauper mode (pauperOnly), see PAUPER_ORDER (4.43: snow duals shown everywhere)
@@ -3068,7 +3136,7 @@ const PER_COMBO = 9; // 4.23: at most 9 counted families can be checked, all tes
 const OPT_KEEP = 5;  // 4.23: the optimiser keeps the 5 best of them per colour pair after a quick first pass
 /* 4.23: four blocks on screen; arrows move a family inside its block only */
 const FAM_BLOCK = { fetch: 'fetch', vista: 'fetch', fabled: 'fetch', wilds: 'fetch', landscape: 'fetch', panorama: 'fetch', gate: 'tap', campus: 'tap', snow: 'tap', snowc: 'tap', thriving: 'tap', gain: 'tap', temple: 'tap', surveil: 'tap', typed: 'tap', manland: 'tap', bounce: 'tap', artt: 'tap', triome: 'tri', tri: 'tri',
-  conf: 'five', brass: 'five', gem: 'five', exo: 'five', forb: 'five', refl: 'five', pillar: 'five', spire: 'five', tribal: 'five', tower: 'five', ancestry: 'five', basic: 'basic' };
+  conf: 'five', brass: 'five', gem: 'five', exo: 'five', forb: 'five', refl: 'five', pillar: 'five', spire: 'five', tribal: 'five', cavern: 'five', tower: 'five', ancestry: 'five', basic: 'basic' };
 const famBlock = id => FAM_BLOCK[id] || 'untap';
 const BLOCKS = ['untap', 'tap', 'fetch', 'tri', 'five', 'basic'];            // display order
 const BLK_RANK = { untap: 0, fetch: 1, tap: 2, tri: 3, five: 4, basic: 5 };     // preference order on near ties (fetches before tapped lands)
@@ -3140,14 +3208,18 @@ const hasBasics = r => !!(r && r.lands.some(l => l.basic));
 /* 4.24: "Impose" (tapped families and triomes with types): the n best lands of the family for the deck's colours go in
    first, whatever the calculation says (their effect is not measured), then stay like 🔒 lands */
 function famImposable(id) { return famBlock(id) === 'tap' || id === 'triome' || id === 'artu'; }
-function famLimitable(id) { return famBlock(id) === 'five' || id === 'dual'; } // 4.25: cap per land (5-colour lands, original duals)
+function famLimitable(id) { return famBlock(id) === 'five' || FAM_TOTAL.has(id) || id === 'vista'; } // 4.25: cap per land (5-colour lands, original duals) // 4.50: fetchlands (total), Prismatic Vista (per land)
+// 4.27/4.50: families whose cap is a total for the whole family, none by default (original duals, fetchlands)
+const FAM_TOTAL = new Set(['dual', 'fetch']);
 // 4.27: for original duals the cap is a total for the whole family (1 to 20, none by default); 5-colour lands are one card each
-function limMax(id) { return id === 'dual' ? 20 : 4; }
+function limMax(id) { return FAM_TOTAL.has(id) ? 20 : 4; }
 const famLimRaw = id => { const p = famPrefs.find(x => x.id === id); return p && p.lim && famLimitable(id) ? p.lim : null; };
 const famLim = id => Math.min(4, famLimRaw(id) || 4);
 // family-wide caps for the optimiser: { famId: { max, names } }
 function famCaps() {
-  const out = {}; const m = famLimRaw('dual'); if (m && m < limMax('dual')) out.dual = { max: m, names: [...famNames(famById('dual'))] };
+  const out = {};
+  for (const id of FAM_TOTAL) { const m = famLimRaw(id); if (m && (id === 'dual' || (famPrefs.find(x => x.id === id) || {}).on) && (id !== 'dual' || m < limMax(id))) out[id] = { max: m, names: [...famNames(famById(id))] }; } // 4.50: fetchlands too
+  const v = famLimRaw('vista'); if (v && v < 4 && (famPrefs.find(x => x.id === 'vista') || {}).on) out.vista = { max: v, names: [...famNames(famById('vista'))] }; // 4.50: a list with more Vistas than its "at most" gets brought down too
   return out;
 }
 function impMax(id) { return famAutoImp(id) || (famPauper && famBlock(id) === 'tap') ? 12 : 4; } // 4.27: every family imposed by checking it goes up to 12 in all (still 4 copies max per land); triomes 4 // 4.25: artifact decks want more (still 4 copies max per land)
@@ -3186,7 +3258,7 @@ const isCommander = r => r.deckSize + r.parsed.commander.reduce((a, e) => a + e.
 // Commander (99+ cards): every family is tested, no limit, and a land already in the list is never suggested again (singleton).
 const BASIC_FETCH = ['vista', 'fabled', 'wilds', 'landscape', 'panorama']; // 4.42: fetch a basic: only with a basic in the list
 const bitCount = m => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
-function buildCandidates(r, combos) {
+function buildCandidates(r, combos, noCap) { // noCap (4.50, optimiser): a family at its total cap stays in, for swaps inside the family
   const cmd = isCommander(r), maxCopies = cmd ? 1 : 4;
   const owned = n => { const l = r.lands.find(x => x.name.toLowerCase() === n.toLowerCase()); return l ? l.qty : 0; };
   const out = [];
@@ -3195,7 +3267,7 @@ function buildCandidates(r, combos) {
     if (snowOnly(r) && !c.l.snow) return false; // 4.43: all snow
     const cap = f.id === 'basic' ? 99 : Math.min(maxCopies, famLim(f.id)); // 4.25: 5-colour lands can be capped (1 to 4)
     if (owned(c.n) >= cap) return false;
-    const fc = famCaps()[f.id]; if (fc && fc.names.reduce((a, x) => a + owned(x), 0) >= fc.max) return false; // 4.27: family total reached
+    const fc = famCaps()[f.id]; if (!noCap && fc && fc.names.reduce((a, x) => a + owned(x), 0) >= fc.max) return false; // 4.27: family total reached
     if (out.some(o => o.name === c.n)) return true;
     const cls = Manabase.candidateClass(r, c); if (!cls) return false;
     // 4.42: Landscapes and Panoramas: only those that find 2 colours or more of the list, one per colour set
@@ -3214,7 +3286,9 @@ function buildCandidates(r, combos) {
     }
   }
   // 4.23: Prismatic Vista and Fabled Passage only when the list has a basic to fetch
-  for (const p of fams) { const f = famById(p.id); if (famTested(p, cmd) && f.map['*'] && (cmd || !f.cmdOnly) && (!BASIC_FETCH.includes(f.id) || hasBasics(r))) f.map['*'].forEach(n => tryAdd(n, f)); }
+  const famsX = fams.slice(), iC = famsX.findIndex(p => p.id === 'cavern'), iT = famsX.findIndex(p => p.id === 'tribal'); // 4.50: Cavern of Souls before Unclaimed Territory (same calculation: the first one wins the tie)
+  if (iC > iT && iT >= 0) famsX.splice(iT, 0, famsX.splice(iC, 1)[0]);
+  for (const p of famsX) { const f = famById(p.id); if (famTested(p, cmd) && f.map['*'] && (cmd || !f.cmdOnly) && (!BASIC_FETCH.includes(f.id) || hasBasics(r))) f.map['*'].forEach(n => tryAdd(n, f)); }
   return out;
 }
 function combosOf(cols, touch) {
@@ -3346,8 +3420,8 @@ function snowBas(r) {
   const B = listBasics(r); if (B.nPlain) return false; if (B.nSnow) return true;
   const p = famPrefs.find(x => x.id === 'snow'); return isSnowDeck(r) && !!(p && p.on);
 }
-function deckCandidates(r) {
-  return buildCandidates(r, combosOf(r.diag ? r.diag.need : []));
+function deckCandidates(r, noCap) {
+  return buildCandidates(r, combosOf(r.diag ? r.diag.need : []), noCap);
 }
 function pickCandidate(r, top) {
   if (!top.length) return null;
@@ -3502,7 +3576,7 @@ const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
-  const cands = deckCandidates(r).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max, capFam: c.fam }));
+  const cands = deckCandidates(r, true).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max, capFam: c.fam }));
   return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), maxCopies: cmd ? 1 : 4,
     full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide(),
     preKeep: cmd ? 0 : OPT_KEEP,
@@ -3630,7 +3704,7 @@ function optBody() {
   }
   const res = O.res, st = res.state, before = O.before, after = res.p, cut = st.cut || {};
   const named = n => `<b style="color:var(--ink)">${esc(n)}</b>`;
-  const steps = st.steps.map(x => x.add61 ? `<li>+1 × ${named(x.in)} <small class="note" style="margin:0">${tt('en 61<sup>e</sup> carte', 'as a 61st card')}</small></li>` : x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}${x.forced ? ` <small class="note" style="margin:0">📌 ${tt('imposé', 'imposed')}</small>` : ''}</li>`).join('');
+  const steps = st.steps.map(x => x.add61 ? `<li>+1 × ${named(x.in)} <small class="note" style="margin:0">${tt('en 61<sup>e</sup> carte', 'as a 61st card')}</small></li>` : x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}${x.forced ? ` <small class="note" style="margin:0">📌 ${tt('imposé', 'imposed')}</small>` : x.capped ? ` <small class="note" style="margin:0">${tt('au-delà du « au plus »', 'over the "at most"')}</small>` : ''}</li>`).join('');
   const delta = optDelta(st), outs = Object.entries(delta).filter(([, v]) => v < 0), ins = Object.entries(delta).filter(([, v]) => v > 0);
   const sb = Manabase.optScore(r, before, O.cfg.urgent, cut), sa = res.score; // same cards counted on both sides
   const rows = r.spells.filter(s => s.mv > 0 && !s.domain).sort((a, b) => (urgent.has(b.name) - urgent.has(a.name)) || (before[a.idx] || 0) - (before[b.idx] || 0)).map(s => {
@@ -3787,6 +3861,7 @@ const HELP = {
     <li><b>Four blocks</b>: untapped (or untapped under conditions), tapped, fetches, triomes. The arrows move a family inside its block; that order only settles near ties. Between blocks, untapped lands come first, then fetches, then tapped lands.</li>
     <li><b>Tapped lands</b> are never checked by default: check them if you play them for their effect.</li>
     <li><b>Prismatic Vista, Fabled Passage and triomes</b> don't count in the 9 and are always tested when checked. Vista and Passage are greyed out when your list has no basic land. Triomes only matter from 3 colours.</li>
+    <li><b>At most N</b>: fetchlands and original duals can be capped in all (Prismatic Vista and 5-colour lands, per card). Once the cap is reached, the optimiser still swaps one land of the family for a better one (one fetch for another when new lands change the best targets).</li>
     <li><b>Optimiser</b>: when more than 5 checked families have a land for a pair, a quick first sort keeps the 5 best before the usual search.</li>
     <li><b>📌 Impose</b>: a checked tapped or artifact-land family is imposed, the optimiser plays the chosen number (1 to 12, never more than 4 of the same land) whatever the calculation says, for their effect. Triomes with types keep a 📌 button. See the "?" of the tapped block.</li>
     <li><b>5 colours</b> (Mana Confluence, Gemstone Mine…): a block of their own, nothing checked by default, outside the 9. Command Tower and Path of Ancestry only show in Commander.</li>
@@ -3797,6 +3872,7 @@ const HELP = {
     <li><b>Quatre blocs</b> : dégagées (ou dégagées sous conditions), engagées, fetchs, triomes. Les flèches déplacent une famille dans son bloc ; cet ordre ne sert qu'à départager deux terrains presque à égalité. Entre les blocs, les dégagées passent d'abord, puis les fetchs, puis les engagées.</li>
     <li><b>Les terrains engagés</b> ne sont jamais cochés d'office : cochez-les si vous les jouez pour leur effet.</li>
     <li><b>Prismatic Vista, Fabled Passage et les triomes</b> ne comptent pas dans les 9 et sont toujours testés s'ils sont cochés. Vista et Passage sont grisées quand votre liste n'a aucune basique. Les triomes ne servent qu'à partir de 3 couleurs.</li>
+    <li><b>Au plus N</b> : les fetchlands et les duals originales peuvent être plafonnées en tout (Prismatic Vista et les 5 couleurs, par carte). Plafond atteint, l'optimiseur échange encore un terrain de la famille contre un meilleur (une fetch contre une autre quand de nouveaux terrains changent les meilleures cibles).</li>
     <li><b>Optimiseur</b> : quand plus de 5 familles cochées ont un terrain pour une paire, un premier tri rapide garde les 5 meilleures avant la recherche habituelle.</li>
     <li><b>📌 Imposer</b> : une famille engagée ou d'artefacts-terrains cochée est imposée, l'optimiseur en joue le nombre choisi (1 à 12, jamais plus de 4 d'un même terrain) quoi que dise le calcul, pour leur effet. Les triomes avec types gardent un bouton 📌. Voir le « ? » du bloc des engagées.</li>
     <li><b>5 couleurs</b> (Mana Confluence, Gemstone Mine…) : un bloc à part, rien de coché d'office, hors des 9. Command Tower et Path of Ancestry n'apparaissent qu'en Commander.</li>
