@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.50 / What's new
+## ✨ Nouveautés de la version 4.50.1 / What's new
 
-**Cavern of Souls** et **plafonds des fetchs**. (1) Nouvelle ligne « Cavern of Souls » dans le bloc 5 couleurs, juste sous Unclaimed Territory (Terra Nullius), décochée, avec « au plus N » (1 à 4) : même calcul que Terra Nullius (toutes les couleurs pour les créatures du type choisi, l'effet anti-contresort n'est pas compté) ; si les deux sont cochées, Cavern passe devant (testée la première, elle gagne le départage). L'alerte 👥 de l'étape ③ propose aussi Cavern sous Terra Nullius. (2) Fetchlands : « au plus N en tout dans le deck » (sans limite par défaut, 1 à 20), comme les duals originales ; Prismatic Vista : son propre « au plus N » (1 à 4). La vie perdue n'étant pas comptée, l'optimiseur aimait beaucoup les fetchs. (3) Optimiseur (et compromis domaine) : une liste au-dessus d'un plafond de famille (fetchs, duals originales, Prismatic Vista) est d'abord ramenée au plafond, un terrain à la fois, par l'échange qui coûte le moins (étape « au-delà du « au plus » ») ; plafond atteint, un terrain de la famille peut encore être échangé contre un autre de la même famille (une fetch contre une meilleure quand de nouveaux terrains changent les cibles), y compris un terrain que l'optimiseur avait lui-même ajouté (`capSwapOk`, `remF`, 3 essais par tour en plus des 5 habituels). La règle « jamais plus de fetchs que de cibles » reste. Sans plafond réglé : résultats strictement identiques à la 4.49.1 (8 scénarios d'optimiseur sur 6 decks, mêmes échanges, même coût, même nombre de simulations).
+**Correctif** : avec un réglage de familles personnalisé enregistré contenant un « au plus » (5 couleurs, duals originales, fetchs), la 4.50 plantait au chargement (« Cannot access 'famPrefs' before initialization » à l'analyse) : la liste des familles à plafond total était une constante déclarée plus bas que sa première utilisation au chargement. Elle est devenue une fonction (`famTotal`). Calculs inchangés.
 
 ---
 
