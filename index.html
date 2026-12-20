@@ -1892,10 +1892,14 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             addG.push([c, cur - sc(withOps([[-1, k]], cls ? [cls] : null), screen)]); evals++; yield { round: 0, evals, phase: 'cap' };
           }
           rem.sort((a, b) => a[2] - b[2]); addG.sort((a, b) => b[1] - a[1]);
-          let best = null;
-          for (const [c] of addG.slice(0, 3)) {
+          let best = null, tried = 0;
+          // 4.51: the 3 best lands that can go in: a fetch that would leave too few targets is skipped instead of using
+          // up a place (a deck full of fetches losing a triome could otherwise find nothing and stay over its cap)
+          for (const [c] of addG) {
+            if (tried >= 3) break;
             const [k, cls] = idxOf(c);
-            for (const [i, n] of rem.filter(([i, n]) => capOk([i, k], cls)).slice(0, 3)) {
+            const ok = rem.filter(([i, n]) => capOk([i, k], cls)).slice(0, 3); if (!ok.length) continue; tried++;
+            for (const [i, n] of ok) {
               const v = sc(withOps([[i, k]], cls ? [cls] : null), full); evals++; yield { round: 0, evals, phase: 'cap' };
               if (!best || v < best.sc) best = { c, i, n, k, cls, sc: v };
             }
@@ -2959,7 +2963,7 @@ function domCompBody() {
   const named = n => `<b style="color:var(--ink)">${esc(n)}</b>`;
   const dRow = (lab, d) => `<tr><td>${lab}</td>${[2, 3, 4].map(t => `<td class="n" style="color:${tone(d.types[t][5])}">${pct(d.types[t][5])}</td>`).join('')}</tr>`;
   let h = st.steps.length
-    ? `<p style="margin:0">${tt("Échanges proposés, dans l'ordre :", 'Suggested swaps, in order:')}${C.star ? ` <small class="note" style="margin:0">(${tt('★ domaine', '★ domain')})</small>` : ''}</p><ol>${st.steps.map(x => `<li>1 × ${named(x.out)} → ${named(x.in)}</li>`).join('')}</ol>`
+    ? `<p style="margin:0">${tt("Échanges proposés, dans l'ordre :", 'Suggested swaps, in order:')}${C.star ? ` <small class="note" style="margin:0">(${tt('★ domaine', '★ domain')})</small>` : ''}</p><ol>${st.steps.map(x => `<li>1 × ${named(x.out)} → ${named(x.in)}${x.capped ? ` <small class="note" style="margin:0">${tt('au-delà du « au plus »', 'over the "at most"')}</small>` : ''}</li>`).join('')}</ol>`
     : `<p style="margin:0">${tt("Aucun échange n'améliore le compromis de façon mesurable.", 'No swap improves the compromise measurably.')}</p>`;
   h += `<div class="scroll"><table class="dom"><tr><th>${tt('5 types au…', 'All 5 types on…')}</th><th>T2</th><th>T3</th><th>T4</th></tr>${dRow(tt('avant', 'before'), C.domBefore)}${dRow(tt('après', 'after'), res.dom)}</table></div>`;
   const rows = r.spells.filter(s => s.mv > 0 && !s.domain).sort((a, b) => (urgent.has(b.name) - urgent.has(a.name)) || (before[a.idx] || 0) - (before[b.idx] || 0)).map(s => {
