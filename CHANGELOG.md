@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.51
+
+**Triomes : « au plus N en tout dans le deck »** (étape ③ Budget, ligne Triomes) : sans limite par défaut (résultats strictement identiques à la 4.50.1), 0 à 8, 0 = aucun. Le menu est visible même triomes décochés, car le compromis « Accélérer le domaine » les teste cochés ou non, et le plafond vaut partout : optimiseur, « Créer la manabase », compromis domaine, Commander compris. Même mécanisme que les fetchs de la 4.50 (`famTotal`, `famCaps` même famille décochée, `triLimHTML`) : une liste au-dessus du plafond est d'abord ramenée (étape « au-delà du « au plus » », terrains 🔒 gardés), puis un triome peut encore être échangé contre un autre. Avec 📌 Imposer, le menu ne descend jamais sous le nombre imposé et le nombre imposé ne dépasse jamais le plafond ; avec « au plus 0 », 📌 Imposer est grisé. Rappel « Triomes : au plus N » dans le panneau du compromis domaine, aides « ? » complétées. Les tri-lands sans type ne sont pas concernés. Tests : analyse des 4 decks de référence et deck_zoo, compromis domaine et optimiseur sur deck_zoo sans réglage identiques à la 4.50.1 ; plafonds 0, 1 et 2 respectés (compromis domaine et optimiseur), réglage personnalisé enregistré relu sans erreur.
+
+Télécharger / Download : [Manabase-4.51.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.51.apk)
+
 ## 4.50.1
 
 **Correctif** : avec un réglage de familles personnalisé enregistré contenant un « au plus » (5 couleurs, duals originales, fetchs), la 4.50 plantait au chargement (« Cannot access 'famPrefs' before initialization » à l'analyse) : la liste des familles à plafond total était une constante déclarée plus bas que sa première utilisation au chargement. Elle est devenue une fonction (`famTotal`). Calculs inchangés.
