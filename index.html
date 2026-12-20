@@ -1909,7 +1909,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
           if (best.cls) { st.added.push(best.cls); S.addedNames.push(best.c.name); candIdx[best.c.name] = best.k; }
           st.ops.push([best.i, best.k]);
           S.qty[best.n]--; S.qty[best.c.name] = (S.qty[best.c.name] || 0) + 1;
-          removed.add(best.n); added.add(best.c.name);
+          removed.add(best.n); // 4.51: not marked as added: a land put in only to bring the list down to its cap can go out again later
           S.steps.push({ out: best.n, in: best.c.name, gain: curF - best.sc, capped: true });
         }
       }
