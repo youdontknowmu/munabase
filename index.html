@@ -1914,7 +1914,19 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         }
       }
     }
-    for (let round = 0; round < (cfg.maxRounds || 12); round++) {
+    /* 4.51: clean-up pass. A land put in while a capped family was full (a battle land while 3 triomes were in, at most 3)
+       can stay after a later swap frees a place in the family, because the optimiser never takes out a land it put in.
+       When that happens (a family full at some point, below its cap at the end), up to 4 more rounds run in which the
+       lands it put in can go out again. Nothing changes when no cap is set or no place was freed. */
+    const capTot = K => K.names.reduce((a, n) => a + (S.qty[n] || 0), 0), wasFull = new Set();
+    let cleanup = false;
+    for (let pass = 0; pass < 2; pass++) {
+    if (pass === 1) {
+      if (!cfg.caps || ![...wasFull].some(f => capTot(cfg.caps[f]) < cfg.caps[f].max) || !S.addedNames.some(n => S.qty[n] > 0)) break;
+      cleanup = true;
+    }
+    for (let round = 0; round < (pass ? 4 : cfg.maxRounds || 12); round++) {
+      if (cfg.caps) for (const [f, K] of Object.entries(cfg.caps)) if (capTot(K) >= K.max) wasFull.add(f);
       const { counts } = stateCounts(r, st), stCls = stateClasses(r, st);
       const cur = sc(st, screen); evals++; yield { round, evals, phase: 'screen' };
       /* 4.50: a land of a capped family whose total is reached (fetches, original duals) stays a candidate, but only to
@@ -1931,7 +1943,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       for (let i = 0; i < counts.length; i++) {
         if (counts[i] <= 0) continue;
         if (!(stCls[i].colors & 31) && !stCls[i].cond && !stCls[i].flt) continue; // utility lands that make no coloured mana are never taken out
-        const n = nameOut(i); if (!n || added.has(n)) continue;
+        const n = nameOut(i); if (!n || (added.has(n) && !cleanup)) continue;
         rem.push([i, n, sc(withOps([[i, nb + st.added.length]], [colourless()]), screen) - cur]); evals++; yield { round, evals, phase: 'screen' };
       }
       // 4.50: removals for the swaps inside a full family: its lands only, those the optimiser put in included
@@ -1980,6 +1992,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       S.qty[best.n]--; S.qty[best.c.name] = (S.qty[best.c.name] || 0) + 1;
       removed.add(best.n); added.add(best.c.name);
       S.steps.push({ out: best.n, in: best.c.name, gain: curF - best.sc });
+    }
     }
     // final numbers on the full run, and what one more land (in place of a spell) would bring
     const p = runState(r, st, full, cfg.accel);
