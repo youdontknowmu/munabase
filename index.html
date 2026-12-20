@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.50.1</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.51</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -1892,10 +1892,14 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             addG.push([c, cur - sc(withOps([[-1, k]], cls ? [cls] : null), screen)]); evals++; yield { round: 0, evals, phase: 'cap' };
           }
           rem.sort((a, b) => a[2] - b[2]); addG.sort((a, b) => b[1] - a[1]);
-          let best = null;
-          for (const [c] of addG.slice(0, 3)) {
+          let best = null, tried = 0;
+          // 4.51: the 3 best lands that can go in: a fetch that would leave too few targets is skipped instead of using
+          // up a place (a deck full of fetches losing a triome could otherwise find nothing and stay over its cap)
+          for (const [c] of addG) {
+            if (tried >= 3) break;
             const [k, cls] = idxOf(c);
-            for (const [i, n] of rem.filter(([i, n]) => capOk([i, k], cls)).slice(0, 3)) {
+            const ok = rem.filter(([i, n]) => capOk([i, k], cls)).slice(0, 3); if (!ok.length) continue; tried++;
+            for (const [i, n] of ok) {
               const v = sc(withOps([[i, k]], cls ? [cls] : null), full); evals++; yield { round: 0, evals, phase: 'cap' };
               if (!best || v < best.sc) best = { c, i, n, k, cls, sc: v };
             }
@@ -1905,12 +1909,24 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
           if (best.cls) { st.added.push(best.cls); S.addedNames.push(best.c.name); candIdx[best.c.name] = best.k; }
           st.ops.push([best.i, best.k]);
           S.qty[best.n]--; S.qty[best.c.name] = (S.qty[best.c.name] || 0) + 1;
-          removed.add(best.n); added.add(best.c.name);
+          removed.add(best.n); // 4.51: not marked as added: a land put in only to bring the list down to its cap can go out again later
           S.steps.push({ out: best.n, in: best.c.name, gain: curF - best.sc, capped: true });
         }
       }
     }
-    for (let round = 0; round < (cfg.maxRounds || 12); round++) {
+    /* 4.51: clean-up pass. A land put in while a capped family was full (a battle land while 3 triomes were in, at most 3)
+       can stay after a later swap frees a place in the family, because the optimiser never takes out a land it put in.
+       When that happens (a family full at some point, below its cap at the end), up to 4 more rounds run in which the
+       lands it put in can go out again. Nothing changes when no cap is set or no place was freed. */
+    const capTot = K => K.names.reduce((a, n) => a + (S.qty[n] || 0), 0), wasFull = new Set();
+    let cleanup = false;
+    for (let pass = 0; pass < 2; pass++) {
+    if (pass === 1) {
+      if (!cfg.caps || ![...wasFull].some(f => capTot(cfg.caps[f]) < cfg.caps[f].max) || !S.addedNames.some(n => S.qty[n] > 0)) break;
+      cleanup = true;
+    }
+    for (let round = 0; round < (pass ? 4 : cfg.maxRounds || 12); round++) {
+      if (cfg.caps) for (const [f, K] of Object.entries(cfg.caps)) if (capTot(K) >= K.max) wasFull.add(f);
       const { counts } = stateCounts(r, st), stCls = stateClasses(r, st);
       const cur = sc(st, screen); evals++; yield { round, evals, phase: 'screen' };
       /* 4.50: a land of a capped family whose total is reached (fetches, original duals) stays a candidate, but only to
@@ -1927,7 +1943,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       for (let i = 0; i < counts.length; i++) {
         if (counts[i] <= 0) continue;
         if (!(stCls[i].colors & 31) && !stCls[i].cond && !stCls[i].flt) continue; // utility lands that make no coloured mana are never taken out
-        const n = nameOut(i); if (!n || added.has(n)) continue;
+        const n = nameOut(i); if (!n || (added.has(n) && !cleanup)) continue;
         rem.push([i, n, sc(withOps([[i, nb + st.added.length]], [colourless()]), screen) - cur]); evals++; yield { round, evals, phase: 'screen' };
       }
       // 4.50: removals for the swaps inside a full family: its lands only, those the optimiser put in included
@@ -1976,6 +1992,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       S.qty[best.n]--; S.qty[best.c.name] = (S.qty[best.c.name] || 0) + 1;
       removed.add(best.n); added.add(best.c.name);
       S.steps.push({ out: best.n, in: best.c.name, gain: curF - best.sc });
+    }
     }
     // final numbers on the full run, and what one more land (in place of a spell) would bring
     const p = runState(r, st, full, cfg.accel);
@@ -2344,6 +2361,13 @@ function famKind(f) {
   if (keys.every(k => k.length === 1)) return 'mono'; // 4.25: untapped artifact lands, one colour each
   return keys.every(k => k.length === 3) ? 'tri' : 'pair';
 }
+// 4.51: triomes « at most N in all in the deck »: no limit (default), 0 to 8; shown even unchecked (the domain
+// compromise tests triomes checked or not); never below the number imposed with 📌
+function triLimHTML(p) {
+  const lo = p.on && p.imp ? p.imp : 0, cur = p.lim == null ? '' : p.lim;
+  const opts = [`<option value=""${cur === '' ? ' selected' : ''}>${tt('sans limite', 'no limit')}</option>`].concat(Array.from({ length: limMax('triome') - lo + 1 }, (_, i) => i + lo).map(n => `<option value="${n}"${n === cur ? ' selected' : ''}>${n}</option>`));
+  return `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="triome">${opts.join('')}</select> ${tt('en tout dans le deck', 'in all in the deck')}</label></span>`;
+}
 // 4.24: "📌 Impose" button, then a 1-4 count (starts at 4)
 function impCtl(p, lock) {
   if (famAutoImp(p.id)) { // 4.27: checked = imposed, a − / + counter (1 to the family's max)
@@ -2351,8 +2375,8 @@ function impCtl(p, lock) {
     const n = impN(p), mx = impMax(p.id);
     return `<span class="imp on"><span>📌 ${tt('Imposés', 'Imposed')} :</span> <button type="button" data-impd="${p.id}" data-d="-1" ${n <= 1 ? 'disabled' : ''} aria-label="${tt('Un de moins', 'One less')}">−</button> <b style="min-width:18px;text-align:center">${n}</b> <button type="button" data-impd="${p.id}" data-d="1" ${n >= mx ? 'disabled' : ''} aria-label="${tt('Un de plus', 'One more')}">+</button></span>`;
   }
-  if (p.on && p.imp) return `<span class="imp on"><button type="button" data-imp="${p.id}" aria-pressed="true">📌 ${tt('Imposée', 'Imposed')}</button> <label>${tt('exemplaires', 'copies')} <select data-impn="${p.id}">${Array.from({ length: impMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === p.imp ? ' selected' : ''}>${n}</option>`).join('')}</select></label></span>`;
-  return `<span class="imp"><button type="button" data-imp="${p.id}" aria-pressed="false" ${lock ? 'disabled' : ''}>📌 ${tt('Imposer', 'Impose')}</button></span>`;
+  if (p.on && p.imp) return `<span class="imp on"><button type="button" data-imp="${p.id}" aria-pressed="true">📌 ${tt('Imposée', 'Imposed')}</button> <label>${tt('exemplaires', 'copies')} <select data-impn="${p.id}">${Array.from({ length: Math.min(impMax(p.id), famLimRaw(p.id) ?? 99) || 1 }, (_, i) => i + 1).map(n => `<option${n === p.imp ? ' selected' : ''}>${n}</option>`).join('')}</select></label></span>`;
+  return `<span class="imp"><button type="button" data-imp="${p.id}" aria-pressed="false" ${lock || famLimRaw(p.id) === 0 ? 'disabled' : ''}>📌 ${tt('Imposer', 'Impose')}</button></span>`;
 }
 // 4.40: Affinity for artifacts deck (4+ copies of cards with that keyword; the list is in engine.js since 4.41, s.aff):
 // an alert in step ③ offers to impose untapped artifact lands, at least N (4 by default, same counter as the family below)
@@ -2477,7 +2501,7 @@ function renderFam() {
     untap: [tt('Dégagées ou dégagées sous conditions', 'Untapped, or untapped under conditions'), ''],
     tap: [tt('Engagées', 'Tapped'), famPauper ? tt("En Pauper, toutes cochées d'office : l'optimiseur décide combien en jouer (il ne compte que le mana, pas la vie ou le scry). 📌 pour en imposer un nombre.", 'In Pauper, all checked by default: the optimiser decides how many to play (it only counts mana, not life or scry). 📌 to impose a number of them.') : tt("Rien de coché d'office. Le calcul ne compte que le mana, pas l'effet (vie, scry, surveil…) : face aux dégagées, elles ne seraient presque jamais proposées. Une famille engagée cochée est donc imposée (📌) : réglez combien d'exemplaires l'optimiseur doit en jouer.", "Nothing checked by default. The calculation only counts mana, not the effect (life, scry, surveil…): against untapped lands, they would hardly ever be suggested. So a checked tapped family is imposed (📌): set how many copies the optimiser must play.") + ` <button type="button" class="qm" data-help="imp" aria-label="${tt('Aide : imposer une famille', 'Help: impose a family')}">?</button>`],
     fetch: [tt('Fetchs', 'Fetches'), famPauper ? tt("Elles vont chercher une basique de votre liste, qui arrive engagée. Toujours testées si cochées, sans compter dans les 9, et seulement si votre liste a des basiques.", 'They fetch a basic from your list, which enters tapped. Always tested when checked, without counting in the 9, and only if your list has basics.') : tt("Prismatic Vista et Fabled Passage sont toujours testées si cochées, sans compter dans les 9. La vie perdue n'est pas comptée : limitez les fetchlands (au plus N en tout) et Prismatic Vista (au plus N) si besoin.", "Prismatic Vista and Fabled Passage are always tested when checked, without counting in the 9. The life lost is not counted: cap fetchlands (at most N in all) and Prismatic Vista (at most N) if needed.")],
-    tri: [tt('Triomes', 'Triomes'), tt('Utilisés dès que le deck a 3 couleurs ou plus, sans compter dans les 9 : sans types en Économique, avec types au-dessus.', 'Used as soon as the deck has 3 colours or more, without counting in the 9: typeless in Budget, with types above.')],
+    tri: [tt('Triomes', 'Triomes'), tt('Utilisés dès que le deck a 3 couleurs ou plus, sans compter dans les 9 : sans types en Économique, avec types au-dessus. Pour en jouer moins : « au plus N en tout » (0 = aucun), valable partout, domaine compris.', 'Used as soon as the deck has 3 colours or more, without counting in the 9: typeless in Budget, with types above. To play fewer: "at most N in all" (0 = none), applies everywhere, domain included.')],
     five: [tt('5 couleurs', '5 colours'), tt("Rarement joués : rien de coché d'office. Toujours testés s'ils sont cochés, sans compter dans les 9, et vous choisissez combien d'exemplaires au plus (1 à 4). Le calcul est souvent optimiste (⚠). Command Tower et Path of Ancestry n'apparaissent qu'avec un deck Commander.", 'Rarely played: nothing checked by default. Always tested when checked, without counting in the 9, and you choose how many copies at most (1 to 4). The calculation is often optimistic (⚠). Command Tower and Path of Ancestry only show with a Commander deck.')],
     basic: ['', ''],
   };
@@ -2499,7 +2523,7 @@ function renderFam() {
       else if (p.on) badge = `<span class="bdg">${tt('toujours testé si coché', 'always tested when checked')}</span>`;
       const prevJ = j > 0, nextJ = j < items.length - 1;
       rows += `<div class="fam${p.on || veiled ? '' : ' off'}${veiled ? ' veiled' : ''}"><input type="checkbox" data-fam="${p.id}" ${p.on ? 'checked' : ''} ${lock || veiled || (p.id === 'basic' && p.on && famNeedBasics()) ? 'disabled' : ''} aria-label="${esc(famLabel(f))}"${lock ? ` title="${tt('Déjà 9 familles cochées', '9 families already checked')}"` : ''}>
-      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${p.on && ['check', 'snarl'].includes(p.id) && famCheckNoTyped() ? `<small class="fwarn">⚠ ${tt(`Elles ont besoin de terrains avec types de base pour arriver dégagées.<br>Avec moins de deux familles <span class="bt">${MTN}</span> cochées, l'optimiseur a surtout les basiques pour les aider.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `They need lands with basic land types to enter untapped.<br>With fewer than two <span class="bt">${MTN}</span> families checked, the optimiser mostly has basics to help them.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</small>` : ''}${p.id === 'basic' && p.on && famNeedBasics() ? `<small class="note" style="display:block;margin-top:4px">${tt('Toujours cochées : vos checklands, snarls ou fetchs en ont besoin.', 'Always checked: your checklands, snarls or fetches need them.')}</small>` : ''}${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && p.on && !f.cmdOnly ? `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${p.id === 'fetch' ? `<option value="0"${p.lim ? '' : ' selected'}>${tt('sans limite', 'no limit')}</option>` : ''}${Array.from({ length: limMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === (p.lim || (p.id === 'fetch' ? 0 : limMax(p.id))) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${famTotal(p.id) ? tt('en tout dans le deck', 'in all in the deck') : tt('exemplaire(s)', 'copy(ies)')}</label></span>` : ''}</div>
+      <div><b>${esc(famLabel(f))}${TYPED_FAMS.has(p.id) ? ` <span class="bt" title="${tt('Avec types de terrain de base (domaine, cibles des fetchs)', 'With basic land types (domain, fetch targets)')}">${MTN}</span>` : ''} ${badge}</b><small>${esc(LANG === 'en' && f.noteEn ? f.noteEn : f.note)} · ${tt('ex.', 'e.g.')} ${esc(ex)}</small>${p.on && ['check', 'snarl'].includes(p.id) && famCheckNoTyped() ? `<small class="fwarn">⚠ ${tt(`Elles ont besoin de terrains avec types de base pour arriver dégagées.<br>Avec moins de deux familles <span class="bt">${MTN}</span> cochées, l'optimiseur a surtout les basiques pour les aider.<br>Cochez au moins deux familles <span class="bt">${MTN}</span> (shocks, triomes, bilands typées…).`, `They need lands with basic land types to enter untapped.<br>With fewer than two <span class="bt">${MTN}</span> families checked, the optimiser mostly has basics to help them.<br>Check at least two <span class="bt">${MTN}</span> families (shocks, triomes, typed duals…).`)}</small>` : ''}${p.id === 'basic' && p.on && famNeedBasics() ? `<small class="note" style="display:block;margin-top:4px">${tt('Toujours cochées : vos checklands, snarls ou fetchs en ont besoin.', 'Always checked: your checklands, snarls or fetches need them.')}</small>` : ''}${famImposable(p.id) ? impCtl(p, lock) : ''}${famLimitable(p.id) && (p.on || p.id === 'triome') && !f.cmdOnly ? (p.id === 'triome' ? triLimHTML(p) : `<span class="imp"><label>${tt('Au plus', 'At most')} <select data-lim="${p.id}">${p.id === 'fetch' ? `<option value="0"${p.lim ? '' : ' selected'}>${tt('sans limite', 'no limit')}</option>` : ''}${Array.from({ length: limMax(p.id) }, (_, i) => i + 1).map(n => `<option${n === (p.lim || (p.id === 'fetch' ? 0 : limMax(p.id))) ? ' selected' : ''}>${n}</option>`).join('')}</select> ${famTotal(p.id) ? tt('en tout dans le deck', 'in all in the deck') : tt('exemplaire(s)', 'copy(ies)')}</label></span>`) : ''}</div>
       <div class="mv"><button type="button" data-up="${i}" ${prevJ ? '' : 'disabled'} aria-label="${tt('Monter', 'Move up')}">↑</button><button type="button" data-down="${i}" ${nextJ ? '' : 'disabled'} aria-label="${tt('Descendre', 'Move down')}">↓</button></div>
       ${veiled ? `<div class="veil"><span>${tt('Aucune basique dans votre liste', 'No basic land in your list')}</span> <button type="button" class="qm" data-help="nobasic" aria-label="${tt('Aide : pourquoi grisée', 'Help: why greyed out')}">?</button></div>` : ''}</div>`;
     });
@@ -2565,8 +2589,8 @@ $('#famView').addEventListener('click', e => {
   const ib = e.target.closest('button[data-imp]');
   if (ib) { // impose checks the family (it counts in the 9); un-impose leaves it checked
     const p = famPrefs.find(x => x.id === ib.dataset.imp);
-    if (p.imp) delete p.imp; else { if (!p.on && famCounted(p.id) && famCount() >= PER_COMBO) return; p.on = true; p.imp = 4; }
-    famChanged(); return;
+    if (p.imp) delete p.imp; else { if (!p.on && famCounted(p.id) && famCount() >= PER_COMBO) return; if (famLimRaw(p.id) === 0) return; p.on = true; p.imp = Math.min(4, famLimRaw(p.id) ?? 4); }
+    famChanged(); return; // 4.51: never more imposed than the triomes' « at most »
   }
   // 4.23: arrows swap with the neighbour of the same block
   const swap = (i, d) => { const b = famBlock(famPrefs[i].id); let j = i + d; while (j >= 0 && j < famPrefs.length && famBlock(famPrefs[j].id) !== b) j += d; if (j < 0 || j >= famPrefs.length) return; [famPrefs[i], famPrefs[j]] = [famPrefs[j], famPrefs[i]]; famChanged(); };
@@ -2585,7 +2609,7 @@ $('#famView').addEventListener('change', e => {
   if (e.target.closest('[data-snowonly]')) { snowOnlyPref = e.target.checked; store.set('snowOnly', snowOnlyPref); renderFam(); famDirty = true; if (snowOnlyPref && last) snowConvert(last.r); return; } // 4.43
   if (e.target.closest('[data-pauper]')) { setPauper(e.target.checked); renderFam(); famDirty = true; return; } // 4.42
   const ls = e.target.closest('[data-lim]');
-  if (ls) { famPrefs.find(x => x.id === ls.dataset.lim).lim = +ls.value || undefined; famChanged(); return; } // 4.50: 0 = no limit
+  if (ls) { const p = famPrefs.find(x => x.id === ls.dataset.lim); p.lim = p.id === 'triome' ? (ls.value === '' ? undefined : +ls.value) : +ls.value || undefined; if (p.imp && p.lim != null) p.imp = Math.max(1, Math.min(p.imp, p.lim)); famChanged(); return; } // 4.50: 0 = no limit // 4.51: triomes: '' = no limit, 0 = none
   const ns = e.target.closest('[data-impn]');
   if (ns) { famPrefs.find(x => x.id === ns.dataset.impn).imp = +ns.value; famChanged(); return; }
   const c = e.target.closest('[data-fam]'); if (!c) return;
@@ -2931,6 +2955,7 @@ function domSearchHTML() {
   if (isCommander(r)) return '';
   let h = `<h3 class="sub" style="margin-top:18px;display:flex;align-items:center;gap:8px">${tt('Accélérer le domaine', 'Speed up domain')} <button type="button" class="qm" data-help="dom" aria-label="${tt('Aide : comment le domaine est accéléré', 'Help: how domain is sped up')}">?</button></h3>
     <p class="note" style="margin-top:0">${tt("Candidats : tous les terrains qui apportent des types de base (shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands si elles sont cochées), cochés ou non.<br>Jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.", 'Candidates: every land that brings basic types (shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands when checked), checked or not.<br>Never more fetches than lands they can fetch.')}</p>
+    ${famLimRaw('triome') != null ? `<p class="note" style="margin-top:0">${tt(`Triomes : au plus ${famLimRaw('triome')} en tout dans le deck`, `Triomes: at most ${famLimRaw('triome')} in all in the deck`)} (<a href="#" data-gofam>${tt('réglage de l’étape ③ Budget', 'set in step ③ Budget')}</a>).</p>` : ''}
 `;
   // 4.19: the compromise replaces the domain-only search; not offered in Commander (no ★, no optimiser there)
   return h + `<div id="domcBody">${domCompBody()}</div>`;
@@ -2951,7 +2976,7 @@ function domCompBody() {
   const named = n => `<b style="color:var(--ink)">${esc(n)}</b>`;
   const dRow = (lab, d) => `<tr><td>${lab}</td>${[2, 3, 4].map(t => `<td class="n" style="color:${tone(d.types[t][5])}">${pct(d.types[t][5])}</td>`).join('')}</tr>`;
   let h = st.steps.length
-    ? `<p style="margin:0">${tt("Échanges proposés, dans l'ordre :", 'Suggested swaps, in order:')}${C.star ? ` <small class="note" style="margin:0">(${tt('★ domaine', '★ domain')})</small>` : ''}</p><ol>${st.steps.map(x => `<li>1 × ${named(x.out)} → ${named(x.in)}</li>`).join('')}</ol>`
+    ? `<p style="margin:0">${tt("Échanges proposés, dans l'ordre :", 'Suggested swaps, in order:')}${C.star ? ` <small class="note" style="margin:0">(${tt('★ domaine', '★ domain')})</small>` : ''}</p><ol>${st.steps.map(x => `<li>1 × ${named(x.out)} → ${named(x.in)}${x.capped ? ` <small class="note" style="margin:0">${tt('au-delà du « au plus »', 'over the "at most"')}</small>` : ''}</li>`).join('')}</ol>`
     : `<p style="margin:0">${tt("Aucun échange n'améliore le compromis de façon mesurable.", 'No swap improves the compromise measurably.')}</p>`;
   h += `<div class="scroll"><table class="dom"><tr><th>${tt('5 types au…', 'All 5 types on…')}</th><th>T2</th><th>T3</th><th>T4</th></tr>${dRow(tt('avant', 'before'), C.domBefore)}${dRow(tt('après', 'after'), res.dom)}</table></div>`;
   const rows = r.spells.filter(s => s.mv > 0 && !s.domain).sort((a, b) => (urgent.has(b.name) - urgent.has(a.name)) || (before[a.idx] || 0) - (before[b.idx] || 0)).map(s => {
@@ -3174,7 +3199,7 @@ function famFrom(saved) {
   if (PRESETS[famPreset]) return presetPrefs(famPreset); // 4.23: a player still on a preset gets its current content
   const byId = Object.fromEntries(FAMILIES.filter(f => !f.pauperOnly).map(f => [f.id, f]));
   if (!Array.isArray(saved)) { famPreset = 'mid'; return presetPrefs('mid'); }
-  const list = saved.filter(x => x && byId[x.id]).map(x => Object.assign({ id: x.id, on: !!x.on }, x.imp && x.on && famImposable(x.id) ? { imp: Math.min(impMax(x.id), Math.max(1, +x.imp || 4)) } : {}, x.lim && famLimitable(x.id) ? { lim: Math.min(limMax(x.id), Math.max(1, +x.lim)) } : {}));
+  const list = saved.filter(x => x && byId[x.id]).map(x => Object.assign({ id: x.id, on: !!x.on }, x.imp && x.on && famImposable(x.id) ? { imp: Math.min(impMax(x.id), Math.max(1, +x.imp || 4)) } : {}, (x.lim || (x.id === 'triome' && x.lim === 0)) && famLimitable(x.id) ? { lim: Math.min(limMax(x.id), Math.max(x.id === 'triome' ? 0 : 1, +x.lim)) } : {}));
   FAMILIES.forEach(f => { if (!f.pauperOnly && !list.some(x => x.id === f.id)) list.splice(Math.max(0, list.length - 1), 0, { id: f.id, on: false }); });
   return sortBlocks(list); // custom setting kept as it is, shown in blocks
 }
@@ -3208,18 +3233,20 @@ const hasBasics = r => !!(r && r.lands.some(l => l.basic));
 /* 4.24: "Impose" (tapped families and triomes with types): the n best lands of the family for the deck's colours go in
    first, whatever the calculation says (their effect is not measured), then stay like 🔒 lands */
 function famImposable(id) { return famBlock(id) === 'tap' || id === 'triome' || id === 'artu'; }
-function famLimitable(id) { return famBlock(id) === 'five' || famTotal(id) || id === 'vista'; } // 4.25: cap per land (5-colour lands, original duals) // 4.50: fetchlands (total), Prismatic Vista (per land)
+function famLimitable(id) { return famBlock(id) === 'five' || famTotal(id) || id === 'vista'; } // 4.51: triomes (total, 0 to 8, no limit by default) // 4.25: cap per land (5-colour lands, original duals) // 4.50: fetchlands (total), Prismatic Vista (per land)
 // 4.27/4.50: families whose cap is a total for the whole family, none by default (original duals, fetchlands)
 // 4.50.1: a function (hoisted), not a const: famFrom() uses it while the page loads, before this line runs
-function famTotal(id) { return id === 'dual' || id === 'fetch'; }
+function famTotal(id) { return id === 'dual' || id === 'fetch' || id === 'triome'; }
 // 4.27: for original duals the cap is a total for the whole family (1 to 20, none by default); 5-colour lands are one card each
-function limMax(id) { return famTotal(id) ? 20 : 4; }
-const famLimRaw = id => { const p = famPrefs.find(x => x.id === id); return p && p.lim && famLimitable(id) ? p.lim : null; };
-const famLim = id => Math.min(4, famLimRaw(id) || 4);
+function limMax(id) { return id === 'triome' ? 8 : famTotal(id) ? 20 : 4; } // 4.51: triomes 0 to 8
+// 4.51: triomes can be capped at 0 (« none »: the domain compromise tests them even unchecked); null = no limit
+const famLimRaw = id => { const p = famPrefs.find(x => x.id === id); return p && (p.lim || (id === 'triome' && p.lim === 0)) && famLimitable(id) ? p.lim : null; };
+const famLim = id => { const v = famLimRaw(id); return Math.min(4, v == null ? 4 : v); };
 // family-wide caps for the optimiser: { famId: { max, names } }
 function famCaps() {
   const out = {};
   for (const id of ['dual', 'fetch']) { const m = famLimRaw(id); if (m && (id === 'dual' || (famPrefs.find(x => x.id === id) || {}).on) && (id !== 'dual' || m < limMax(id))) out[id] = { max: m, names: [...famNames(famById(id))] }; } // 4.50: fetchlands too
+  const t = famLimRaw('triome'); if (t != null) out.triome = { max: t, names: [...famNames(famById('triome'))] }; // 4.51: checked or not (the domain compromise tests them even unchecked)
   const v = famLimRaw('vista'); if (v && v < 4 && (famPrefs.find(x => x.id === 'vista') || {}).on) out.vista = { max: v, names: [...famNames(famById('vista'))] }; // 4.50: a list with more Vistas than its "at most" gets brought down too
   return out;
 }
@@ -3862,6 +3889,7 @@ const HELP = {
     <li><b>Four blocks</b>: untapped (or untapped under conditions), tapped, fetches, triomes. The arrows move a family inside its block; that order only settles near ties. Between blocks, untapped lands come first, then fetches, then tapped lands.</li>
     <li><b>Tapped lands</b> are never checked by default: check them if you play them for their effect.</li>
     <li><b>Prismatic Vista, Fabled Passage and triomes</b> don't count in the 9 and are always tested when checked. Vista and Passage are greyed out when your list has no basic land. Triomes only matter from 3 colours.</li>
+    <li><b>Triomes, at most N in all</b>: no limit by default. Once the number is reached, the optimiser can still swap a triome for another but never adds one more, and a list with more triomes is brought down (🔒 lands kept). It applies to the optimiser, Build the mana base and Speed up domain, even when triomes are unchecked; 0 = none.</li>
     <li><b>At most N</b>: fetchlands and original duals can be capped in all (Prismatic Vista and 5-colour lands, per card). Once the cap is reached, the optimiser still swaps one land of the family for a better one (one fetch for another when new lands change the best targets).</li>
     <li><b>Optimiser</b>: when more than 5 checked families have a land for a pair, a quick first sort keeps the 5 best before the usual search.</li>
     <li><b>📌 Impose</b>: a checked tapped or artifact-land family is imposed, the optimiser plays the chosen number (1 to 12, never more than 4 of the same land) whatever the calculation says, for their effect. Triomes with types keep a 📌 button. See the "?" of the tapped block.</li>
@@ -3873,6 +3901,7 @@ const HELP = {
     <li><b>Quatre blocs</b> : dégagées (ou dégagées sous conditions), engagées, fetchs, triomes. Les flèches déplacent une famille dans son bloc ; cet ordre ne sert qu'à départager deux terrains presque à égalité. Entre les blocs, les dégagées passent d'abord, puis les fetchs, puis les engagées.</li>
     <li><b>Les terrains engagés</b> ne sont jamais cochés d'office : cochez-les si vous les jouez pour leur effet.</li>
     <li><b>Prismatic Vista, Fabled Passage et les triomes</b> ne comptent pas dans les 9 et sont toujours testés s'ils sont cochés. Vista et Passage sont grisées quand votre liste n'a aucune basique. Les triomes ne servent qu'à partir de 3 couleurs.</li>
+    <li><b>Triomes, au plus N en tout</b> : sans limite par défaut. Une fois le nombre atteint, l'optimiseur peut encore échanger un triome contre un autre mais n'en ajoute jamais un de plus, et une liste qui en a davantage est ramenée à ce nombre (terrains 🔒 gardés). Valable pour l'optimiseur, « Construire la manabase » et « Accélérer le domaine », même triomes décochés ; 0 = aucun.</li>
     <li><b>Au plus N</b> : les fetchlands et les duals originales peuvent être plafonnées en tout (Prismatic Vista et les 5 couleurs, par carte). Plafond atteint, l'optimiseur échange encore un terrain de la famille contre un meilleur (une fetch contre une autre quand de nouveaux terrains changent les meilleures cibles).</li>
     <li><b>Optimiseur</b> : quand plus de 5 familles cochées ont un terrain pour une paire, un premier tri rapide garde les 5 meilleures avant la recherche habituelle.</li>
     <li><b>📌 Imposer</b> : une famille engagée ou d'artefacts-terrains cochée est imposée, l'optimiseur en joue le nombre choisi (1 à 12, jamais plus de 4 d'un même terrain) quoi que dise le calcul, pour leur effet. Les triomes avec types gardent un bouton 📌. Voir le « ? » du bloc des engagées.</li>
@@ -3918,7 +3947,7 @@ const HELP = {
     <li>When domain is already very high, a point is worth almost nothing: the search stops sacrificing your spells for it.</li>
     <li><b>★ Domain first</b>: the "all 5 types" line counts triple, like a ★ card.</li></ul>
     <p>The result lists the swaps in order, the odds of all 5 types on turns 2, 3 and 4 before and after, and each spell before and after. Not offered in Commander.</p>
-    <p><b>Candidates</b>: every land with basic types, checked or not: shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands only when checked. A swap never leaves more fetches than lands they can fetch.</p>
+    <p><b>Candidates</b>: every land with basic types, checked or not: shocks, triomes, surveil lands, battle lands, fetches, Prismatic Vista, Fabled Passage, basics; original duals and Turbulent lands only when checked. A swap never leaves more fetches than lands they can fetch. The triomes' "at most N in all" (step ③ Budget) is respected.</p>
     <p><b>Fetches</b>: a fetch only brings a land still in the library, each fetch takes its own copy, and a fetch with nothing left to fetch makes no mana. Triomes enter tapped: one fetched on turn 1 is untapped on turn 2, one fetched on the turn it is needed is not.</p>`
   : `<h2 id="helpDlgT">Accélérer le domaine</h2>
     <p>La recherche, c'est l'optimiseur (mêmes coûts par paliers, cartes ★ triples, terrains 🔒 jamais retirés) avec une ligne de plus dans le coût du deck : <b>« 5 types »</b>, la moyenne des chances d'avoir les 5 types aux tours 2 et 3. Cette ligne est chiffrée comme une carte jouée en 4 exemplaires, sur la même échelle que vos sorts :</p>${zonesTable()}
@@ -3926,7 +3955,7 @@ const HELP = {
     <li>Quand le domaine est déjà très haut, un point ne vaut presque plus rien : la recherche arrête de sacrifier vos sorts pour lui.</li>
     <li><b>★ Priorité au domaine</b> : la ligne « 5 types » compte triple, comme une carte ★.</li></ul>
     <p>Le résultat montre les échanges dans l'ordre, les chances d'avoir les 5 types aux tours 2, 3 et 4 avant et après, et chaque sort avant et après. Pas proposé en Commander.</p>
-    <p><b>Candidats</b> : tous les terrains à types de base, cochés ou non : shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands seulement si elles sont cochées. Un échange ne laisse jamais plus de fetchs que de terrains qu'elles peuvent aller chercher.</p>
+    <p><b>Candidats</b> : tous les terrains à types de base, cochés ou non : shocks, triomes, surveil lands, battle lands, fetchs, Prismatic Vista, Fabled Passage, basiques ; duals originales et Turbulent lands seulement si elles sont cochées. Un échange ne laisse jamais plus de fetchs que de terrains qu'elles peuvent aller chercher. Le « au plus N en tout » des triomes (étape ③ Budget) est respecté.</p>
     <p><b>Fetchs</b> : une fetch ne va chercher qu'un terrain encore dans la bibliothèque, chacune prend son propre exemplaire, et une fetch qui n'a plus rien à chercher ne produit rien. Les triomes arrivent engagés : cherché au tour 1, il est dégagé au tour 2 ; cherché le tour où on en a besoin, il ne l'est pas.</p>`,
   more: () => LANG === 'en' ? `<h2 id="helpDlgT">Try with one more land</h2>
     <p>Once the swaps are done, the optimiser tests one more land: the one that helps your deck most. The table shows two ways to add it, on the same hands as the results:</p>
