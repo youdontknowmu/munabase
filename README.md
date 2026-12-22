@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.55 / What's new
+## ✨ Nouveautés de la version 4.56 / What's new
 
-**Liste modifiée prise en compte par l'optimiseur** et **mulligans plus justes**. (1) Modifier la liste puis lancer l'optimiseur sans refaire l'analyse le faisait travailler sur l'ancienne liste : une liste passée de 60 à 55 cartes n'était pas complétée, et les échanges étaient appliqués à la nouvelle. Au clic, l'outil compare maintenant la liste à celle analysée ; si elle a changé, il refait l'analyse, complète à 60 si besoin, puis optimise. Pareil pour « Créer la manabase » et le compromis domaine. Liste inchangée : départ immédiat, comme avant. (2) Au mulligan, le terrain remis sous la bibliothèque est toujours le plus en double, mais les doublons sont comptés par couleurs produites (une fetch par ce qu'elle cherche) et, à égalité, c'est le premier de la main ; avant, c'était le premier de la liste interne, ce qui avantageait les terrains ajoutés par l'optimiseur (Godless Shrine échangée contre Caves of Koilos sans raison). Moyenne des decks de test : 0,2 point d'écart au plus.
+**Fetchs : le terrain cherché ne peut plus être pioché ensuite.** Avant, l'outil continuait à piocher comme si ce terrain était toujours dans la bibliothèque, ce qui rendait les sorts chers un peu trop faciles dans les decks à fetchs. Corrigé partout : P1, accélération ⚡, domaine, Commander, optimiseur. Avec 11 fetchs, un sort à 4 manas perd environ 1 point ; avec 8 fetchs, un sort à 5 manas un peu moins de 2. La moyenne d'un deck baisse de 0,1 à 0,4 point. Sans fetch, chiffres strictement identiques. Vérifié contre des parties simulées à part, avec une bibliothèque vraiment remélangée après chaque fetch.
 
 ---
 
@@ -53,7 +53,7 @@ The app guides you in four steps, with a "Next step" button at the bottom of eac
 ### Améliorer la manabase
 - **Suggestions en quatre points** : les couleurs qui manquent, le terrain à échanger, les cartes limitées par le nombre de terrains et, quand toutes vos cartes sont confortables, les **terrains en trop** (combien de terrains pourraient devenir des sorts, et jusqu'à quel coût).
 - **Un terrain de plus, deux façons** : à la place d'un sort que vous choisissez dans un menu, ou en **61ᵉ carte**. Un terrain en plus dilue un tout petit peu vos sorts mais les rend tous plus jouables, et Manabase chiffre les deux options côte à côte.
-- **Fetchlands calculées automatiquement** : leurs couleurs dépendent des terrains qu'elles peuvent vraiment aller chercher dans votre liste, et de leur entrée en jeu dégagée ou engagée. Une cible déjà piochée ou déjà cherchée par une autre fetch n'est plus disponible.
+- **Fetchlands calculées automatiquement** : leurs couleurs dépendent des terrains qu'elles peuvent vraiment aller chercher dans votre liste, et de leur entrée en jeu dégagée ou engagée. Une cible déjà piochée ou déjà cherchée par une autre fetch n'est plus disponible, et un terrain cherché ne peut plus être pioché ensuite.
 - **Terrains conditionnels pris en compte** : fastlands, slowlands, checklands, Verges, battle lands, pathways…, évalués main par main.
 
 ### L'optimiseur (decks de 60 cartes)
@@ -120,7 +120,7 @@ Concrètement, un échange qui fait perdre 2 points à une carte à 97 % (coût 
 ### Improve the mana base
 - **Suggestions in four points**: missing colours, the land to swap, cards held back by the land count and, when all your cards are comfortable, **too many lands** (how many lands could become spells, and up to which mana value).
 - **One more land, two ways**: instead of a spell you pick from a menu, or as a **61st card**. An extra land dilutes your spells a tiny bit but makes them all more castable, and Manabase puts numbers on both options side by side.
-- **Fetchlands computed automatically**: their colours depend on the lands they can actually fetch in your list, and on whether those enter tapped or untapped. A target already drawn or already fetched by another fetch is no longer available.
+- **Fetchlands computed automatically**: their colours depend on the lands they can actually fetch in your list, and on whether those enter tapped or untapped. A target already drawn or already fetched by another fetch is no longer available, and a fetched land can no longer be drawn afterwards.
 - **Conditional lands handled**: fastlands, slowlands, checklands, Verges, battle lands, pathways…, checked hand by hand.
 
 ### The optimiser (60-card decks)
