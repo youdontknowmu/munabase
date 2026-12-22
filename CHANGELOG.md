@@ -4,6 +4,12 @@ Historique complet de Manabase, du plus récent au plus ancien. Les APK des vers
 
 *Full version history (in French). APKs from 4.9 onwards are in the versions folder.*
 
+## 4.56
+
+**Fetchs : le terrain cherché ne peut plus être pioché ensuite.** Avant, l'outil continuait à piocher comme si ce terrain était toujours dans la bibliothèque, ce qui rendait les sorts chers un peu trop faciles dans les decks à fetchs. Corrigé partout : P1, accélération ⚡, domaine, Commander, optimiseur. Avec 11 fetchs, un sort à 4 manas perd environ 1 point ; avec 8 fetchs, un sort à 5 manas un peu moins de 2. La moyenne d'un deck baisse de 0,1 à 0,4 point. Sans fetch, chiffres strictement identiques. Vérifié contre des parties simulées à part, avec une bibliothèque vraiment remélangée après chaque fetch.
+
+Télécharger / Download : [Manabase-4.56.apk](https://github.com/youdontknowmu/munabase/raw/main/versions/Manabase-4.56.apk)
+
 ## 4.55
 
 **Liste modifiée prise en compte par l'optimiseur** et **mulligans plus justes**. (1) Modifier la liste puis lancer l'optimiseur sans refaire l'analyse le faisait travailler sur l'ancienne liste : une liste passée de 60 à 55 cartes n'était pas complétée, et les échanges étaient appliqués à la nouvelle. Au clic, l'outil compare maintenant la liste à celle analysée ; si elle a changé, il refait l'analyse, complète à 60 si besoin, puis optimise. Pareil pour « Créer la manabase » et le compromis domaine. Liste inchangée : départ immédiat, comme avant. (2) Au mulligan, le terrain remis sous la bibliothèque est toujours le plus en double, mais les doublons sont comptés par couleurs produites (une fetch par ce qu'elle cherche) et, à égalité, c'est le premier de la main ; avant, c'était le premier de la liste interne, ce qui avantageait les terrains ajoutés par l'optimiseur (Godless Shrine échangée contre Caves of Koilos sans raison). Moyenne des decks de test : 0,2 point d'écart au plus.
