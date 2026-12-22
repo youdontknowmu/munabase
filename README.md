@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.53 / What's new
+## ✨ Nouveautés de la version 4.54 / What's new
 
-**Terrains mieux lus et petits pièges corrigés.** (1) Tableau Commander : la seconde couleur des Verges est comptée quand un terrain du bon type est en jeu (elle ne l'était jamais). (2) 37 terrains relus : mana réservé à certains sorts (Plaza of Heroes, Ancient Ziggurat, Sliver Hive, Haven of the Spirit Dragon…) compté seulement pour ces sorts, au lieu de 5 couleurs pour tout ; Multiversal Passage, Thran Portal et Cryptic Spires ne donnaient aucun mana ; Ba Sing Se, Abandoned Air Temple, Agna Qel'a, Fire Nation Palace et Realm of Koh arrivent dégagées avec un terrain de base ; Mystic Sanctuary et les terrains du même cycle avec trois autres terrains du type. (3) Tous les manas d'Ancient Tomb, Eldrazi Temple, Mishra's Workshop, des terrains d'Urza et de Temple of the False God (rien avant 5 terrains). (4) Liste collée avec des lignes vides et sans titres : les groupes restent dans le deck, seul un dernier groupe qui a la taille d'une réserve est mis de côté, avec un message. (5) Lien ↩ Annuler après « Appliquer à la liste », « Créer la manabase » et le complément à 60 cartes. Les 20 decks de test sont inchangés, sauf un deck Commander qui joue une Verge ; nouveaux terrains vérifiés contre un calcul complet de tous les ordres de pose, main par main.
+**Sanctum of Fruitful Harvest** dans l'accélération ⚡ : un mana par shrine en jeu (elle comprise), tout d'une seule couleur, dès le tour qui suit son arrivée ; l'outil pose aussi les shrines de la main avec le mana qui reste, si bien que la quantité varie d'une partie à l'autre, comme pour Overgrown Battlement. Règle des légendaires respectée, jetons de Go-Shintai of Life's Origin comptés. La carte n'était pas comptée du tout. Aussi : cinq cartes à mana fixe au début de la phase principale (Eladamri's Vineyard, Magus of the Vineyard, Hulking Raptor, Glóin the Mighty, Cosmic Crucible). Deck 60 et Commander. Les decks sans ces cartes donnent les mêmes chiffres qu'en 4.53.
 
 ---
 
