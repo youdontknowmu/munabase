@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.54</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.55</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -699,11 +699,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   /* Opening hand with a simple London mulligan: keep 2–5 lands in 7 cards, otherwise mulligan (at most twice).
      Three shuffles are always drawn so every run consumes the same random numbers (same hands across runs).
      Cards put on the bottom: a land if the hand has 4+ lands (the most duplicated one), otherwise a spell.
+     4.55: lands making the same colours count as duplicates (fetches: same targets), and on a tie the first one drawn goes:
+     two lands that do the same thing are treated alike, whatever their place in the list (a swap between them changes nothing).
      Returns the sequence of cards seen in order (kept hand, then draws) and the kept hand size. */
   /* 4.46 "extra draw" (a what-if): n more cards seen from the start of the game, after the mulligans. They come from
      the cards left in the library, with their own random numbers: hands and draws stay the same as with 0. */
   function xdOf(opts, seed) { const n = Math.max(0, Math.floor(+(opts && opts.xd) || 0)); return n ? { n, rnd: rng((seed ^ 0x2545F491) >>> 0) } : null; }
-  function dealHand(lib, depth, rnd, mull, anyNonLand, xd) {
+  function dealHand(classes, lib, depth, rnd, mull, anyNonLand, xd) {
     const lo = mull && mull.min != null ? mull.min : 2, hi = mull && mull.max != null ? mull.max : 5, free = !!(mull && mull.free);
     const perms = [];
     for (let m = 0; m < (mull ? 3 : 1); m++) {
@@ -717,8 +719,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const lands = hand.filter(x => x >= 0);
       let idx;
       if (lands.length >= Math.min(4, hi)) {
-        const cnt = {}; lands.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
-        const worst = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+        const cnt = {}, kind = x => { const c = classes[x]; return !c ? x : c.fetchWant !== undefined ? 'f' + c.fetchWant : 'c' + ((c.colors | c.cond) & 31); };
+        lands.forEach(x => { cnt[kind(x)] = (cnt[kind(x)] || 0) + 1; });
+        let worst = lands[0]; for (const x of lands) if (cnt[kind(x)] > cnt[kind(worst)]) worst = x;
         idx = hand.indexOf(worst);
       } else idx = anyNonLand ? hand.findIndex(x => x < 0) : hand.indexOf(-1); // computeAccel (4.18): first non-land, ramp cards included
       hand.splice(idx < 0 ? 0 : idx, 1);
@@ -750,7 +753,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const need = Math.min(lib.length, 7 + maxMv);
     const mull = opts.mull === false ? false : (opts.mull || true);
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, need, rnd, mull, false, XD), seq = D.seq;
+      const D = dealHand(classes, lib, need, rnd, mull, false, XD), seq = D.seq;
       const seenFor = t => D.hand + t - 1 + (onDraw ? 1 : 0);
       let landsSoFar = 0, pos = 0, ok = true;
       const avail = classes.map(() => 0);
@@ -840,7 +843,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const cast = {}; domSpells.forEach(s => cast[s.idx] = new Array(T + 1).fill(0));
     const cacheD = new Map(), cacheC = new Map(), cacheF = new Map();
     for (let it = 0; it < S; it++) {
-      const Dh = dealHand(lib, depth, rnd, mull, false, XD), seq = Dh.seq;
+      const Dh = dealHand(classes, lib, depth, rnd, mull, false, XD), seq = Dh.seq;
       const seenFor = t => Dh.hand + t - 1 + (onDraw ? 1 : 0);
       const avail = classes.map(() => 0); let pos = 0, lands = 0;
       const first = {}; let playedD = 0;
@@ -931,7 +934,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const stat = spells.map(() => ({ byL: 0, byR: 0, dL: 0, dR: 0 }));
     const cache = new Map();
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, depth, rnd, mull, false, XD), seq = D.seq;
+      const D = dealHand(classes, lib, depth, rnd, mull, false, XD), seq = D.seq;
       const corrupted = rndC() < 0.5; // 4.47: drawn every game, same hands
       const avail = classes.map(() => 0); let lands = 0, pos = 0;
       const hand = cmdP4.slice(), ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
@@ -1194,7 +1197,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const plainCache = new Map();
     let artOnNow = false; // 4.45: an artifact (not a land) in play, for Spire of Industry
     for (let it = 0; it < S; it++) {
-      const D = dealHand(lib, need, rnd, mull, true, XD), seq = D.seq;
+      const D = dealHand(classesX, lib, need, rnd, mull, true, XD), seq = D.seq;
       const avail = classesX.map(() => 0), plain = classes.map(() => 0);
       let seen = 0, plainSeen = 0, plainOk = true, played = 0, pos = 0, discarded = false;
       const hand = [], prods = [], petals = [], pending = [];
@@ -2923,7 +2926,7 @@ function run() {
         else if ($('#acc').checked) { accNow(mine); if (last !== mine) return; render(); }
         else if (hasAff(r)) { affNow(mine); if (last !== mine) return; render(); } // 4.41
         try { mine.gains = Manabase.marginal(r, Math.min(10000, +$('#ns').value)) || {}; } catch (e) { mine.gains = {}; }
-        if (autoOpt && last === mine && autoOpt.text === mine.text && !isCommander(r)) { /* only the analysis of the list just built */ const a = autoOpt; autoOpt = null; mine.built = a.build; mine.filled = a.filled; startOpt(null, a); }
+        if (autoOpt && last === mine && autoOpt.text === mine.text && !isCommander(r)) { /* only the analysis of the list just built */ const a = autoOpt; autoOpt = null; if (a.act) a.act(); else { mine.built = a.build; mine.filled = a.filled; startOpt(null, a); } }
         if (last !== mine) return;
         openRows.forEach(n => { const sp = r.spells.find(x => x.name === n); if (sp) { if (mine.focus) delete mine.focus[n]; startFocus(sp); } });
         // land swaps: rank real candidate lands (duals, triomes, basics) by a quick test, then try each removal for the best two
@@ -3151,6 +3154,7 @@ function domCompBody() {
   return h;
 }
 function startDomComp() {
+  if (freshList(startDomComp)) return; // 4.55
   const mine = last, r = mine.r;
   if (!r.diag) return;
   const ns = +$('#ns').value, star = !!store.get('domStar', false);
@@ -3642,6 +3646,11 @@ function swapsHTML() {
 }
 /* ---------- build a mana base from scratch (4.11): basics + checked families, then the optimiser refines it ---------- */
 let autoOpt = null; // set by "Construire": the optimiser starts by itself once the new list is analysed
+// 4.55: the list was edited since the last analysis: analyse it first, then do `act` (true: act will run by itself)
+function freshList(act) {
+  const text = $('#deck').value; if (text === last.text) return false;
+  autoOpt = { act, text }; run(); return true;
+}
 function spellColors(r) { return 'WUBRG'.split('').filter(c => r.spells.some(s => !s.cmd && s.cost && s.cost.pips.some(m => m & Manabase.COL[c]))); }
 // 4.29: in a 60-card deck, "Build" fills the list up to 60 cards by default (lands of the list + missing cards)
 function missingTo60(r) { return isCommander(r) ? 0 : Math.max(0, 60 - r.deckSize); }
@@ -3739,8 +3748,8 @@ function replaceLands(lands) {
   kept.splice(insertAt, 0, ...add);
   setDeck(kept.join('\n'));
 }
-function startBuild() {
-  const r = last.r, inp = $('#optN'), N = Math.max(1, Math.min(r.deckSize + 40, +(inp && inp.value) || defaultLandCount(r)));
+function startBuild(n) {
+  const r = last.r, N = Math.max(1, Math.min(r.deckSize + 40, n || defaultLandCount(r)));
   replaceLands(startingLands(r, N));
   autoOpt = { maxRounds: 30, build: N, text: $('#deck').value };
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3859,8 +3868,11 @@ function optDefaultCut(r, O) {
 }
 function optAction(a) {
   const O = last.opt;
-  if (a === 'go') { if (missingTo60(last.r)) startFill(); else startOpt(); return; }
-  if (a === 'build') { startBuild(); return; }
+  if (a === 'go') { if (freshList(() => optAction('go'))) return; if (missingTo60(last.r)) startFill(); else startOpt(); return; }
+  if (a === 'build') {
+    const n = +($('#optN') || {}).value, typed = n && n !== defaultLandCount(last.r) ? n : 0; // a number typed by the player stays
+    if (!freshList(() => startBuild(typed))) startBuild(typed); return;
+  }
   if (a === 'stop') { if (O) O.running = false; last.opt = null; render(); return; }
   if (a === 'clear') { last.opt = null; render(); return; }
   if (a === 'more' && O && O.res && O.res.more) {

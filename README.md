@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.54 / What's new
+## ✨ Nouveautés de la version 4.55 / What's new
 
-**Sanctum of Fruitful Harvest et Sanctum Weaver** dans l'accélération ⚡. Fruitful Harvest donne un mana par shrine en jeu (elle comprise), tout d'une seule couleur, dès le tour qui suit son arrivée ; l'outil pose aussi les shrines de la main avec le mana qui reste, si bien que la quantité varie d'une partie à l'autre, comme pour Overgrown Battlement. Règle des légendaires respectée, jetons de Go-Shintai of Life's Origin comptés. La carte n'était pas comptée du tout. **Sanctum Weaver** : même principe avec les enchantements en jeu (shrines, Fertile Ground et jetons compris), au lieu d'un seul mana. Aussi : cinq cartes à mana fixe au début de la phase principale (Eladamri's Vineyard, Magus of the Vineyard, Hulking Raptor, Glóin the Mighty, Cosmic Crucible). Deck 60 et Commander. Les decks sans ces cartes donnent les mêmes chiffres qu'en 4.53.
+**Liste modifiée prise en compte par l'optimiseur** et **mulligans plus justes**. (1) Modifier la liste puis lancer l'optimiseur sans refaire l'analyse le faisait travailler sur l'ancienne liste : une liste passée de 60 à 55 cartes n'était pas complétée, et les échanges étaient appliqués à la nouvelle. Au clic, l'outil compare maintenant la liste à celle analysée ; si elle a changé, il refait l'analyse, complète à 60 si besoin, puis optimise. Pareil pour « Créer la manabase » et le compromis domaine. Liste inchangée : départ immédiat, comme avant. (2) Au mulligan, le terrain remis sous la bibliothèque est toujours le plus en double, mais les doublons sont comptés par couleurs produites (une fetch par ce qu'elle cherche) et, à égalité, c'est le premier de la main ; avant, c'était le premier de la liste interne, ce qui avantageait les terrains ajoutés par l'optimiseur (Godless Shrine échangée contre Caves of Koilos sans raison). Moyenne des decks de test : 0,2 point d'écart au plus.
 
 ---
 
