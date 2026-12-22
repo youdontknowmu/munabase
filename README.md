@@ -10,7 +10,7 @@
 
 ## ✨ Nouveautés de la version 4.54 / What's new
 
-**Sanctum of Fruitful Harvest** dans l'accélération ⚡ : un mana par shrine en jeu (elle comprise), tout d'une seule couleur, dès le tour qui suit son arrivée ; l'outil pose aussi les shrines de la main avec le mana qui reste, si bien que la quantité varie d'une partie à l'autre, comme pour Overgrown Battlement. Règle des légendaires respectée, jetons de Go-Shintai of Life's Origin comptés. La carte n'était pas comptée du tout. Aussi : cinq cartes à mana fixe au début de la phase principale (Eladamri's Vineyard, Magus of the Vineyard, Hulking Raptor, Glóin the Mighty, Cosmic Crucible). Deck 60 et Commander. Les decks sans ces cartes donnent les mêmes chiffres qu'en 4.53.
+**Sanctum of Fruitful Harvest et Sanctum Weaver** dans l'accélération ⚡. Fruitful Harvest donne un mana par shrine en jeu (elle comprise), tout d'une seule couleur, dès le tour qui suit son arrivée ; l'outil pose aussi les shrines de la main avec le mana qui reste, si bien que la quantité varie d'une partie à l'autre, comme pour Overgrown Battlement. Règle des légendaires respectée, jetons de Go-Shintai of Life's Origin comptés. La carte n'était pas comptée du tout. **Sanctum Weaver** : même principe avec les enchantements en jeu (shrines, Fertile Ground et jetons compris), au lieu d'un seul mana. Aussi : cinq cartes à mana fixe au début de la phase principale (Eladamri's Vineyard, Magus of the Vineyard, Hulking Raptor, Glóin the Mighty, Cosmic Crucible). Deck 60 et Commander. Les decks sans ces cartes donnent les mêmes chiffres qu'en 4.53.
 
 ---
 

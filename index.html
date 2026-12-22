@@ -909,17 +909,17 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const { classes, deckSize, opts } = r.ctx;
     const S = samples || 2000, rnd = rng(9090), XD = xdOf(opts, 9090), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
     const spells = r.spells.filter(s => s.mv > 0 && !s.domain);
-    const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3], corr: !!s.corr, fer: s.fer || 0, tribe: s.tribe || null, cre: !!s.cr, elf: !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf')), def: !!s.cr && !!s.df, shr: SHRINES.has(s.base) }); });
+    const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3], corr: !!s.corr, fer: s.fer || 0, tribe: s.tribe || null, cre: !!s.cr, elf: !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf')), def: !!s.cr && !!s.df, shr: SHRINES.has(s.base), ench: s.ty.includes('E') }); });
     // 4.47: Ferocious (Fanatic of Rhonas): the creatures of power 4+ are cast too (after the rocks, with the mana left),
     // the commander included (in hand from the start, cast once)
     // 4.48: same for the Elves (Priest of Titania, Elvish Archdruid, Wirewood Channeler) or creatures (Circle of Dreams Druid)
     const FER = rocks.some(k => k.fer), TRI = new Set(rocks.filter(k => k.tribe).map(k => k.tribe.t)), cmdP4 = [];
     if (FER || TRI.size) r.spells.forEach(s => {
-      const shr = TRI.has('shr') && SHRINES.has(s.base); // 4.54
-      if (!(s.cr || shr) || s.mv <= 0 || s.mp || s.name !== s.base) return;
+      const shr = SHRINES.has(s.base), ench = s.ty.includes('E'), want = (TRI.has('shr') && shr) || (TRI.has('ench') && ench); // 4.54
+      if (!(s.cr || want) || s.mv <= 0 || s.mp || s.name !== s.base) return;
       const elf = !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf'));
-      if (!((FER && s.p4) || (TRI.has('elf') && elf) || TRI.has('cre') || (TRI.has('def') && s.df) || shr)) return;
-      const u = { name: s.base, mv: s.mv, perm: true, p4: !!s.p4, cre: !!s.cr, elf, def: !!s.df, shr };
+      if (!((FER && s.p4) || (TRI.has('elf') && elf) || TRI.has('cre') || (TRI.has('def') && s.df) || want)) return;
+      const u = { name: s.base, mv: s.mv, perm: true, p4: !!s.p4, cre: !!s.cr, elf, def: !!s.df, shr, ench };
       if (s.cmd) cmdP4.push(u); else for (let q = 0; q < s.qty; q++) rocks.push(u);
     });
     const rndC = rng((9090 ^ 0x2f6b1d3) >>> 0); // 4.47: Corrupted games (Glistening Sphere in a poison deck), own generator
@@ -935,14 +935,14 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const corrupted = rndC() < 0.5; // 4.47: drawn every game, same hands
       const avail = classes.map(() => 0); let lands = 0, pos = 0;
       const hand = cmdP4.slice(), ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
-      let pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, twin = false; // 4.47: a creature of power 4+ in play (Ferocious); 4.48: Elves, creatures
+      let pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, enchIn = 0, twin = false; // 4.47: a creature of power 4+ in play (Ferocious); 4.48: Elves, creatures
       const eL = spells.map(() => 0), eR = spells.map(() => 0); let playedC = 0;
       for (let t = 1; t <= T; t++) {
         const upto = Math.min(D.hand + t - 1 + (onDraw ? 1 : 0), seq.length); let fresh = -1;
         for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; lands++; if (t > 1) fresh = x; } else if (x <= -2) hand.push(rocks[-2 - x]); }
         fresh = freshOf(classes, fresh);
         const n0 = Math.min(t, lands), fa = fetchAdjust(F, classes, avail, n0), n = n0 - fa.dead, drop = n0 > playedC; playedC = n0; // 4.52
-        const rockMasks = [], ones = []; ready.forEach(k => { if (k.readyAt <= t) { const tn = k.tribe ? (k.tribe.t === 'elf' ? elfIn : k.tribe.t === 'def' ? defIn : k.tribe.t === 'shr' ? shrIn : creIn) : 0;
+        const rockMasks = [], ones = []; ready.forEach(k => { if (k.readyAt <= t) { const tn = k.tribe ? (k.tribe.t === 'elf' ? elfIn : k.tribe.t === 'def' ? defIn : k.tribe.t === 'shr' ? shrIn : k.tribe.t === 'ench' ? enchIn : creIn) : 0;
           if (k.tribe && k.tribe.one) ones.push(tn); else if (k.one) ones.push(k.amount); else { const n = k.tribe ? tn : k.fer && pow4In ? k.fer : k.amount; for (let a = 0; a < n; a++) rockMasks.push(k.mask || ALL); } } });
         const keyL = t + ':' + n + ':' + (drop ? fresh : 'n') + ':' + avail.join(',') + fa.sig, keyR = keyL + ':' + rockMasks.join(',') + (ones.length ? ':o' + ones.join(',') : '');
         spells.forEach((s, si) => {
@@ -955,7 +955,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         for (let i = 0; i < hand.length; i++) {
           const k = hand[i]; if (k.mv > mana) continue;
           hand.splice(i, 1); i--; mana -= k.mv;
-          if (k.elf) elfIn++; if (k.cre) creIn++; if (k.def) defIn++; if (k.shr) { if (k.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; }
+          if (k.elf) elfIn++; if (k.cre) creIn++; if (k.def) defIn++; if (k.ench) enchIn++; if (k.shr) { if (k.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; if (twin) enchIn++; } // the token is an enchantment too
           if (k.perm) { if (k.p4) pow4In = true; continue; }
           ready.push(k.corr && corrupted ? { readyAt: t + 1, amount: 3, mask: ALL, one: true } : { readyAt: t + 1, amount: k.amount, mask: k.mask, fer: k.fer, tribe: k.tribe }); // 4.47: entering tapped changes nothing (mana from the next turn anyway)
         }
@@ -995,7 +995,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      one: X mana of a single colour (Wirewood Channeler). Our own Elves only, opponents' never counted. */
   const TRIBAL = { 'Priest of Titania': { t: 'elf', c: 'G' }, 'Elvish Archdruid': { t: 'elf', c: 'G' }, 'Circle of Dreams Druid': { t: 'cre', c: 'G' }, 'Wirewood Channeler': { t: 'elf', c: 'WUBRG', one: true },
     'Overgrown Battlement': { t: 'def', c: 'G' }, 'Axebane Guardian': { t: 'def', c: 'WUBRG' }, // 4.49: per creature with defender (df), itself included
-    'Sanctum of Fruitful Harvest': { t: 'shr', c: 'WUBRG', one: true, still: true } }; // 4.54: per Shrine, itself included (still: not a creature)
+    'Sanctum of Fruitful Harvest': { t: 'shr', c: 'WUBRG', one: true, still: true }, // 4.54: per Shrine, itself included (still: not a creature)
+    'Sanctum Weaver': { t: 'ench', c: 'WUBRG', one: true } }; // 4.54: per enchantment, itself included
   // 4.54: Shrines (the card database only keeps the subtypes of creatures)
   const SHRINES = new Set(['Crescent Island Temple', 'Go-Shintai of Ancient Wars', 'Go-Shintai of Boundless Vigor', 'Go-Shintai of Hidden Cruelty', "Go-Shintai of Life's Origin", 'Go-Shintai of Lost Wisdom', 'Go-Shintai of Shared Purpose', 'Honden of Cleansing Fire', 'Honden of Infinite Rage', "Honden of Life's Web", "Honden of Night's Reach", 'Honden of Seeing Winds', 'Kyoshi Island Plaza', 'Northern Air Temple', 'Sanctum of All', 'Sanctum of Calm Waters', 'Sanctum of Fruitful Harvest', 'Sanctum of Shattered Heights', 'Sanctum of Stone Fangs', 'Sanctum of Tranquil Light', 'Southern Air Temple', 'The Spirit Oasis']);
   const SHRINE_TWIN = "Go-Shintai of Life's Origin"; // makes a Shrine token when it or another Shrine enters
@@ -1060,7 +1061,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     x.p4 = !!s.p4; // 4.47: Ferocious
     x.cre = !!s.cr; x.elf = !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf')); // 4.48: mana per Elf / creature
     x.def = !!s.cr && !!s.df; // 4.49: creatures with defender (Overgrown Battlement, Axebane Guardian)
-    x.shr = SHRINES.has(s.base); // 4.54
+    x.shr = SHRINES.has(s.base); x.ench = s.ty.includes('E'); // 4.54
     if (s.rd && x.k !== 'red') x.redSrc = true;
     return x;
   }
@@ -1108,10 +1109,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       r.spells.forEach(s => {
         if (s.cmd || inList.has(s.name) || s.mv < 0 || (s.domain && !s.aff) || s.name !== s.base) return;
         const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm', aff: !!s.aff }, s, null); // 4.41: affinity cards cheaper too
-        if ((conds.has('art3') && x.art) || (conds.has('leg') && x.legc) || (conds.has('dragon') && x.dragon) || (conds.has('pow4') && x.p4) || (conds.has('elf') && x.elf) || (conds.has('cre') && x.cre) || (conds.has('def') && x.def) || (conds.has('shr') && x.shr)) for (let q = 0; q < s.qty; q++) units.push(x);
+        if ((conds.has('art3') && x.art) || (conds.has('leg') && x.legc) || (conds.has('dragon') && x.dragon) || (conds.has('pow4') && x.p4) || (conds.has('elf') && x.elf) || (conds.has('cre') && x.cre) || (conds.has('def') && x.def) || (conds.has('shr') && x.shr) || (conds.has('ench') && x.ench)) for (let q = 0; q < s.qty; q++) units.push(x);
       });
     }
-    const permLast = conds.has('shr') ? 100 : 0.5; // 4.54: Sanctum of Fruitful Harvest is cast before a cheaper Shrine
+    const permLast = conds.has('shr') || conds.has('ench') ? 100 : 0.5; // 4.54: Sanctum of Fruitful Harvest, Sanctum Weaver: cast before a cheaper Shrine or enchantment
     // 4.41: affinity table: every artifact of the list is cast when affordable (cheapest first), affinity cards for
     // {1} less per artifact in play (artifact lands included)
     // 4.45: with Spire of Industry, the artifacts of the list are cast too (an artifact in play gives it its colours)
@@ -1200,10 +1201,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       let rampIn = 0; prismAt = Infinity;
       const corrupted = rndC() < CORR_P; // 4.47: drawn every game, used or not, so the games stay aligned
       // 4.33: board (legend rule, reducers in play, Mox Opal / Amber / Jasper)
-      const inPlay = new Set(), redOn = reds.map(() => 0); let artIn = 0, legMask = 0, dragonIn = false, pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, twin = false; artOnNow = false;
+      const inPlay = new Set(), redOn = reds.map(() => 0); let artIn = 0, legMask = 0, dragonIn = false, pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, enchIn = 0, twin = false; artOnNow = false;
       if (AFF) for (const s of affSp) affFirst[s.idx] = 0;
       const enter = u => {
-        inPlay.add(u.name); if (u.art) { artIn++; artOnNow = SPIRE; } if (u.legc) legMask |= u.legMask; if (u.dragon) dragonIn = true; if (u.p4) pow4In = true; if (u.elf) elfIn++; if (u.cre) creIn++; if (u.def) defIn++; if (u.shr) { if (u.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; } // 4.54
+        inPlay.add(u.name); if (u.art) { artIn++; artOnNow = SPIRE; } if (u.legc) legMask |= u.legMask; if (u.dragon) dragonIn = true; if (u.p4) pow4In = true; if (u.elf) elfIn++; if (u.cre) creIn++; if (u.def) defIn++; if (u.ench) enchIn++; if (u.shr) { if (u.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; if (twin) enchIn++; } // 4.54
         for (let i = 0; i < reds.length; i++) if (u.rs[i]) redOn[i]++;
       };
       const redFor = ri => { let R = 0; for (let i = 0; i < reds.length; i++) if (redOn[i] && ri[i]) R += redOn[i] * reds[i].e.a; return R; };
@@ -1250,7 +1251,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             else if (p.q === 'leg') { ok = !!legMask; mk = legMask; }
             else if (p.q === 'dragon') ok = dragonIn;
             if (ok) for (let a = 0; a < p.amount; a++) xm.push(mk);
-          } else if (p.tribe) { const n = p.tribe.t === 'elf' ? elfIn : p.tribe.t === 'def' ? defIn : p.tribe.t === 'shr' ? shrIn : creIn; if (p.tribe.one) ones.push(n); else for (let a = 0; a < n; a++) xm.push(p.mask); } // 4.48
+          } else if (p.tribe) { const n = p.tribe.t === 'elf' ? elfIn : p.tribe.t === 'def' ? defIn : p.tribe.t === 'shr' ? shrIn : p.tribe.t === 'ench' ? enchIn : creIn; if (p.tribe.one) ones.push(n); else for (let a = 0; a < n; a++) xm.push(p.mask); } // 4.48
           else if (p.fer && pow4In) for (let a = 0; a < p.fer; a++) xm.push(p.mask); // 4.47: Ferocious, never on top of the {G}
           else if (p.one) ones.push(p.amount);
           else for (let a = 0; a < p.amount; a++) xm.push(p.mask);
@@ -3993,7 +3994,7 @@ function accNow(mine) {
 }
 function startAcc(mine) { mine.acc = null; mine.r.spells.forEach(s => { delete s.pacc; }); render(); setTimeout(() => { if (last !== mine) return; accNow(mine); if (last === mine) render(); }, 20); }
 const ACC_KIND = { dork: ['dork', 'dork'], rock: ['rock', 'rock'], aura: ['enchantement de terrain', 'land aura'], mox: ['Mox', 'Mox'], once: ['usage unique', 'single use'], ramp: ['met un terrain en jeu', 'puts a land in play'], prism: ['terrains toutes couleurs', 'lands of any colour'], red: ['réduit le coût', 'cost reducer'] };
-const TRIBE_TXT = { elf: ['1 mana par Elfe en jeu', '1 mana per Elf in play'], elf1: ['1 mana par Elfe en jeu, d’une seule couleur', '1 mana per Elf in play, all of one colour'], cre: ['1 mana par créature en jeu', '1 mana per creature in play'], def: ['1 mana par créature avec défenseur en jeu, elle comprise', '1 mana per creature with defender in play, itself included'], shr1: ['1 mana par shrine en jeu, elle comprise, d’une seule couleur', '1 mana per Shrine in play, itself included, all of one colour'] }; // 4.48, 4.49, 4.54
+const TRIBE_TXT = { elf: ['1 mana par Elfe en jeu', '1 mana per Elf in play'], elf1: ['1 mana par Elfe en jeu, d’une seule couleur', '1 mana per Elf in play, all of one colour'], cre: ['1 mana par créature en jeu', '1 mana per creature in play'], def: ['1 mana par créature avec défenseur en jeu, elle comprise', '1 mana per creature with defender in play, itself included'], shr1: ['1 mana par shrine en jeu, elle comprise, d’une seule couleur', '1 mana per Shrine in play, itself included, all of one colour'], ench1: ['1 mana par enchantement en jeu, elle comprise, d’une seule couleur', '1 mana per enchantment in play, itself included, all of one colour'] }; // 4.48, 4.49, 4.54
 const ACC_COND = { art3: ['avec 3 artefacts', 'with 3 artifacts'], leg: ['avec une créature légendaire', 'with a legendary creature'], dragon: ['avec un Dragon', 'with a Dragon'] };
 // 4.49: creature types in French (the most played in tribal decks); the English name otherwise
 const CTYPE_FR = { Advisor: 'Conseiller', Angel: 'Ange', Archer: 'Archer', Artificer: 'Artificier', Assassin: 'Assassin', Avatar: 'Avatar', Barbarian: 'Barbare', Bat: 'Chauve-souris', Bear: 'Ours', Beast: 'Bête', Berserker: 'Berserker', Bird: 'Oiseau', Boar: 'Sanglier', Cat: 'Félin', Centaur: 'Centaure', Cleric: 'Clerc', Construct: 'Assemblage', Crab: 'Crabe', Crocodile: 'Crocodile', Demon: 'Démon', Devil: 'Diable', Dinosaur: 'Dinosaure', Djinn: 'Djinn', Dog: 'Chien', Dragon: 'Dragon', Drake: 'Drake', Druid: 'Druide', Dryad: 'Dryade', Dwarf: 'Nain', Elder: 'Ancien', Eldrazi: 'Eldrazi', Elemental: 'Élémental', Elephant: 'Éléphant', Elf: 'Elfe', Elk: 'Élan', Faerie: 'Faerie', Fish: 'Poisson', Fox: 'Renard', Frog: 'Grenouille', Fungus: 'Fongus', Gargoyle: 'Gargouille', Giant: 'Géant', Gnome: 'Gnome', Goat: 'Chèvre', Goblin: 'Gobelin', God: 'Dieu', Golem: 'Golem', Gorgon: 'Gorgone', Griffin: 'Griffon', Horror: 'Horreur', Horse: 'Cheval', Human: 'Humain', Hydra: 'Hydre', Illusion: 'Illusion', Imp: 'Diablotin', Insect: 'Insecte', Kithkin: 'Kithkin', Knight: 'Chevalier', Kor: 'Kor', Kraken: 'Kraken', Leviathan: 'Léviathan', Lizard: 'Lézard', Merfolk: 'Ondin', Minotaur: 'Minotaure', Monk: 'Moine', Mouse: 'Souris', Mutant: 'Mutant', Myr: 'Myr', Naga: 'Naga', Nightmare: 'Cauchemar', Ninja: 'Ninja', Noble: 'Noble', Octopus: 'Pieuvre', Ogre: 'Ogre', Ooze: 'Limon', Orc: 'Orque', Otter: 'Loutre', Pegasus: 'Pégase', Phoenix: 'Phénix', Phyrexian: 'Phyrexian', Pirate: 'Pirate', Plant: 'Plante', Rabbit: 'Lapin', Rat: 'Rat', Rogue: 'Gredin', Salamander: 'Salamandre', Samurai: 'Samouraï', Saproling: 'Saprobionte', Satyr: 'Satyre', Scarecrow: 'Épouvantail', Scout: 'Éclaireur', Shade: 'Ombre', Shaman: 'Chaman', Shapeshifter: 'Changeforme', Skeleton: 'Squelette', Sliver: 'Slivoïde', Snake: 'Serpent', Soldier: 'Soldat', Sphinx: 'Sphinx', Spider: 'Araignée', Spirit: 'Esprit', Squirrel: 'Écureuil', Thopter: 'Thopter', Treefolk: 'Sylvin', Troll: 'Troll', Turtle: 'Tortue', Unicorn: 'Licorne', Vampire: 'Vampire', Vedalken: 'Vedalken', Wall: 'Mur', Warlock: 'Démoniste', Warrior: 'Guerrier', Werewolf: 'Loup-garou', Wizard: 'Sorcier', Wolf: 'Loup', Wurm: 'Guivre', Zombie: 'Zombie' };
@@ -4038,7 +4039,7 @@ function accHelpHTML() {
     <li><b>Mox Opal, Mox Amber, Mox Jasper</b>: counted only when their condition is met (3 artifacts in play, artifact lands included; a legendary creature or planeswalker; a Dragon). For that, the tool also puts into play, with the mana left, the cheap permanents of the hand that meet it. It is an approximation.</li>
     <li><b>Glistening Sphere</b>: enters tapped, makes mana from the turn after it arrives. One mana of any colour; in a poison deck (toxic, infect…), three mana of a single colour in half the games.</li>
     <li><b>Priest of Titania, Elvish Archdruid, Wirewood Channeler, Circle of Dreams Druid</b>: one mana per Elf in play (per creature for Circle), themselves included, from the turn after they arrive; Wirewood's is all of one colour. For that, the tool also casts the Elves (or creatures) from the hand with the mana left. Opponents' Elves do not count.</li>
-    <li><b>Sanctum of Fruitful Harvest</b>: one mana per Shrine in play, itself included, all of one colour, from the turn after it arrives. For that, the tool also casts the Shrines from the hand with the mana left.</li>
+    <li><b>Sanctum of Fruitful Harvest, Sanctum Weaver</b>: one mana per Shrine in play (per enchantment for Weaver), itself included, all of one colour, from the turn after it arrives. For that, the tool also casts the Shrines (or enchantments) from the hand with the mana left.</li>
     <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b>: one {G}, or {G}{G}{G}{G} / {G}{G} (Ferocious) on the turns a creature of power 4 or more is in play. For that, the tool also casts the creatures of power 4+ from the hand with the mana left (printed power; for a variable power, tick the box in the creature's opened row).</li>
     <li><b>Legendary cards</b>: only one copy of a name counts in play, a second one never adds mana.</li></ul>
     <h3>How it is computed</h3><ul>
@@ -4066,7 +4067,7 @@ function accHelpHTML() {
     <li><b>Mox Opal, Mox Amber, Mox Jasper</b> : comptés seulement quand leur condition est remplie (3 artefacts en jeu, terrains-artefacts compris ; une créature légendaire ou un planeswalker ; un Dragon). Pour ça, l'outil pose aussi en jeu, avec le mana qui reste, les permanents bon marché de la main qui remplissent la condition. C'est une approximation.</li>
     <li><b>Glistening Sphere</b> : arrive engagée, donne du mana dès le tour qui suit son arrivée. Un mana de n'importe quelle couleur ; dans un deck poison (toxic, infect…), trois mana d'une seule couleur une partie sur deux.</li>
     <li><b>Priest of Titania, Elvish Archdruid, Wirewood Channeler, Circle of Dreams Druid</b> : un mana par Elfe en jeu (par créature pour Circle), eux compris, dès le tour qui suit leur arrivée ; Wirewood en donne d'une seule couleur. Pour ça, l'outil pose aussi les Elfes (ou créatures) de la main avec le mana qui reste. Les Elfes adverses ne comptent pas.</li>
-    <li><b>Sanctum of Fruitful Harvest</b> : un mana par shrine en jeu, elle comprise, d'une seule couleur, dès le tour qui suit son arrivée. Pour ça, l'outil pose aussi les shrines de la main avec le mana qui reste.</li>
+    <li><b>Sanctum of Fruitful Harvest, Sanctum Weaver</b> : un mana par shrine en jeu (par enchantement pour Weaver), elle comprise, d'une seule couleur, dès le tour qui suit son arrivée. Pour ça, l'outil pose aussi les shrines (ou enchantements) de la main avec le mana qui reste.</li>
     <li><b>Fanatic of Rhonas, Whisperer of the Wilds</b> : un {G}, ou {G}{G}{G}{G} / {G}{G} (Ferocious) les tours où une créature de force 4 ou plus est en jeu. Pour ça, l'outil pose aussi les créatures de force 4+ de la main avec le mana qui reste (force imprimée ; pour une force variable, cochez la case dans la ligne dépliée de la créature).</li>
     <li><b>Cartes légendaires</b> : un seul exemplaire du même nom compte en jeu, un deuxième n'ajoute jamais de mana.</li></ul>
     <h3>Comment c'est calculé</h3><ul>
