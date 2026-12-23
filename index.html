@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.57</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.58</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -1997,6 +1997,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     if (!cfg.init) r.lands.forEach(L => { S.qty[L.name] = (S.qty[L.name] || 0) + L.qty; });
     const candIdx = {}; st.added.forEach((c, j) => { candIdx[S.addedNames[j]] = nb + j; });
     const removed = new Set(S.steps.filter(x => x.out).map(x => x.out)), added = new Set(S.steps.filter(x => x.in).map(x => x.in));
+    /* 4.58, cfg.free (the optimiser, not the domain compromise): a land taken out can come back and a land put in can go
+       out again. No endless loop: every swap has to lower the deck cost on the same hands, and maxRounds caps them.
+       A land already in the list keeps its own class when it comes back. */
+    if (cfg.free) { removed.clear(); added.clear(); base.forEach((b, i) => b.members.forEach(m => { candIdx[r.lands[m].name] = i; })); }
     const withOps = (extra, extraCls) => ({ added: extraCls ? st.added.concat(extraCls) : st.added, ops: st.ops.concat(extra) });
     const idxOf = c => candIdx[c.name] != null ? [candIdx[c.name], null] : [nb + st.added.length, c.cls];
     // name of the copy a removal takes out of class i: the member with the most copies left
@@ -2056,12 +2060,12 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       cands0.forEach(c => { if (c.combo) { if (!byCombo.has(c.combo)) byCombo.set(c.combo, []); byCombo.get(c.combo).push(c); } });
       const over = [...byCombo.values()].filter(l => l.length > cfg.preKeep);
       if (over.length) {
-        const n = cfg.preSamples || Math.round(screen / 3), all = over.flat(), g = new Map();
+        const n = cfg.preSamples || Math.round(screen / 3), all = over.flat(), g = new Map(), own = new Set(cfg.free ? r.lands.map(L => L.name) : []); // 4.58: lands of the list always go on, so that they can come back
         const v = yield* batch([[st, n]].concat(all.map(c => [asAdd(c), n])), { round: 0, phase: 'pre' });
         all.forEach((c, i) => g.set(c.name, v[0] - v[i + 1]));
         const drop = new Set();
         // stable sort: on equal gains the player's order (the candidate order) wins
-        for (const l of over) l.slice().sort((a, b) => g.get(b.name) - g.get(a.name)).slice(cfg.preKeep).forEach(c => drop.add(c.name));
+        for (const l of over) l.slice().sort((a, b) => g.get(b.name) - g.get(a.name)).slice(cfg.preKeep).forEach(c => { if (!own.has(c.name)) drop.add(c.name); });
         cands0 = cands0.filter(c => !drop.has(c.name));
       }
     }
@@ -2135,7 +2139,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
        lands it put in can go out again. Nothing changes when no cap is set or no place was freed. */
     const capTot = K => K.names.reduce((a, n) => a + (S.qty[n] || 0), 0), wasFull = new Set();
     let cleanup = false; const imposed = new Set(S.steps.filter(x => x.forced).map(x => x.in));
-    for (let pass = 0; pass < 2; pass++) {
+    if (cfg.free) { removed.clear(); added.clear(); } // 4.58: the imposed lands stay (`imposed`), the others can move again
+    for (let pass = 0; pass < (cfg.free ? 1 : 2); pass++) { // 4.58: no clean-up needed when every land can move
     if (pass === 1) {
       if (!cfg.caps || ![...wasFull].some(f => capTot(cfg.caps[f]) < cfg.caps[f].max) || !S.addedNames.some(n => S.qty[n] > 0)) break;
       cleanup = true;
@@ -2152,7 +2157,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       for (let i = 0; i < counts.length; i++) {
         if (counts[i] <= 0) continue;
         if (!(stCls[i].colors & 31) && !stCls[i].cond && !stCls[i].flt) continue; // utility lands that make no coloured mana are never taken out
-        const n = nameOut(i); if (!n || (added.has(n) && (!cleanup || imposed.has(n)))) continue; // 4.52: an imposed land stays, clean-up included
+        const n = nameOut(i); if (!n || imposed.has(n) || (added.has(n) && !cleanup)) continue; // 4.52: an imposed land stays, clean-up included
         remC.push([i, n]);
       }
       // 4.50: removals for the swaps inside a full family: its lands only, those the optimiser put in included
@@ -2199,7 +2204,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       }
       if (!best || curF - best.sc < thr) break; // ignore swaps too small to matter
       apply(best, { gain: curF - best.sc });
-      removed.add(best.n); added.add(best.c.name);
+      if (!cfg.free) { removed.add(best.n); added.add(best.c.name); }
     }
     }
     // final numbers on the full run, and what one more land (in place of a spell) would bring
@@ -3808,7 +3813,7 @@ function startFill() {
   const r = last.r, k = missingTo60(r), lands = fillLands(r, k);
   if (!Object.keys(lands).length) { startOpt(); return; }
   addLands(lands);
-  autoOpt = { maxRounds: 30, filled: lands, text: $('#deck').value };
+  autoOpt = { filled: lands, text: $('#deck').value };
   window.scrollTo({ top: 0, behavior: 'smooth' });
   run();
 }
@@ -3831,7 +3836,7 @@ function replaceLands(lands) {
 function startBuild(n) {
   const r = last.r, N = Math.max(1, Math.min(r.deckSize + 40, n || defaultLandCount(r)));
   replaceLands(startingLands(r, N));
-  autoOpt = { maxRounds: 30, build: N, text: $('#deck').value };
+  autoOpt = { build: N, text: $('#deck').value };
   window.scrollTo({ top: 0, behavior: 'smooth' });
   run();
 }
@@ -3852,11 +3857,25 @@ const landCap = r => { if (hasLandfall(r)) return Infinity; const a = avgMv(r); 
 const spireArt = r => r.spells.some(s => !s.cmd && s.ty && s.ty.includes('A')) && (r.lands.some(L => L.ca) || !!(famPrefs.find(x => x.id === 'spire') || {}).on);
 const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) || spireArt(r)) ? accIgn : null;
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
+// 4.58: lands of the list outside the checked families (or at their maximum): once taken out, the optimiser can put them back
+function backCands(r, cands) {
+  const have = new Set(cands.map(c => c.name)), caps = famCaps(), out = [];
+  for (const L of r.lands) {
+    if (have.has(L.name)) continue; have.add(L.name);
+    const c = Manabase.lookup(DB, L.name), cls = c && c.l && !c.mdfc && !(snowOnly(r) && !c.l.snow) ? Manabase.candidateClass(r, c) : null; if (!cls) continue;
+    const f = famPrefs.find(p => p.on && famNames(famById(p.id)).has(L.name)), qty = r.lands.filter(x => x.name === L.name).reduce((a, x) => a + x.qty, 0);
+    out.push({ name: L.name, cls, basic: false, colors: 'WUBRG'.split('').filter(k => cls.colors & Manabase.COL[k]), combo: null,
+      max: Math.min(qty, f ? famLim(f.id) : 99), capFam: Object.keys(caps).find(k => caps[k].names.includes(L.name)) || (f ? f.id : null) });
+  }
+  return out;
+}
+const OPT_ROUNDS = 40; // 4.58: swaps at most (28 at most seen in tests, from a very poor list); was 12, 30 after "Create the mana base"
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
   const cands = deckCandidates(r, true).map(c => ({ name: c.name, cls: c.cls, basic: c.fam === 'basic', colors: c.colors, combo: c.combo, max: c.max, capFam: c.fam }));
+  if (!cmd) cands.push(...backCands(r, cands));
   return { cands, locked: keepSet(r), force: cmd ? null : forceCfg(r), caps: famCaps(), urgent: new Set(r.spells.filter(s => urgent.has(s.name)).map(s => s.name)), maxCopies: cmd ? 1 : 4,
-    full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : 12, init, wide: optWide(),
+    full: cmd ? Math.min(1000, ns) : Math.min(5000, ns), screen: cmd ? 300 : 1500, topAdd: cmd ? 4 : 5, topRem: cmd ? 4 : 5, maxRounds: cmd ? 8 : OPT_ROUNDS, free: !cmd, init, wide: optWide(),
     preKeep: cmd ? 0 : OPT_KEEP,
     accel: accFor(r), moreOk: !cmd && optLands(r, init) < landCap(r), offer61: !cmd && r.deckSize === 60 && !(init && init.steps.some(x => x.add61)) };
 }
@@ -3974,6 +3993,21 @@ function optDefaultCut(r, O) {
   const list = r.spells.filter(s => s.mv > 0 && !s.cmd && !s.domain && !s.excluded && !urgent.has(s.name) && left(s) > 0).sort((a, b) => (O.res.p[a.idx] || 0) - (O.res.p[b.idx] || 0));
   return list[0] ? list[0].name : null;
 }
+/* 4.58: swaps shown net: A → B then B → C reads A → C, and a land that left and came back is not listed.
+   Order kept; imposed / over the "at most" notes kept. */
+function netSteps(steps) {
+  const L = steps.map(x => Object.assign({}, x));
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < L.length && !again; i++) for (let j = 0; j < L.length && !again; j++) {
+      const a = L[i], b = L[j]; if (i === j || !a.in || !b.out || a.in !== b.out) continue;
+      a.in = b.in; if (b.forced) a.forced = true; if (b.capped) a.capped = true;
+      L.splice(j, 1); again = true;
+      const k = L.indexOf(a); if (a.out && a.out === a.in) L.splice(k, 1);
+    }
+  }
+  return L;
+}
 function optAction(a) {
   const O = last.opt;
   if (a === 'go') { if (freshList(() => optAction('go'))) return; if (missingTo60(last.r)) startFill(); else startOpt(); return; }
@@ -4062,7 +4096,7 @@ function optBody() {
   }
   const res = O.res, st = res.state, before = O.before, after = res.p, cut = st.cut || {};
   const named = n => `<b style="color:var(--ink)">${esc(n)}</b>`;
-  const steps = st.steps.map(x => x.add61 ? `<li>+1 × ${named(x.in)} <small class="note" style="margin:0">${tt('en 61<sup>e</sup> carte', 'as a 61st card')}</small></li>` : x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}${x.forced ? ` <small class="note" style="margin:0">📌 ${tt('imposé', 'imposed')}</small>` : x.capped ? ` <small class="note" style="margin:0">${tt('au-delà du « au plus »', 'over the "at most"')}</small>` : ''}</li>`).join('');
+  const steps = netSteps(st.steps).map(x => x.add61 ? `<li>+1 × ${named(x.in)} <small class="note" style="margin:0">${tt('en 61<sup>e</sup> carte', 'as a 61st card')}</small></li>` : x.spell ? `<li>1 × ${named(x.spell)} (${tt('sort', 'spell')}) → ${named(x.in)} <small class="note" style="margin:0">${tt('un terrain de plus', 'one more land')}</small></li>` : `<li>1 × ${named(x.out)} → ${named(x.in)}${x.forced ? ` <small class="note" style="margin:0">📌 ${tt('imposé', 'imposed')}</small>` : x.capped ? ` <small class="note" style="margin:0">${tt('au-delà du « au plus »', 'over the "at most"')}</small>` : ''}</li>`).join('');
   const delta = optDelta(st), outs = Object.entries(delta).filter(([, v]) => v < 0), ins = Object.entries(delta).filter(([, v]) => v > 0);
   const sb = Manabase.optScore(r, before, O.cfg.urgent, cut), sa = res.score; // same cards counted on both sides
   const rows = r.spells.filter(s => s.mv > 0 && !s.domain).sort((a, b) => (urgent.has(b.name) - urgent.has(a.name)) || (before[a.idx] || 0) - (before[b.idx] || 0)).map(s => {
@@ -4335,6 +4369,7 @@ const HELP = {
     <ul><li><b>The deck's cost</b> is the sum over every copy: a 4-of weighs 4 times as much.</li>
     <li><b>★ cards count triple</b>: tap the ☆ of a spell to mark it as a key card.</li>
     <li><b>No swaps for nothing</b>: a swap is only kept if it lowers the deck's cost by at least 0.2%.</li>
+    <li><b>It can change its mind</b>: a land taken out can come back if later swaps make it useful, and a land put in can go out again (except 🔒 and 📌). 40 swaps at most. The results only show the net changes: a land that left and came back is not listed.</li>
     <li><b>A second look before stopping</b>: each step tests the 5 most promising lands in detail. If none of them is good enough, a wider pass tests 12 before giving up: a tapped triome looks weak at first sight but can be the best swap for a basic.</li>
     <li><b>A 75% threshold</b>: under the results, the cards still below it are listed (only the ★ cards if you marked some).</li>
     <li><b>Try with one more land</b> (at the foot of the results): the land that helps most, in place of a spell you pick or as a 61st card, up to a cap set by the average mana value of your spells (no cap in landfall decks).</li>
@@ -4349,6 +4384,7 @@ const HELP = {
     <ul><li><b>Le coût du deck</b> est la somme des coûts de chaque exemplaire : une carte en 4 exemplaires pèse 4 fois plus lourd.</li>
     <li><b>Les cartes ★ comptent triple</b> : touchez le ☆ d'un sort pour en faire une carte urgente.</li>
     <li><b>Pas d'échange pour rien</b> : un échange n'est gardé que s'il fait baisser le coût du deck d'au moins 0,2 %.</li>
+    <li><b>Il peut changer d'avis</b> : un terrain retiré peut revenir si les échanges suivants le rendent utile, et un terrain ajouté peut ressortir (sauf 🔒 et 📌). 40 échanges au plus. Les résultats montrent seulement le bilan : un terrain sorti puis remis n'apparaît pas.</li>
     <li><b>Un second regard avant de s'arrêter</b> : chaque étape teste en détail les 5 terrains les plus prometteurs. Si aucun ne suffit, une passe plus large en teste 12 avant d'abandonner : un triome engagé paraît faible au premier tri mais peut être le meilleur échange contre une basique.</li>
     <li><b>Un seuil de 75 %</b> : sous les résultats, les cartes encore en dessous sont signalées (seulement les ★ si vous en avez marqué).</li>
     <li><b>Essayer avec un terrain de plus</b> (au pied des résultats) : le terrain qui aide le plus, à la place d'un sort que vous choisissez ou en 61<sup>e</sup> carte, jusqu'à un plafond fixé par le CMC moyen de vos sorts (pas de plafond en deck landfall).</li>
