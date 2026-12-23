@@ -952,92 +952,42 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       return false;
     });
   }
-  /* 4.47: rocks that make N mana of ONE colour (Glistening Sphere, Corrupted): `test(masks)` is tried with the
-     extra masks `xm` plus each group in a single colour (never several colours from one group) */
-  function payOneColour(xm, ones, test) {
-    if (!ones.length) return test(xm);
-    const flat = a => { const out = xm.slice(); ones.forEach((n, g) => { for (let k = 0; k < n; k++) out.push(a[g]); }); return out; };
-    if (!test(flat(ones.map(() => ALL)))) return false;
-    if (test(flat(ones.map(() => COL.C)))) return true;
-    const C5 = [COL.W, COL.U, COL.B, COL.R, COL.G], pick = new Array(ones.length);
-    const rec = (g, from) => {
-      if (g === ones.length) return test(flat(pick));
-      for (let c = from; c < 5; c++) { pick[g] = C5[c]; if (rec(g + 1, ones[g + 1] === ones[g] ? c : 0)) return true; }
-      return false;
-    };
-    return rec(0, 0);
-  }
-  function computeCommander(r, samples) {
-    const { classes, deckSize, opts } = r.ctx;
-    const S = samples || 2000, rnd = rng(9090), XD = xdOf(opts, 9090), rndT = thinRng(9090), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
+  /* 4.57: the "with ramp" column is worked out by computeAccel, so that everything counted in a 60-card deck is counted
+     here too (land auras, untappers, moxen, lands put into play, cost reducers…), on the same hands as the lands-only
+     column. ignored: ramp cards set aside in the page. The commander's own ramp ability is not counted. */
+  function computeCommander(r, samples, ignored) {
+    const { classes, deckSize, opts } = r.ctx, seed = 9090;
+    const S = samples || 2000, rnd = rng(seed), XD = xdOf(opts, seed), rndT = thinRng(seed), onDraw = !!opts.onDraw, mull = opts.mull === false ? false : (opts.mull || true);
     const spells = r.spells.filter(s => s.mv > 0 && !s.domain);
-    const rocks = []; r.spells.forEach(s => { if (s.mp && !s.cmd) for (let q = 0; q < s.qty; q++) rocks.push({ name: s.base, mv: s.mv, amount: s.mp[0], mask: colMask(s.mp[1]), tapped: s.mp[2], creature: s.mp[3], corr: !!s.corr, fer: s.fer || 0, tribe: s.tribe || null, cre: !!s.cr, elf: !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf')), def: !!s.cr && !!s.df, shr: SHRINES.has(s.base), ench: s.ty.includes('E'), cols: permCols(s) }); });
-    // 4.47: Ferocious (Fanatic of Rhonas): the creatures of power 4+ are cast too (after the rocks, with the mana left),
-    // the commander included (in hand from the start, cast once)
-    // 4.48: same for the Elves (Priest of Titania, Elvish Archdruid, Wirewood Channeler) or creatures (Circle of Dreams Druid)
-    const FER = rocks.some(k => k.fer), TRI = new Set(rocks.filter(k => k.tribe).map(k => k.tribe.t)), cmdP4 = [];
-    if (FER || TRI.size) r.spells.forEach(s => {
-      const shr = SHRINES.has(s.base), ench = s.ty.includes('E'), cols = permCols(s), want = (TRI.has('shr') && shr) || (TRI.has('ench') && ench) || (TRI.has('col') && cols); // 4.54, 4.57
-      if (!(s.cr || want) || s.mv <= 0 || s.mp || s.name !== s.base) return;
-      const elf = !!s.cr && (s.st === '*' || s.st.split(' ').includes('Elf'));
-      if (!((FER && s.p4) || (TRI.has('elf') && elf) || TRI.has('cre') || (TRI.has('def') && s.df) || want)) return;
-      const u = { name: s.base, mv: s.mv, perm: true, p4: !!s.p4, cre: !!s.cr, elf, def: !!s.df, shr, ench, cols };
-      if (s.cmd) cmdP4.push(u); else for (let q = 0; q < s.qty; q++) rocks.push(u);
-    });
-    const colOnly = !FER && TRI.size === 1 && TRI.has('col');
-    const rndC = rng((9090 ^ 0x2f6b1d3) >>> 0); // 4.47: Corrupted games (Glistening Sphere in a poison deck), own generator
     const lib = []; classes.forEach((c, i) => { for (let j = 0; j < c.count; j++) lib.push(i); });
-    rocks.forEach((_, k) => lib.push(-2 - k));
-    const libSize = deckSize; while (lib.length < libSize) lib.push(-1);
-    const maxMv = Math.max(6, ...spells.map(s => s.mv)), T = Math.min(20, maxMv + 3), depth = Math.min(lib.length, 7 + T);
-    const F = fetchPlan(classes, lib);
-    const stat = spells.map(() => ({ byL: 0, byR: 0, dL: 0, dR: 0 }));
-    const cache = new Map();
+    while (lib.length < deckSize) lib.push(-1);
+    const T = Math.min(20, Math.max(6, ...spells.map(s => s.mv)) + 3), depth = Math.min(lib.length, 7 + T);
+    const F = fetchPlan(classes, lib), cache = new Map(), first = []; // first[game]: turn each spell is first castable with lands only (0: never)
     for (let it = 0; it < S; it++) {
       const D = dealHand(classes, lib, depth, rnd, mull, false, XD), seq = D.seq; thinDraws(F, D, onDraw, T, rndT);
-      const corrupted = rndC() < 0.5; // 4.47: drawn every game, same hands
-      const avail = classes.map(() => 0); let lands = 0, pos = 0;
-      const hand = cmdP4.slice(), ready = []; // rocks in hand; rocks in play: {readyAt, amount, mask}
-      let pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, enchIn = 0, twin = false, colIn = 0; // 4.47: a creature of power 4+ in play (Ferocious); 4.48: Elves, creatures
-      const eL = spells.map(() => 0), eR = spells.map(() => 0); let playedC = 0;
+      const avail = classes.map(() => 0), eL = spells.map(() => 0); let lands = 0, pos = 0, played = 0;
       for (let t = 1; t <= T; t++) {
         const upto = Math.min(D.hand + t - 1 + (onDraw ? 1 : 0), seq.length); let fresh = -1;
-        for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; lands++; if (t > 1) fresh = x; } else if (x <= -2) hand.push(rocks[-2 - x]); }
+        for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; lands++; if (t > 1) fresh = x; } }
         fresh = freshOf(classes, fresh);
-        const n0 = Math.min(t, lands), fa = fetchAdjust(F, classes, avail, n0), n = n0 - fa.dead, drop = n0 > playedC; playedC = n0; // 4.52
-        const rockMasks = [], ones = []; ready.forEach(k => { if (k.readyAt <= t) { if (k.tribe && k.tribe.t === 'col') { rockMasks.push(...eachCol(colIn)); return; } const tn = k.tribe ? (k.tribe.t === 'elf' ? elfIn : k.tribe.t === 'def' ? defIn : k.tribe.t === 'shr' ? shrIn : k.tribe.t === 'ench' ? enchIn : creIn) : 0;
-          if (k.tribe && k.tribe.one) ones.push(tn); else if (k.one) ones.push(k.amount); else { const n = k.tribe ? tn : k.fer && pow4In ? k.fer : k.amount; for (let a = 0; a < n; a++) rockMasks.push(k.mask || ALL); } } });
-        const keyL = t + ':' + n + ':' + (drop ? fresh : 'n') + ':' + avail.join(',') + fa.sig, keyR = keyL + ':' + rockMasks.join(',') + (ones.length ? ':o' + ones.join(',') : '');
+        const n0 = Math.min(t, lands), fa = fetchAdjust(F, classes, avail, n0), n = n0 - fa.dead, drop = n0 > played; played = n0; // 4.52
+        const key = t + ':' + n + ':' + (drop ? fresh : 'n') + ':' + avail.join(',') + fa.sig;
         spells.forEach((s, si) => {
-          if (!eL[si]) { const k = 'L' + si + '|' + keyL; let v = cache.get(k); if (v == null) { v = payWith(fa.cls, fa.av, n, [], s.reqs, t, drop, avail, fresh); cache.set(k, v); } if (v) eL[si] = t; }
-          if (!eR[si]) { if (eL[si] === t) eR[si] = t; else if (rockMasks.length || ones.length) { const k = 'R' + si + '|' + keyR; let v = cache.get(k); if (v == null) { v = payOneColour(rockMasks, ones, xm => payWith(fa.cls, fa.av, n, xm, s.reqs, t, drop, avail, fresh)); cache.set(k, v); } if (v) eR[si] = t; } }
+          if (eL[si]) return;
+          const k = si + '|' + key; let v = cache.get(k); if (v == null) { v = payWith(fa.cls, fa.av, n, [], s.reqs, t, drop, avail, fresh); cache.set(k, v); }
+          if (v) eL[si] = t;
         });
-        // cast affordable rocks/dorks (cheapest first) with this turn's mana; they produce from the next turn
-        let mana = n + seenExtra(fa.cls, fa.av, n, null) + rockMasks.length + ones.reduce((a, x) => a + x, 0);
-        hand.sort((a, b) => (a.perm ? 100 : 0) + a.mv - (b.perm ? 100 : 0) - b.mv); // rocks first, then the creatures of power 4+ (4.47)
-        for (let i = 0; i < hand.length; i++) {
-          const k = hand[i]; if (k.mv > mana) continue;
-          if (colOnly && k.perm && !(k.cols & ~colIn)) continue; // 4.57: brings no new colour
-          colIn |= k.cols;
-          hand.splice(i, 1); i--; mana -= k.mv;
-          if (k.elf) elfIn++; if (k.cre) creIn++; if (k.def) defIn++; if (k.ench) enchIn++; if (k.shr) { if (k.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; if (twin) enchIn++; } // the token is an enchantment too
-          if (k.perm) { if (k.p4) pow4In = true; continue; }
-          ready.push(k.corr && corrupted ? { readyAt: t + 1, amount: 3, mask: ALL, one: true } : { readyAt: t + 1, amount: k.amount, mask: k.mask, fer: k.fer, tribe: k.tribe }); // 4.47: entering tapped changes nothing (mana from the next turn anyway)
-        }
       }
-      spells.forEach((s, si) => {
-        const st = stat[si], l = eL[si] || T + 1, rr = eR[si] || T + 1;
-        if (l <= s.mv) st.byL++; if (rr <= s.mv) st.byR++;
-        st.dL += Math.max(0, l - s.mv); st.dR += Math.max(0, rr - s.mv);
-      });
+      first.push(eL);
     }
-    return {
-      rocks: rocks.filter(k => !k.perm).length, rockNames: [...new Set(rocks.filter(k => !k.perm).map(k => k.name))],
-      spells: spells.map((s, si) => ({ idx: s.idx, name: s.name, mv: s.mv, byL: stat[si].byL / S, byR: stat[si].byR / S, delayL: stat[si].dL / S, delayR: stat[si].dR / S })),
-    };
+    const list = accelList(r, ignored).filter(u => !u.off && !u.noTarget);
+    const ramp = list.length || classes.some(c => c.ca) ? computeAccel(r, ignored, null, { cmd: { spells, T, first }, samples: S, seed }).first : first;
+    const stat = (f, s, si) => { let by = 0, d = 0; for (const g of f) { const e = g[si] || T + 1; if (e <= s.mv) by++; d += Math.max(0, e - s.mv); } return [by / S, d / S]; };
+    return { rocks: list.reduce((a, u) => a + u.qty, 0),
+      spells: spells.map((s, si) => { const [byL, delayL] = stat(first, s, si), [byR, delayR] = stat(ramp, s, si); return { idx: s.idx, name: s.name, mv: s.mv, byL, byR, delayL, delayR }; }) };
   }
 
-  /* ---------- Ramp in 60-card decks (4.18, optional, display only) ----------
+  /* ---------- Ramp (4.18: 60-card decks, 4.57: Commander curve too) ----------
      "P1 with ramp": the spell is cast on the turn equal to its mana value with the lands in play plus the mana of the
      ramp cards already in play. Same hands as P1 (same seed, same library, ramp cards take the place of other spells).
      Counted: dorks and rocks (same detection as Commander: produce from the next turn), land auras (Utopia Sprawl: from
@@ -1146,10 +1096,11 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     return e.g.some(g => (!g.c || (col & colMask(g.c))) && (!g.cl || !col) && (!g.n || !s.cr) && (!g.s || hasS(g.s)) && (!g.t || g.t.split('').every(hasT)));
   }
   function computeAccel(r, ignored, onProgress, over) { // over (4.26): { classes, edit, samples } for a modified list (optimiser)
-    const { deckSize, spellsByMv, opts } = r.ctx, classes = over && over.classes || r.ctx.classes;
+    // over.cmd (4.57): Commander curve (computeCommander) → { first }: turn each spell is first castable, game by game
+    const { deckSize, opts } = r.ctx, CM = over && over.cmd || null, spellsByMv = CM ? {} : r.ctx.spellsByMv, seed = over && over.seed || opts.seed || 42, classes = over && over.classes || r.ctx.classes;
     const AFF = over && over.aff; // 4.41: affinity table; ramp counted only when withAccel (the ⚡ box)
     const list = AFF && !over.withAccel ? [] : accelList(r, ignored).filter(u => !u.off && !u.noTarget);
-    const S = over && over.samples || opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(opts.seed || 42), XD = xdOf(opts, opts.seed || 42), rndT = thinRng(opts.seed || 42);
+    const S = over && over.samples || opts.samples || 20000, onDraw = !!opts.onDraw, rnd = rng(seed), XD = xdOf(opts, seed), rndT = thinRng(seed);
     const mull = opts.mull === false ? false : (opts.mull || true);
     // extra classes: one per ramp card that fetches lands (where the land it puts in play lives)
     const classesX = classes.slice(), units = [];
@@ -1174,12 +1125,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const conds = new Set(units.filter(x => x.q).map(x => x.q));
     if (units.some(x => x.fer)) conds.add('pow4');
     units.forEach(x => { if (x.tribe) conds.add(x.tribe.t); }); // 4.48: Elves (or creatures) of the list cast too // 4.47: Ferocious (Fanatic of Rhonas): creatures of power 4+ cast too
+    const cmdHand = []; // 4.57: the commander, always at hand, is cast like the other permanents that meet a condition
     if (conds.size) {
       const inList = new Set(list.map(u => u.name));
       r.spells.forEach(s => {
-        if (s.cmd || inList.has(s.name) || s.mv < 0 || (s.domain && !s.aff) || s.name !== s.base) return;
+        if ((s.cmd && !CM) || inList.has(s.name) || s.mv < 0 || (s.domain && !s.aff) || s.name !== s.base) return;
         const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm', aff: !!s.aff }, s, null); // 4.41: affinity cards cheaper too
-        if ((conds.has('art3') && x.art) || (conds.has('leg') && x.legc) || (conds.has('dragon') && x.dragon) || (conds.has('pow4') && x.p4) || (conds.has('elf') && x.elf) || (conds.has('cre') && x.cre) || (conds.has('def') && x.def) || (conds.has('shr') && x.shr) || (conds.has('ench') && x.ench) || (conds.has('col') && x.cols)) for (let q = 0; q < s.qty; q++) units.push(x);
+        if ((conds.has('art3') && x.art) || (conds.has('leg') && x.legc) || (conds.has('dragon') && x.dragon) || (conds.has('pow4') && x.p4) || (conds.has('elf') && x.elf) || (conds.has('cre') && x.cre) || (conds.has('def') && x.def) || (conds.has('shr') && x.shr) || (conds.has('ench') && x.ench) || (conds.has('col') && x.cols)) for (let q = 0; q < s.qty; q++) (s.cmd ? cmdHand : units).push(x);
       });
     }
     const permLast = conds.has('shr') || conds.has('ench') || conds.has('col') ? 100 : 0.5; // 4.54: Sanctum of Fruitful Harvest, Sanctum Weaver, 4.57: Bloom Tender: cast before a cheaper Shrine, enchantment…
@@ -1200,7 +1152,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // reducers in the list, the spells and units they make cheaper
     const reds = []; list.forEach(u => { if (u.red) u.spell.rd.forEach(e => reds.push({ name: u.name, e, chosen: u.chosen })); });
     const matchS = reds.map(d => { const m = {}; r.spells.forEach(s => { m[s.idx] = redMatch(d, s); }); return m; });
-    units.forEach(x => { if (!x.ri) { x.ri = reds.map(d => redMatch(d, x.spellRow)); x.rs = reds.map(d => d.name === x.name); } });
+    units.concat(cmdHand).forEach(x => { if (!x.ri) { x.ri = reds.map(d => redMatch(d, x.spellRow)); x.rs = reds.map(d => d.name === x.name); } });
     const genericOf = reqs => { let g = 0; for (let i = reqs.length - 1; i >= 0 && reqs[i] === ALL; i--) g++; return g; };
     const cutCache = new Map();
     const cut = (reqs, R, key) => { // generic mana only, never coloured
@@ -1215,8 +1167,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     while (lib.length < deckSize) lib.push(-1);
     if (over && over.edit) over.edit(lib); // same positions → same shuffles between the states compared
     const mvs = Object.keys(spellsByMv).map(Number).filter(n => n > 0);
-    const maxMv = Math.max(6, opts.maxMv || 0, ...mvs);
+    const maxMv = CM ? CM.T : Math.max(6, opts.maxMv || 0, ...mvs);
     const need = Math.min(lib.length, 7 + maxMv);
+    const firstR = [];
     const hits = {}; for (const sp of Object.values(spellsByMv)) for (const s of sp) hits[s.idx] = 0;
     const cache = new Map(), F = fetchPlan(classesX, lib);
     let gone = null; // 4.57: lands taken by ramp spells this game (by class), null when none
@@ -1247,7 +1200,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     /* 4.47: "three mana of any ONE colour" (Glistening Sphere in a poison deck): each such rock is a group of masks of
        a single colour, tried colour by colour (never three different colours) */
     let ones = [], prismAt = Infinity;
-    const rndC = rng(((opts.seed || 42) ^ 0x2f6b1d3) >>> 0); // 4.47: Corrupted games, own generator (same hands)
+    const rndC = rng((seed ^ 0x2f6b1d3) >>> 0); // 4.47: Corrupted games, own generator (same hands)
     const CORR_P = 0.5;
     const payAny = (avail, N, reqs, t, xm, noDrop) => pay(avail, N, reqs, t, xm, noDrop) || (prismAt <= t && prismPay(avail, N, reqs, t, xm, noDrop));
     const payX = (avail, N, reqs, t, xm, noDrop) => {
@@ -1265,13 +1218,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     };
     const plainCache = new Map();
     // 4.57: lands fetched by spells, own generator, one number a game (same hands); gone: copies they took, for the fetches
-    const rndR = units.some(x => x.k === 'ramp') ? rng(((opts.seed || 42) ^ 0x3c6ef372) >>> 0) : null;
+    const rndR = units.some(x => x.k === 'ramp') ? rng((seed ^ 0x3c6ef372) >>> 0) : null;
     let artOnNow = false; // 4.45: an artifact (not a land) in play, for Spire of Industry
     for (let it = 0; it < S; it++) {
       const D = dealHand(classesX, lib, need, rnd, mull, true, XD), seq = D.seq; thinDraws(F, D, onDraw, maxMv, rndT);
       const avail = classesX.map(() => 0), plain = classes.map(() => 0);
       let seen = 0, plainSeen = 0, plainOk = true, played = 0, pos = 0, discarded = false;
-      const hand = [], prods = [], petals = [], pending = [];
+      const hand = cmdHand.slice(), prods = [], petals = [], pending = [], eR = CM && CM.spells.map(() => 0), eL = CM && CM.first[it]; let dug = false;
       const rndG = rndR && rng(1 + Math.floor(rndR() * 4294967294)); if (rndG) rndG(); gone = null;
       let rampIn = 0; prismAt = Infinity;
       const corrupted = rndC() < CORR_P; // 4.47: drawn every game, used or not, so the games stay aligned
@@ -1347,6 +1300,14 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             if (affFirst[s.idx]) affCast[s.idx][t]++;
           }
         }
+        // 4.57: Commander, each spell from the turn it can be cast. With lands only, already worked out on the same draws (unless
+        // a ramp spell has taken lands out of the library)
+        if (CM) CM.spells.forEach((s, si) => {
+          if (eR[si]) return;
+          if (!dug && eL[si] && eL[si] <= t) { eR[si] = t; return; }
+          const R = reds.length ? redFor(matchS.map(m => m[s.idx])) : 0;
+          if (payX(avail, N, R ? cut(s.reqs, R, 's' + s.idx) : s.reqs, t, xmAll, noDrop)) eR[si] = t;
+        });
         const sp = spellsByMv[t];
         if (sp) sp.forEach(s => {
           const R = reds.length ? redFor(matchS.map(m => m[s.idx])) : 0, reqs = R ? cut(s.reqs, R, 's' + s.idx) : s.reqs; // 4.33: reducers in play
@@ -1378,7 +1339,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
           else if (u.k === 'aura') { prods.push({ at: t + 1, k: 'rock', amount: u.amount, mask: u.mask }); if (N >= 2) mana += u.amount; }
           else if (u.k === 'untap') prods.push({ at: t + 1, k: 'untap', need: u.need });
           else if (u.k === 'ramp') { // 4.57: only lands still in the library, and they leave it
-            const got = takeLands(D, pos, u.tg, u.n + (u.h ? 1 : 0), rndG), n = Math.min(got.length, u.n);
+            const got = takeLands(D, pos, u.tg, u.n + (u.h ? 1 : 0), rndG), n = Math.min(got.length, u.n); if (got.length) dug = true;
             if (n) pending.push({ at: t + 1, cls: u.cls, n });
             if (got.length > n) { avail[u.cls]++; seen++; }
             if (F && got.length) { gone = gone || classesX.map(() => 0); got.forEach(c => { gone[c]++; }); }
@@ -1386,8 +1347,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
           hand.splice(i, 1); i--;
         }
       }
+      if (CM) firstR.push(eR);
       if (onProgress && it % 1000 === 0) onProgress(it / S);
     }
+    if (CM) return { first: firstR };
     if (spellsByMv[0]) for (const s of spellsByMv[0]) hits[s.idx] = S;
     const p = {}; for (const k in hits) p[k] = hits[k] / S;
     let n = 0, d = 0; r.spells.forEach(s => { if (s.mv > 0 && !s.domain && !s.excluded) { n += s.qty * (p[s.idx] || 0); d += s.qty; } });
@@ -2331,7 +2294,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     if (j.f === 'marg') return marginalRun(r, j.o, j.k);
     if (j.f === 'add') return addRun(r, j.c, j.n);
     if (j.f === 'swap') return swapRun(r, j.i, j.c, j.n);
-    if (j.f === 'cmd') return computeCommander(r, j.n);
+    if (j.f === 'cmd') { if (j.accel && j.chosen) j.accel.chosen = j.chosen; return computeCommander(r, j.n, j.accel); }
     if (j.f === 'trim') { if (j.accel && j.chosen) j.accel.chosen = j.chosen; return trimRun(r, j.st, j.n, j.accel); }
     throw new Error('job ' + j.f);
   }
@@ -3036,8 +2999,8 @@ function run() {
         const A = analysisRuns(r, () => last === mine), plan = Manabase.marginalPlan(r, Math.min(10000, +$('#ns').value));
         try {
         if (isCommander(r)) {
-          const v = await A.run([{ f: 'cmd', n: 2000 }]);
-          if (!v) return; mine.cmd = v[0] || { error: A.error }; render();
+          const v = await A.run([cmdJob()]);
+          if (!v) return; if (!mine.cmdRun) mine.cmd = v[0] || { error: A.error }; render();
         } else if ($('#acc').checked) { accNow(mine); if (last !== mine) return; render(); }
         else if (hasAff(r)) { affNow(mine); if (last !== mine) return; render(); } // 4.41
         const mg = plan ? await A.run(plan.keys.map(k => ({ f: 'marg', k, o: plan.o }))) : [];
@@ -3138,13 +3101,13 @@ function cmdHTML(r) {
   const C = last.cmd;
   if (!C) return `<div class="panel"><h2>${tt('Courbe Commander', 'Commander curve')}</h2><p class="note">${tt('Calcul des délais (lancement au plus tard, avec et sans accélération)…', 'Computing delays (latest cast, with and without ramp)…')}</p></div>`;
   if (C.error) return `<div class="panel"><h2>${tt('Courbe Commander', 'Commander curve')}</h2><div class="warn">${tt('Erreur', 'Error')} : ${esc(C.error)}</div></div>`;
-  const byIdx = Object.fromEntries(r.spells.map(s => [s.idx, s]));
+  const byIdx = Object.fromEntries(r.spells.map(s => [s.idx, s])), ramp = new Set(Manabase.accelList(r, accIgn).filter(u => !u.off && !u.noTarget).map(u => u.name));
   const rows = C.spells.slice().sort((a, b) => b.delayR - a.delayR || b.delayL - a.delayL);
   const w = s => byIdx[s.idx].qty;
   const avg = k => { let n = 0, d = 0; C.spells.forEach(s => { if (!byIdx[s.idx].excluded) { n += w(s) * s[k]; d += w(s); } }); return d ? n / d : 0; };
   const dL = avg('delayL'), dR = avg('delayR'), oL = avg('byL'), oR = avg('byR');
   const cell = (p, d) => `<td class="n"><b style="color:${tone(p)}">${pct(p)}</b></td><td class="n"><b style="color:${delayTone(d)}">${fmtD(d)}</b></td>`;
-  const tr = rows.map(s => { const sp = byIdx[s.idx]; return `<tr${sp.excluded ? ' class="ex"' : ''}><td class="nm">${esc(s.name)}${sp.qty > 1 ? ` <small>×${sp.qty}</small>` : ''}${sp.cmd ? ` <small>${tt('commandant', 'commander')}</small>` : ''}${sp.mp ? ` <small>${tt('accélération', 'ramp')}</small>` : ''}</td><td style="white-space:nowrap">${costHTML(sp.costStr, null)}</td><td class="n">${s.mv}</td>${cell(s.byL, s.delayL)}${cell(s.byR, s.delayR)}</tr>`; }).join('');
+  const tr = rows.map(s => { const sp = byIdx[s.idx]; return `<tr${sp.excluded ? ' class="ex"' : ''}><td class="nm">${esc(s.name)}${sp.qty > 1 ? ` <small>×${sp.qty}</small>` : ''}${sp.cmd ? ` <small>${tt('commandant', 'commander')}</small>` : ''}${ramp.has(sp.name) ? ` <small>${tt('accélération', 'ramp')}</small>` : ''}</td><td style="white-space:nowrap">${costHTML(sp.costStr, null)}</td><td class="n">${s.mv}</td>${cell(s.byL, s.delayL)}${cell(s.byR, s.delayR)}</tr>`; }).join('');
   let msg;
   if (dR <= 0.3) msg = tt(`Vos sorts arrivent quasiment à temps (${fmtD(dR)} tour de retard en moyenne).`, `Your spells arrive almost on time (${fmtD(dR)} turn late on average).`);
   else if (dR <= 0.6) msg = tt(`Vos sorts arrivent avec un léger retard (${fmtD(dR)} tour en moyenne).`, `Your spells arrive slightly late (${fmtD(dR)} turn on average).`);
@@ -3155,10 +3118,10 @@ function cmdHTML(r) {
       <div class="tile"><b style="color:${delayTone(dR)}">${fmtD(dR)}</b><span>${tt('retard moyen, avec accélération', 'average delay, with ramp')}</span></div>
       <div class="tile"><b style="color:${tone(oR)}">${pct(oR)}</b><span>${tt(`sorts lancés à temps, avec accélération (${pct(oL)} terrains seuls)`, `spells cast on time, with ramp (${pct(oL)} lands only)`)}</span></div>
     </div>
-    <div class="panel"><h2>${tt('Accélération', 'Ramp')}</h2>
-      <p style="margin:0 0 8px">${C.rocks ? `<b>${C.rocks}</b> ${tt('sources de mana détectées', 'mana sources detected')} : ${C.rockNames.map(esc).join(', ')}.` : tt('Aucune source de mana simple détectée (mana rock ou dork).', 'No simple mana source detected (mana rock or dork).')}</p>
-      <p class="note" style="margin:0 0 8px">${msg}</p>
-      <p class="note" style="margin:0">${tt("Comptées : artefacts et créatures de valeur 3 ou moins qui produisent du mana en se tapant (Sol Ring, Signets, Talismans, Llanowar Elves…), lancés dès que possible et productifs à partir du tour suivant ; Smothering Tithe comptée prudemment pour 1 mana par tour.<br>Non comptés : pioche, tutors, autres trésors, réducteurs de coût, rituels, ramp du commandant.<br>L'outil ne suggère jamais de carte d'accélération : à vous de juger selon le plan du deck.", "Counted: artifacts and creatures of mana value 3 or less that tap for mana (Sol Ring, Signets, Talismans, Llanowar Elves…), cast as soon as possible and producing from the next turn; Smothering Tithe conservatively counted as 1 mana per turn.<br>Not counted: card draw, tutors, other treasures, cost reducers, rituals, commander ramp.<br>The tool never suggests ramp cards: your call, depending on the deck's plan.")}</p></div>
+    <div class="panel"><h2 style="display:flex;align-items:center;gap:8px">${tt('Accélération', 'Ramp')} <button type="button" class="qm" data-help="acc" aria-label="${tt('Aide : ce qui est compté', 'Help: what is counted')}">?</button></h2>
+      ${accHTML(r)}
+      <p class="note" style="margin:8px 0">${msg}</p>
+      <p class="note" style="margin:0">${tt("Tout ce qui compte comme accélération en deck 60 compte aussi ici.<br>Non comptés : pioche, tutors, trésors, rituels, accélération donnée par le commandant. Smothering Tithe : 1 mana par tour, par prudence.<br>L'outil ne suggère jamais de carte d'accélération : à vous de juger selon le plan du deck.", "Everything that counts as ramp in a 60-card deck counts here too.<br>Not counted: card draw, tutors, treasures, rituals, ramp from the commander. Smothering Tithe: 1 mana per turn, to be safe.<br>The tool never suggests ramp cards: your call, depending on the deck's plan.")}</p></div>
     <div class="panel"><h2>${tt('Courbe Commander', 'Commander curve')}</h2><div class="scroll"><table><thead><tr><th>${tt('Sort', 'Spell')}</th><th>${tt('Coût', 'Cost')}</th><th class="n">${tt('Valeur', 'MV')}</th><th class="n" colspan="2">${tt('Terrains seuls', 'Lands only')}<br><small>${tt('à temps · retard', 'on time · delay')}</small></th><th class="n" colspan="2">${tt('Avec accélération', 'With ramp')}<br><small>${tt('à temps · retard', 'on time · delay')}</small></th></tr></thead><tbody>${tr}</tbody></table></div>
       <p class="note">${tt(`« À temps » : sort lançable au plus tard au tour égal à sa valeur de mana.<br>« Retard » : nombre moyen de tours d'attente au-delà (repères : 0,3 bon, 0,6 à améliorer).<br>Un sort à la fois ; ${fmtN(2000)} mains simulées.`, `"On time": castable at the latest on the turn equal to its mana value.<br>"Delay": average number of extra turns waited (benchmarks: 0.3 good, 0.6 to improve).<br>One spell at a time; ${fmtN(2000)} simulated hands.`)}</p></div>`;
 }
@@ -4149,7 +4112,12 @@ function accNow(mine) {
   mine.r.spells.forEach(s => { s.pacc = s.p1 == null ? null : Math.max(s.p1, mine.acc.p[s.idx] != null ? mine.acc.p[s.idx] : s.p1); });
   affNow(mine); // 4.41
 }
-function startAcc(mine) { mine.acc = null; mine.r.spells.forEach(s => { delete s.pacc; }); render(); setTimeout(() => { if (last !== mine) return; accNow(mine); if (last === mine) render(); }, 20); }
+const cmdJob = () => ({ f: 'cmd', n: 2000, accel: accIgn, chosen: accIgn.chosen });
+async function cmdNow(mine) { // 4.57: a ramp card ignored or a type changed in the Commander panel
+  const my = mine.cmdRun = {}, A = analysisRuns(mine.r, () => last === mine && mine.cmdRun === my);
+  try { const v = await A.run([cmdJob()]); if (v) { mine.cmd = v[0] || { error: A.error }; render(); } } finally { A.close(); }
+}
+function startAcc(mine) { if (isCommander(mine.r)) { render(); cmdNow(mine); return; } mine.acc = null; mine.r.spells.forEach(s => { delete s.pacc; }); render(); setTimeout(() => { if (last !== mine) return; accNow(mine); if (last === mine) render(); }, 20); }
 const ACC_KIND = { dork: ['dork', 'dork'], rock: ['rock', 'rock'], aura: ['enchantement de terrain', 'land aura'], mox: ['Mox', 'Mox'], once: ['usage unique', 'single use'], ramp: ['met un terrain en jeu', 'puts a land in play'], prism: ['terrains toutes couleurs', 'lands of any colour'], red: ['réduit le coût', 'cost reducer'] };
 const TRIBE_TXT = { col: ['1 mana de chaque couleur parmi vos permanents en jeu, elle comprise', '1 mana of each colour among your permanents in play, itself included'], elf: ['1 mana par Elfe en jeu', '1 mana per Elf in play'], elf1: ['1 mana par Elfe en jeu, d’une seule couleur', '1 mana per Elf in play, all of one colour'], cre: ['1 mana par créature en jeu', '1 mana per creature in play'], def: ['1 mana par créature avec défenseur en jeu, elle comprise', '1 mana per creature with defender in play, itself included'], shr1: ['1 mana par shrine en jeu, elle comprise, d’une seule couleur', '1 mana per Shrine in play, itself included, all of one colour'], ench1: ['1 mana par enchantement en jeu, elle comprise, d’une seule couleur', '1 mana per enchantment in play, itself included, all of one colour'] }; // 4.48, 4.49, 4.54
 const ACC_COND = { art3: ['avec 3 artefacts', 'with 3 artifacts'], leg: ['avec une créature légendaire', 'with a legendary creature'], dragon: ['avec un Dragon', 'with a Dragon'] };
@@ -4173,7 +4141,7 @@ function accTypeHTML(r, u) { // 4.33: type taken by a "chosen type" reducer, and
 }
 function accHTML(r) {
   const list = Manabase.accelList(r, accIgn);
-  if (!list.length) return `<p class="acc">${tt("Aucune carte d'accélération reconnue dans la liste : la colonne « P1 ⚡ » reprend le P1 global.", 'No ramp card recognised in the list: the "P1 ⚡" column repeats the overall P1.')}</p>`;
+  if (!list.length) return `<p class="acc">${isCommander(r) ? tt("Aucune carte d'accélération reconnue dans la liste.", 'No ramp card recognised in the list.') : tt("Aucune carte d'accélération reconnue dans la liste : la colonne « P1 ⚡ » reprend le P1 global.", 'No ramp card recognised in the list: the "P1 ⚡" column repeats the overall P1.')}</p>`;
   const items = list.map(u => u.noTarget
     ? `<span title="${tt('Aucun terrain de la liste ne correspond à ce que la carte va chercher', 'No land in the list matches what the card fetches')}">${esc(u.name)} <small>${tt('(rien à aller chercher dans la liste)', '(nothing to fetch in the list)')}</small></span>`
     : `<button type="button" data-accx="${esc(u.name)}" aria-pressed="${!u.off}" title="${u.off ? tt('Ignorée : touchez pour la compter', 'Ignored: tap to count it') : tt('Comptée : touchez pour l’ignorer', 'Counted: tap to ignore it')}">${u.qty > 1 ? u.qty + ' × ' : ''}${esc(u.name)} <small>${u.kind === 'rock' && /E/.test(u.spell.ty) && !/A/.test(u.spell.ty) ? tt('enchantement', 'enchantment') : tt(...ACC_KIND[u.kind])}${u.prism && u.kind !== 'prism' ? ' · ' + tt(...ACC_KIND.prism) : ''}${u.red && u.kind !== 'red' ? ' · ' + tt(...ACC_KIND.red) : ''}${u.cond ? ' ' + tt(...ACC_COND[u.cond]) : ''}${u.corr ? ' · ' + tt('3 mana une partie sur deux (deck poison)', '3 mana in half the games (poison deck)') : ''}${u.tribe ? ' · ' + tt(...TRIBE_TXT[u.tribe]) : ''}${u.fer ? ' · ' + tt(`${u.fer} mana avec une créature de force 4+ en jeu`, `${u.fer} mana with a creature of power 4+ in play`) : ''}</small> ${u.off ? '↺' : '✕'}</button>`).join('');
@@ -4183,6 +4151,7 @@ function accHTML(r) {
 function accHelpHTML() {
   return LANG === 'en' ? `<h2 id="helpDlgT">Counting ramp</h2>
     <p>Box unchecked: the tool only counts lands, as before. Box checked: the P1 column becomes <b>"P1 ⚡"</b>, ramp included (it replaces the P1 without ramp). P1 ⚡ uses the same hands, but the spell can also be paid with the mana of ramp cards already in play, and a missed land drop can be made up.</p>
+    <p>Commander: the same cards always count, in the "With ramp" column. Your commander also helps to meet a condition (Mox Amber, power 4+, Elves…).</p>
     <h3>What is counted</h3><ul>
     <li><b>Dorks and rocks</b> (Llanowar Elves, Birds of Paradise, Talismans, Signets, Sol Ring…): creatures and artifacts of mana value 3 or less that tap for mana. Cast as soon as possible, they make mana from the next turn, even when they enter tapped. A card whose other abilities have conditions (Llanowar Loamspeaker, Fanatic of Rhonas…) still counts for its simple mana ability.</li>
     <li><b>Land auras</b> (Utopia Sprawl, Wild Growth, Fertile Ground, Overgrowth…): one more mana each turn from the next turn. The turn they are cast, they pay for themselves if an untapped land is left to enchant. Utopia Sprawl needs a Forest.</li>
@@ -4212,6 +4181,7 @@ function accHelpHTML() {
 `
   : `<h2 id="helpDlgT">Compter l'accélération</h2>
     <p>Case décochée : l'outil ne compte que les terrains, comme avant. Case cochée : la colonne P1 devient <b>« P1 ⚡ »</b>, accélération comprise (elle remplace le P1 sans accélération). Le P1 ⚡ se calcule sur les mêmes mains, mais le sort peut aussi être payé avec le mana des cartes d'accélération déjà en jeu, et un land drop raté peut être rattrapé.</p>
+    <p>En Commander, les mêmes cartes comptent toujours, dans la colonne « Avec accélération ». Votre commandant aide aussi à remplir une condition (Mox Amber, force 4+, Elfes…).</p>
     <h3>Ce qui est compté</h3><ul>
     <li><b>Dorks et rocks</b> (Llanowar Elves, Birds of Paradise, Talismans, Signets, Sol Ring…) : créatures et artefacts de valeur 3 ou moins qui produisent du mana en se tapant. Lancés dès que possible, ils produisent à partir du tour suivant, même s'ils arrivent engagés. Une carte dont d'autres capacités ont une condition (Llanowar Loamspeaker, Fanatic of Rhonas…) compte quand même pour sa capacité de mana simple.</li>
     <li><b>Enchantements de terrain</b> (Utopia Sprawl, Wild Growth, Fertile Ground, Overgrowth…) : un mana de plus par tour à partir du tour suivant. Le tour où ils arrivent, ils se remboursent s'il reste un terrain dégagé à enchanter. Utopia Sprawl demande une Forêt.</li>
