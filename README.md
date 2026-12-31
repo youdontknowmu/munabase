@@ -8,9 +8,9 @@
 
 ---
 
-## ✨ Nouveautés de la version 4.58 / What's new
+## ✨ Nouveautés de la version 4.59 / What's new
 
-**Mishra's Bauble et Urza's Bauble : la carte piochée est comptée** dans le P1 ⚡ (deck 60 et Commander, optimiseur compris). Posée dès qu'elle est piochée, une Bauble reste un artefact tout le tour, puis elle est sacrifiée : une carte de plus au tour suivant, sans jamais permettre de poser deux terrains le même tour. L'outil en garde une quand Spire of Industry ou Mox Opal manque d'autres artefacts, ou quand elle rend un sort affinity jouable au tour suivant. **Lotus Petal est un artefact en jeu** tant qu'il n'est pas utilisé : il allume Spire of Industry, baisse le coût des sorts affinity et compte pour Mox Opal, tout en donnant son mana. **Sorts affinity : un terrain-artefact encore en main ne compte plus**, seulement ceux avec lesquels le sort est payé ; les chances aux tours 1 et 2 baissent un peu (Thoughtcast au tour 2 : 23,5 → 20,6 % dans un deck Affinity). Sans la case ⚡, seul ce dernier point change. Vérifié contre une simulation séparée qui essaie tous les ordres de pose (0,4 point d'écart au plus) ; les decks sans ces cartes gardent leurs chiffres.
+**Starting Town et Glimmervoid** dans le bloc « 5 couleurs » de l'étape Budget (décochées par défaut, avec le réglage « au plus N ») : l'optimiseur peut maintenant les proposer. **Glimmervoid : son sacrifice est compté**, partout (P1, ⚡, Commander, optimiseur). Avant, elle valait une City of Brass. Le tour où elle est posée, elle donne toujours son mana ; ensuite, elle ne reste que si un artefact est en jeu à la fin de chaque tour : un artefact-terrain, ou un artefact posé quand la case ⚡ est cochée. Une Bauble est gardée si elle est le seul artefact. Starting Town est comptée comme une fastland, le PV payé n'est pas compté. Vérifié contre une simulation séparée qui essaie tous les ordres de pose : 0,6 point d'écart au plus aux tours 1 et 2, jusqu'à 1,4 au tour 3 dans un deck extrême (6 Glimmervoid et 6 artefacts-terrains). Les 32 decks de test, sans Glimmervoid, gardent leurs chiffres.
 
 ---
 

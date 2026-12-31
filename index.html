@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.58</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.59</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -353,9 +353,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     "Urza's Mine": { n: 2, tron: 1 }, "Urza's Power Plant": { n: 2, tron: 2 }, "Urza's Tower": { n: 3, tron: 4 } };
   /* 4.53: what a land card adds to its class: sp = colours (cond) only for some spells (l.sp: Plaza of Heroes, Ancient
      Ziggurat…, see spMatch), ch = basic type chosen as it enters (Multiversal Passage, Thran Portal), xn = extra {C} */
+  const VOIDS = new Set(['Glimmervoid']); // 4.59: any colour, sacrificed at the end of a turn without an artifact in play (vo, see voidPlays)
   function landX(name, l) {
     const x = XMANA[name], sp = x && x.sp || l.sp || '';
-    return { sp, ch: !!l.ch, xn: x ? x.n - 1 : 0, xmin: x && x.min || 0, tron: x && x.tron || 0 };
+    return { sp, ch: !!l.ch, xn: x ? x.n - 1 : 0, xmin: x && x.min || 0, tron: x && x.tron || 0, vo: VOIDS.has(name) };
   }
   const landCond = (name, l) => l.cc ? colMask(l.cc[0]) : l.ca ? colMask(l.ca) : l.tr ? colMask(l.tr) : XMANA[name] && XMANA[name].sp ? COL.C : l.sp ? colMask('WUBRG') : 0;
   const landCol = (name, l) => XMANA[name] && XMANA[name].only ? 0 : colMask(l.c);
@@ -411,12 +412,12 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   }
 
   /* group lands that behave identically → fewer combinations */
-  function classKey(L) { return [L.colors, L.types, L.basic ? 1 : 0, L.etb, L.cond, L.condTypes, L.fetch || '', L.fetchB ? 1 : 0, L.grant ? L.grant.type : 0, L.flt || 0, L.fltAny ? 1 : 0, L.refl ? 1 : 0].join('|') + (L.mo || L.ca || L.art ? '|' + (L.mo ? 1 : 0) + (L.ca ? 1 : 0) + (L.art ? 1 : 0) : '') + (L.tr ? '|tr' : '') + (L.sp || L.ch || L.xn ? '|x' + [L.sp, L.ch ? 1 : 0, L.xn, L.xmin, L.tron].join(':') : ''); }
+  function classKey(L) { return [L.colors, L.types, L.basic ? 1 : 0, L.etb, L.cond, L.condTypes, L.fetch || '', L.fetchB ? 1 : 0, L.grant ? L.grant.type : 0, L.flt || 0, L.fltAny ? 1 : 0, L.refl ? 1 : 0].join('|') + (L.mo || L.ca || L.art ? '|' + (L.mo ? 1 : 0) + (L.ca ? 1 : 0) + (L.art ? 1 : 0) : '') + (L.tr ? '|tr' : '') + (L.vo ? '|vo' : '') + (L.sp || L.ch || L.xn ? '|x' + [L.sp, L.ch ? 1 : 0, L.xn, L.xmin, L.tron].join(':') : ''); }
   function buildClasses(lands) {
     const map = new Map();
     lands.forEach((L, i) => {
       const k = classKey(L);
-      if (!map.has(k)) map.set(k, { key: k, colors: L.colors, types: L.types, basic: L.basic, etb: L.etb, targets: L.targets || null, grant: L.grant || null, cond: L.cond, condTypes: L.condTypes, flt: L.flt || 0, fltAny: !!L.fltAny, refl: !!L.refl, mo: !!L.mo, ca: !!L.ca, tr: !!L.tr, art: !!L.art, sp: L.sp || '', ch: !!L.ch, xn: L.xn || 0, xmin: L.xmin || 0, tron: L.tron || 0, count: 0, members: [],
+      if (!map.has(k)) map.set(k, { key: k, colors: L.colors, types: L.types, basic: L.basic, etb: L.etb, targets: L.targets || null, grant: L.grant || null, cond: L.cond, condTypes: L.condTypes, flt: L.flt || 0, fltAny: !!L.fltAny, refl: !!L.refl, mo: !!L.mo, ca: !!L.ca, tr: !!L.tr, vo: !!L.vo, art: !!L.art, sp: L.sp || '', ch: !!L.ch, xn: L.xn || 0, xmin: L.xmin || 0, tron: L.tron || 0, count: 0, members: [],
         fetchWant: L.fetch ? fetchMask(L.fetch, L.fetchB) : undefined });
       const c = map.get(k); c.count += L.qty; c.members.push(i);
     });
@@ -557,7 +558,26 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   /* chosen: array of class indexes (length N = turn), extras: class indexes left in hand.
      xm (4.18, ramp in 60-card decks): extra mana masks from dorks/rocks in play; noDrop: no land was played this turn.
      must (4.52, see freshOf): the only class the land played this turn can belong to, or -1. */
-  function castableWith(classes0, chosen, reqs, turn, extras, xm, noDrop, artOn, must) {
+  /* 4.59: Glimmervoid leaves at the end of any turn without an artifact in play. For each land that can be the one played
+     this turn: the lands still there, Glimmervoids that would be gone left out. One played this turn always makes mana; the
+     others stay with an artifact land among the other lands (played first), else there can be `run` of them: the turns in a
+     row, up to the last one, that ended with another artifact in play. Returns [[lands, class played or -1], …], null
+     without Glimmervoid. */
+  function voidPlays(classes, chosen, must, noDrop, run) {
+    if (!chosen.some(i => classes[i].vo)) return null;
+    const out = [], tried = new Set();
+    for (let j = noDrop ? -1 : 0; j < (noDrop ? 0 : chosen.length); j++) {
+      if (j >= 0 && (tried.has(chosen[j]) || notPlayed(must, chosen[j]))) continue;
+      tried.add(chosen[j]);
+      let ok = chosen.some((i, k) => k !== j && classes[i].art) ? Infinity : run || 0;
+      out.push([chosen.filter((i, k) => k === j || !classes[i].vo || ok-- > 0), j < 0 ? -1 : chosen[j]]);
+    }
+    return out;
+  }
+  // run (4.59): see voidPlays (-1: already sorted out)
+  function castableWith(classes0, chosen, reqs, turn, extras, xm, noDrop, artOn, must, run) {
+    const vp = run === -1 ? null : voidPlays(classes0, chosen, must, noDrop, run);
+    if (vp) return vp.some(([ch, m]) => castableWith(classes0, ch, reqs, turn, extras, xm, noDrop, artOn, m, -1));
     xm = xm || [];
     const classes = applyGrant(classes0, chosen);
     // bouncelands (4.16): one played on turn 1 returns itself, one played on turn 2 returns the turn-1 land,
@@ -600,7 +620,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      look better than they are). One draw a turn also means the other lands could always be played in time: this is exact.
      freshOf: class of the land drawn this turn, -1 when it changes nothing (none, or always untapped).
      mustPlay: that class when the chosen lands use every copy seen, -1 when they were all there before. */
-  function freshOf(classes, x) { return x >= 0 && (classes[x].etb !== 'U' || classes[x].fetchWant !== undefined || classes[x].targets) ? x : -1; }
+  function freshOf(classes, x) { return x >= 0 && (classes[x].etb !== 'U' || classes[x].fetchWant !== undefined || classes[x].targets || classes.some(c => c.vo)) ? x : -1; } // vo (4.59): the turn a land came always matters with Glimmervoid
   const notPlayed = (must, c) => typeof must === 'object' ? !must.includes(c) : must >= 0 && c !== must; // 4.58: must can be a list of classes (Bauble draws)
   function mustPlay(kv, seen, fresh) { return fresh >= 0 && kv[fresh] >= seen[fresh] ? fresh : -1; }
 
@@ -937,20 +957,24 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   // drop: a land was played this turn; seen, fresh (4.52): see freshOf
   function payWith(classes0, avail, n, extraMasks, reqs, turn, drop, seen, fresh) {
     if (reqs.length > n + extraMasks.length + xRoom(classes0, n)) return false;
-    return someMultiset(avail, n, kv => {
-      const chosen = expand(kv), classes = applyGrant(classes0, chosen);
+    const one = (kv, chosen, must) => {
+      const classes = applyGrant(classes0, chosen);
       if (turn <= 2 && chosen.some(i => classes[i].etb === 'karoo')) return false; // bouncelands (4.16), see castableWith
       const ex = landExtra(classes, chosen, reqs), xAll = ex ? extraMasks.concat(exMasks(ex, -1)) : extraMasks;
       const variants = filterVariants(classes, chosen, landMasks(classes, chosen, true, reqs)).filter(m => canPay(m.concat(xAll), reqs)); // 4.53: Verges' second colour counted (true)
       if (!variants.length) return false;
       if (!drop || !chosen.length) return true;
-      const extras = expand(avail.map((a, i) => a - kv[i])).map(i => classes0[i]), must = mustPlay(kv, seen, fresh), tried = new Set();
+      const extras = expand(avail.map((a, i) => a - kv[i])).map(i => classes0[i]), tried = new Set();
       for (let j = 0; j < chosen.length; j++) { // j: the land played this turn
-        if (tried.has(chosen[j]) || must >= 0 && chosen[j] !== must) continue; tried.add(chosen[j]);
+        if (tried.has(chosen[j]) || notPlayed(must, chosen[j])) continue; tried.add(chosen[j]);
         if (canUntap(classes[chosen[j]], chosen.filter((_, k) => k !== j).map(i => classes[i]), turn, extras)) return true;
         for (const m of variants) if (canPay(m.filter((_, k) => k !== j).concat(extraMasks, ex ? exMasks(ex, j) : []), reqs)) return true; // it enters tapped
       }
       return false;
+    };
+    return someMultiset(avail, n, kv => {
+      const chosen = expand(kv), must = drop ? mustPlay(kv, seen, fresh) : -1, vp = voidPlays(classes0, chosen, must, !drop, 0); // 4.59
+      return vp ? vp.some(([ch, m]) => one(kv, ch, m)) : one(kv, chosen, must);
     });
   }
   /* 4.57: the "with ramp" column is worked out by computeAccel, so that everything counted in a 60-card deck is counted
@@ -982,7 +1006,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       first.push(eL);
     }
     const list = accelList(r, ignored).filter(u => !u.off && !u.noTarget);
-    const ramp = list.length || classes.some(c => c.ca) || drawCards(r).length ? computeAccel(r, ignored, null, { cmd: { spells, T, first }, samples: S, seed }).first : first;
+    const ramp = list.length || classes.some(c => c.ca || c.vo) || drawCards(r).length ? computeAccel(r, ignored, null, { cmd: { spells, T, first }, samples: S, seed }).first : first;
     const stat = (f, s, si) => { let by = 0, d = 0; for (const g of f) { const e = g[si] || T + 1; if (e <= s.mv) by++; d += Math.max(0, e - s.mv); } return [by / S, d / S]; };
     return { rocks: list.reduce((a, u) => a + u.qty, 0),
       spells: spells.map((s, si) => { const [byL, delayL] = stat(first, s, si), [byR, delayR] = stat(ramp, s, si); return { idx: s.idx, name: s.name, mv: s.mv, byL, byR, delayL, delayR }; }) };
@@ -1143,8 +1167,8 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // 4.41: affinity table: every artifact of the list is cast when affordable (cheapest first), affinity cards for
     // {1} less per artifact in play (artifact lands included)
     // 4.45: with Spire of Industry, the artifacts of the list are cast too (an artifact in play gives it its colours)
-    const SPIRE = classes.some(c => c.ca);
-    if (AFF || SPIRE) {
+    const SPIRE = classes.some(c => c.ca), GLIM = classes.some(c => c.vo); // 4.59: Glimmervoid, same thing
+    if (AFF || SPIRE || GLIM) {
       const inUnits = new Set(units.map(u => u.name));
       r.spells.forEach(s => {
         if (s.cmd || inUnits.has(s.name) || s.mv < 0 || s.name !== s.base || !s.ty.includes('A')) return;
@@ -1164,7 +1188,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       units.forEach(x => { x.bau = BAUBLES.has(x.name); });
     }
     const BAU = units.some(x => x.bau), OPAL = units.some(x => x.q === 'art3');
-    const colOnly = conds.size === 1 && conds.has('col') && !AFF && !SPIRE; // 4.57: permanents cast for their colours only
+    const colOnly = conds.size === 1 && conds.has('col') && !AFF && !SPIRE && !GLIM; // 4.57: permanents cast for their colours only
     const affSp = AFF ? r.spells.filter(s => s.aff) : [], affFirst = {}, affCast = {}; affSp.forEach(s => { affCast[s.idx] = new Array(7).fill(0); });
     // reducers in the list, the spells and units they make cheaper
     const reds = []; list.forEach(u => { if (u.red) u.spell.rd.forEach(e => reds.push({ name: u.name, e, chosen: u.chosen })); });
@@ -1194,7 +1218,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const pay = (avail0, N0, reqs, t, xm, noDrop) => {
       if (reqs.length > N0 + xm.length + xRoom(classesX, N0)) return false;
       const fresh = noDrop ? -1 : freshNow;
-      const key = t + '|' + N0 + '|' + avail0.join(',') + '|' + xm.join(',') + '|' + (noDrop ? 'n' : fresh) + (artMin ? '|m' + artMin : '') + (late ? lateSig : '') + '|' + reqs.join(',') + reqTag(reqs) + (artOnNow ? '|a' : '') + (F && gone ? '|g' + gone.join(',') : '');
+      const key = t + '|' + N0 + '|' + avail0.join(',') + '|' + xm.join(',') + '|' + (noDrop ? 'n' : fresh) + (artMin ? '|m' + artMin : '') + (artRun ? '|v' + artRun : '') + (late ? lateSig : '') + '|' + reqs.join(',') + reqTag(reqs) + (artOnNow ? '|a' : '') + (F && gone ? '|g' + gone.join(',') : '');
       let v = cache.get(key); if (v != null) return v;
       const fa = fetchAdjust(F, classesX, avail0, N0, gone), avail = fa.av, N = N0 - fa.dead, cls = fa.cls;
       v = reqs.length <= N + xm.length + xRoom(cls, N) && someMultiset(avail, N, kv => {
@@ -1202,11 +1226,13 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         let must = mustPlay(kv, avail0, fresh);
         if (late) { must = lateMust(kv, avail0); if (must === null) return false; }
         const chosen = expand(kv), extras = expand(avail.map((a, i) => a - kv[i]));
-        if (castableWith(cls, chosen, reqs, t, extras, xm, noDrop, artOnNow, must)) return true;
+        if (castableWith(cls, chosen, reqs, t, extras, xm, noDrop, artOnNow, must, artRun)) return true;
         if (noDrop || reqs.length >= N + xm.length) return false;
         // the land played this turn enters tapped: pay without it (4.52: also without extra mana, when the lands are more than enough)
-        const cl = applyGrant(cls, chosen), m0 = landMasks(cl, chosen, true, reqs, artOnNow);
-        return !(t <= 2 && chosen.some(i => cl[i].etb === 'karoo')) && m0.some((_, j) => !notPlayed(must, chosen[j]) && canPay(m0.filter((_, k) => k !== j).concat(xm), reqs));
+        return (voidPlays(cls, chosen, must, false, artRun) || [[chosen, must]]).some(([ch, mu]) => { // 4.59
+          const cl = applyGrant(cls, ch), m0 = landMasks(cl, ch, true, reqs, artOnNow);
+          return !(t <= 2 && ch.some(i => cl[i].etb === 'karoo')) && m0.some((_, j) => !notPlayed(mu, ch[j]) && canPay(m0.filter((_, k) => k !== j).concat(xm), reqs));
+        });
       });
       cache.set(key, v); return v;
     };
@@ -1267,6 +1293,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     // 4.57: lands fetched by spells, own generator, one number a game (same hands); gone: copies they took, for the fetches
     const rndR = units.some(x => x.k === 'ramp') ? rng((seed ^ 0x3c6ef372) >>> 0) : null;
     const rndB = BAU ? rng((seed ^ 0x71c9a3b5) >>> 0) : null; // 4.58: cards drawn by Baubles, own generator (same hands)
+    let artRun = 0; // 4.59: for Glimmervoid, turns in a row that ended with an artifact (not a land) in play
     let artOnNow = false; // 4.45: an artifact (not a land) in play, for Spire of Industry
     for (let it = 0; it < S; it++) {
       const D = dealHand(classesX, lib, need, rnd, mull, true, XD), seq = D.seq; thinDraws(F, D, onDraw, maxMv, rndT);
@@ -1276,7 +1303,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const rndG = rndR && rng(1 + Math.floor(rndR() * 4294967294)); if (rndG) rndG(); gone = null;
       let rampIn = 0; prismAt = Infinity;
       const rndBg = rndB && rng(1 + Math.floor(rndB() * 4294967294)); if (rndBg) rndBg();
-      let bauIn = 0, bauDraw = 0, petalArt = 0, burst = false; const came = BAU ? [] : null; late = null; // 4.58
+      let bauIn = 0, bauDraw = 0, petalArt = 0, burst = false; const came = BAU ? [] : null; late = null; artRun = 0; // 4.58
       const corrupted = rndC() < CORR_P; // 4.47: drawn every game, used or not, so the games stay aligned
       // 4.33: board (legend rule, reducers in play, Mox Opal / Amber / Jasper)
       const inPlay = new Set(), redOn = reds.map(() => 0); let artIn = 0, legMask = 0, dragonIn = false, pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, enchIn = 0, twin = false, colIn = 0; artOnNow = false;
@@ -1408,14 +1435,15 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
           }
           hand.splice(i, 1); i--;
         }
-        /* 4.58: Baubles are cracked at the end of the turn, for a card on the next one. Kept: the ones Spire of Industry (one
+        /* 4.58: Baubles are cracked at the end of the turn, for a card on the next one. Kept: the ones Spire of Industry or Glimmervoid (one
            artifact) or Mox Opal (three) needs, and in the affinity table those that make a spell castable next turn, when its
            colours are there */
+        if (GLIM) artRun = artIn + petalArt > 0 ? artRun + 1 : 0; // 4.59: before a Bauble is cracked (it can be once the end step has begun)
         if (bauIn) {
           let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c];
           const others = artIn - bauIn + petalArt + Math.min(played, Math.floor(al + 1e-9)); let keep = 0;
           const forN = n => { const k = n - others; if (k > 0 && k <= bauIn) keep = Math.max(keep, k); };
-          if (SPIRE && avail.some((a, c) => a && classesX[c].ca)) forN(1);
+          if ((SPIRE || GLIM) && avail.some((a, c) => a && (classesX[c].ca || classesX[c].vo))) forN(1);
           if (OPAL && prods.some(p => p.q === 'art3')) forN(3);
           if (AFF) for (const s of affSp) {
             if (affFirst[s.idx]) continue;
@@ -3464,6 +3492,9 @@ const FAMILIES = [
   // 4.45
   { id: 'pillar', label: 'Pillar of the Paruns', note: 'dégagée, toutes les couleurs, mais seulement pour les sorts multicolores (rien pour les autres)', noteEn: 'untapped, any colour, but only for multicoloured spells (nothing for the others)', on: false, map: { '*': ['Pillar of the Paruns'] } },
   { id: 'spire', label: 'Spire of Industry', note: '⚠ calcul un peu optimiste : dégagée, incolore, toutes les couleurs si vous contrôlez un artefact (un artefact-terrain, ou un artefact posé si ⚡ est cochée) ; le PV payé n’est pas compté', noteEn: '⚠ a bit optimistic: untapped, colourless, any colour if you control an artifact (an artifact land, or an artifact cast when ⚡ is checked); the life paid is not counted', on: false, map: { '*': ['Spire of Industry'] } },
+  // 4.59
+  { id: 'glim', label: 'Glimmervoid', note: 'dégagée, toutes les couleurs ; sacrifiée à la fin d’un tour sans artefact en jeu, et c’est compté (un artefact-terrain, ou un artefact posé si ⚡ est cochée)', noteEn: 'untapped, any colour; sacrificed at the end of a turn without an artifact in play, and this is counted (an artifact land, or an artifact cast when ⚡ is checked)', on: false, map: { '*': ['Glimmervoid'] } },
+  { id: 'town', label: 'Starting Town', note: '⚠ calcul un peu optimiste : toutes les couleurs, dégagée pendant vos trois premiers tours (comptée comme une fastland) ; le PV payé n’est pas compté', noteEn: '⚠ a bit optimistic: any colour, untapped during your first three turns (counted like a fastland); the life paid is not counted', on: false, map: { '*': ['Starting Town'] } },
   // 4.49: any colour only for the creatures of the chosen type
   { id: 'tribal', label: 'Unclaimed Territory (Terra Nullius)', note: 'dégagée, incolore ; toutes les couleurs, mais seulement pour vos créatures du type choisi', noteEn: 'untapped, colourless; any colour, but only for your creatures of the chosen type', on: false, map: { '*': ['Unclaimed Territory'] } },
   // 4.50: Cavern of Souls, same calculation as Unclaimed Territory; tried first when both are checked
@@ -3486,7 +3517,7 @@ const PER_COMBO = 9; // 4.23: at most 9 counted families can be checked, all tes
 const OPT_KEEP = 5;  // 4.23: the optimiser keeps the 5 best of them per colour pair after a quick first pass
 /* 4.23: four blocks on screen; arrows move a family inside its block only */
 const FAM_BLOCK = { fetch: 'fetch', vista: 'fetch', fabled: 'fetch', wilds: 'fetch', landscape: 'fetch', panorama: 'fetch', gate: 'tap', campus: 'tap', snow: 'tap', snowc: 'tap', thriving: 'tap', gain: 'tap', temple: 'tap', surveil: 'tap', typed: 'tap', manland: 'tap', bounce: 'tap', artt: 'tap', triome: 'tri', tri: 'tri',
-  conf: 'five', brass: 'five', gem: 'five', exo: 'five', forb: 'five', refl: 'five', pillar: 'five', spire: 'five', tribal: 'five', cavern: 'five', tower: 'five', ancestry: 'five', basic: 'basic' };
+  conf: 'five', brass: 'five', gem: 'five', exo: 'five', forb: 'five', refl: 'five', pillar: 'five', spire: 'five', glim: 'five', town: 'five', tribal: 'five', cavern: 'five', tower: 'five', ancestry: 'five', basic: 'basic' };
 const famBlock = id => FAM_BLOCK[id] || 'untap';
 const BLOCKS = ['untap', 'tap', 'fetch', 'tri', 'five', 'basic'];            // display order
 const BLK_RANK = { untap: 0, fetch: 1, tap: 2, tri: 3, five: 4, basic: 5 };     // preference order on near ties (fetches before tapped lands)
@@ -3930,7 +3961,7 @@ const landCap = r => { if (hasLandfall(r)) return Infinity; const a = avgMv(r); 
 // 4.26: the ramp already in the deck counts in the optimiser and "too many lands?" when the box is checked (P1 ⚡)
 // 4.45: with Spire of Industry (in the list or checked) and artifacts among the spells, the ⚡ simulation counts too:
 // it casts the artifacts, which give the Spire its colours (Affinity decks often have no ramp at all)
-const spireArt = r => r.spells.some(s => !s.cmd && s.ty && s.ty.includes('A')) && (r.lands.some(L => L.ca) || !!(famPrefs.find(x => x.id === 'spire') || {}).on);
+const spireArt = r => r.spells.some(s => !s.cmd && s.ty && s.ty.includes('A')) && (r.lands.some(L => L.ca || L.vo) || famPrefs.some(x => x.on && (x.id === 'spire' || x.id === 'glim'))); // 4.59: Glimmervoid too
 const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) || spireArt(r) || Manabase.drawCards(r).length) ? accIgn : null; // 4.58: Baubles too
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
@@ -4241,7 +4272,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> and creatures that untap a land: one more mana, of the colour of a Forest in play (any land for Voyaging Satyr), from the next turn.</li>
     <li><b>0-cost moxen</b>: played as soon as they are drawn, useful the same turn. Mox Diamond discards a land from your hand (if you have one to spare); Chrome Mox is counted without the exiled card.</li>
     <li><b>Lotus Petal</b>: single use. The tool keeps it for the spell being checked and never uses it to cast other ramp cards. Until then it is an artifact in play: it turns on Spire of Industry, lowers the cost of affinity spells and counts for Mox Opal.</li>
-    <li><b>Mishra's Bauble, Urza's Bauble</b>: played as soon as they are drawn, artifacts during that whole turn, then sacrificed at its end: you have one more card on the next turn. The tool keeps one when Spire of Industry or Mox Opal lacks other artifacts, or when it makes an affinity spell castable on the next turn.</li>
+    <li><b>Mishra's Bauble, Urza's Bauble</b>: played as soon as they are drawn, artifacts during that whole turn, then sacrificed at its end: you have one more card on the next turn. The tool keeps one when Spire of Industry, Glimmervoid or Mox Opal lacks other artifacts, or when it makes an affinity spell castable on the next turn.</li>
     <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove: from the turn after they arrive, all your lands make any colour (the Lantern also makes its own mana).</li>
     <li><b>Cards that put a land in play</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…): one more land from the next turn, of the most useful colour among the lands they can fetch in your list. The land Cultivate or Kodama's Reach puts in your hand is one more sure land, on top of your normal draws: it secures your next land drop. The fetched lands leave the library: you can't draw them afterwards, and a card with nothing left to fetch brings nothing.</li>
     <li><b>Cost reducers</b> (Goblin Electromancer, Baral, the Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…): once in play, they take generic mana off the spells they affect (every spell, a colour, a spell type or a creature type), never coloured mana. They are cast like rocks. Those that depend on a condition or a count ("for each", "as long as", "this turn", when attacking…) are not counted.</li>
@@ -4272,7 +4303,7 @@ function accHelpHTML() {
     <li><b>Arbor Elf</b> et les créatures qui dégagent un terrain : un mana de plus, de la couleur d'une Forêt en jeu (n'importe quel terrain pour Voyaging Satyr), à partir du tour suivant.</li>
     <li><b>Mox à 0 mana</b> : posés dès qu'on les pioche et utiles le tour même. Mox Diamond défausse un terrain de la main (s'il y en a un en trop) ; Chrome Mox est compté sans la carte exilée.</li>
     <li><b>Lotus Petal</b> : ne sert qu'une fois. L'outil le garde pour le sort vérifié et ne s'en sert jamais pour lancer d'autres cartes d'accélération. En attendant, c'est un artefact en jeu : il allume Spire of Industry, baisse le coût des sorts affinity et compte pour Mox Opal.</li>
-    <li><b>Mishra's Bauble, Urza's Bauble</b> : posées dès qu'on les pioche, artefacts pendant tout ce tour, puis sacrifiées à la fin : vous avez une carte de plus au tour suivant. L'outil en garde une quand Spire of Industry ou Mox Opal n'a pas assez d'autres artefacts, ou quand elle rend un sort affinity jouable au tour suivant.</li>
+    <li><b>Mishra's Bauble, Urza's Bauble</b> : posées dès qu'on les pioche, artefacts pendant tout ce tour, puis sacrifiées à la fin : vous avez une carte de plus au tour suivant. L'outil en garde une quand Spire of Industry, Glimmervoid ou Mox Opal n'a pas assez d'autres artefacts, ou quand elle rend un sort affinity jouable au tour suivant.</li>
     <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove : dès le tour qui suit leur arrivée, tous vos terrains produisent n'importe quelle couleur (la Lantern donne aussi son propre mana).</li>
     <li><b>Cartes qui mettent un terrain en jeu</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…) : un terrain de plus à partir du tour suivant, de la couleur la plus utile parmi les terrains qu'elles peuvent aller chercher dans votre liste. Le terrain que Cultivate ou Kodama's Reach met en main est un terrain de plus, sûr, en plus de votre pioche normale : il assure le land drop suivant. Les terrains cherchés quittent la bibliothèque : vous ne pouvez plus les piocher ensuite, et une carte qui n'a plus rien à chercher n'apporte rien.</li>
     <li><b>Réducteurs de coût</b> (Goblin Electromancer, Baral, les Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…) : une fois en jeu, ils retirent du mana générique aux sorts concernés (tous les sorts, une couleur, un type de sort ou un type de créature), jamais du mana coloré. Ils sont lancés comme les rocks. Ceux qui dépendent d'une condition ou d'un compteur (« pour chaque », « tant que », « ce tour-ci », en attaquant…) ne sont pas comptés.</li>
