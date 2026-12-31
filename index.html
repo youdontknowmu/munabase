@@ -246,7 +246,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
   <div class="rcol"><section class="res" id="out"><div class="panel empty" data-en="Paste a list (Arena, MTGO or Moxfield format), then run the analysis.">Collez une liste (format Arena, MTGO ou Moxfield) puis lancez l'analyse.</div></section>
   <section id="famView" class="famv"></section></div>
 </main>
-<footer class="foot">Manabase <span id="ver">4.57</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
+<footer class="foot">Manabase <span id="ver">4.58</span> · <span data-en="free, all calculations run on your device · Support the project:">gratuit, calculs faits sur votre appareil · Soutenir le projet :</span> <a href="https://www.paypal.com/paypalme/youdontknowmu/3EUR" target="_blank" rel="noopener">PayPal</a> · <a href="https://ko-fi.com/youdontknowmu" target="_blank" rel="noopener">Ko-fi</a><span id="getapk" hidden> · <a href="https://github.com/youdontknowmu/munabase/raw/main/Manabase.apk" data-en="Android app (APK)">Application Android (APK)</a> · <a href="https://github.com/youdontknowmu/munabase/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-en="Version history">Historique des versions</a></span></footer>
 <dialog id="helpDlg" aria-labelledby="helpDlgT"></dialog>
 <dialog id="scanDlg" aria-labelledby="scT"></dialog>
 <script>window.MANABASE_STANDALONE = true;</script>
@@ -571,7 +571,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const tried = new Set();
       for (let j = 0; j < chosen.length; j++) {
         if (tried.has(chosen[j])) continue; tried.add(chosen[j]);
-        if (must >= 0 && chosen[j] !== must) continue;
+        if (notPlayed(must, chosen[j])) continue;
         if (ex && canPay(masks.filter((_, k) => k !== j).concat(xm0, exMasks(ex, j)), reqs)) return true; // 4.53: enough mana without the land played this turn, even tapped
         const c = classes[chosen[j]];
         const others = chosen.filter((_, k) => k !== j).map(i => classes[i]);
@@ -601,6 +601,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
      freshOf: class of the land drawn this turn, -1 when it changes nothing (none, or always untapped).
      mustPlay: that class when the chosen lands use every copy seen, -1 when they were all there before. */
   function freshOf(classes, x) { return x >= 0 && (classes[x].etb !== 'U' || classes[x].fetchWant !== undefined || classes[x].targets) ? x : -1; }
+  const notPlayed = (must, c) => typeof must === 'object' ? !must.includes(c) : must >= 0 && c !== must; // 4.58: must can be a list of classes (Bauble draws)
   function mustPlay(kv, seen, fresh) { return fresh >= 0 && kv[fresh] >= seen[fresh] ? fresh : -1; }
 
   /* ---------- combinatorics ---------- */
@@ -791,9 +792,9 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       rest = []; cnt.forEach((c, x) => { for (let i = 0; i < c; i++) rest.push(x); });
       const n = Math.min(xd.n, rest.length);
       for (let j = 0; j < n; j++) { const r = j + Math.floor(xd.rnd() * (rest.length - j)); const t = rest[j]; rest[j] = rest[r]; rest[r] = t; }
-      return { seq: hand.concat(rest.slice(0, n), p.slice(7)), hand: hand.length + n, rest: rest.slice(n).concat(bottom) };
+      return { seq: hand.concat(rest.slice(0, n), p.slice(7)), hand: hand.length + n, rest: rest.slice(n).concat(bottom), bot: bottom.length };
     }
-    return { seq: hand.concat(p.slice(7)), hand: hand.length, rest: rest.concat(bottom) };
+    return { seq: hand.concat(p.slice(7)), hand: hand.length, rest: rest.concat(bottom), bot: bottom.length };
   }
 
   function computeP1(classes, deckSize, spellsByMv, opts, onProgress) {
@@ -888,7 +889,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const extras = expand(avail.map((a, i) => a - kv[i])), must = mustPlay(kv, seen, fresh);
       if (castableWith(classes, chosen, reqs, n, extras, null, false, false, must)) return true;
       // the land played this turn enters tapped: the others have to pay (4.52: checked, not assumed)
-      return reqs.length < n && variants.some(m => m.some((_, j) => !(must >= 0 && chosen[j] !== must) && canPay(m.filter((_, k) => k !== j), reqs)));
+      return reqs.length < n && variants.some(m => m.some((_, j) => !notPlayed(must, chosen[j]) && canPay(m.filter((_, k) => k !== j), reqs)));
     });
   }
   function computeDomain(classes, deckSize, domSpells, opts) {
@@ -981,7 +982,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       first.push(eL);
     }
     const list = accelList(r, ignored).filter(u => !u.off && !u.noTarget);
-    const ramp = list.length || classes.some(c => c.ca) ? computeAccel(r, ignored, null, { cmd: { spells, T, first }, samples: S, seed }).first : first;
+    const ramp = list.length || classes.some(c => c.ca) || drawCards(r).length ? computeAccel(r, ignored, null, { cmd: { spells, T, first }, samples: S, seed }).first : first;
     const stat = (f, s, si) => { let by = 0, d = 0; for (const g of f) { const e = g[si] || T + 1; if (e <= s.mv) by++; d += Math.max(0, e - s.mv); } return [by / S, d / S]; };
     return { rocks: list.reduce((a, u) => a + u.qty, 0),
       spells: spells.map((s, si) => { const [byL, delayL] = stat(first, s, si), [byR, delayR] = stat(ramp, s, si); return { idx: s.idx, name: s.name, mv: s.mv, byL, byR, delayL, delayR }; }) };
@@ -1038,6 +1039,10 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     return best;
   }
   function creatureTypesOf(r) { const set = new Set(); r.spells.forEach(s => { if (!s.cmd && s.st && s.st !== '*') s.st.split(' ').forEach(t => set.add(t)); }); return [...set].sort(); }
+  /* 4.58: {T}, sacrifice, no mana: draw a card at the beginning of the next turn's upkeep. Played as soon as drawn, an
+     artifact all that turn, cracked at its end: the card is in hand on our next turn (see computeAccel) */
+  const BAUBLES = new Set(["Mishra's Bauble", "Urza's Bauble"]);
+  const drawCards = r => r.spells.filter(s => !s.cmd && s.name === s.base && BAUBLES.has(s.base)).map(s => ({ name: s.name, qty: s.qty }));
   function accelList(r, ignored) {
     const out = [];
     r.spells.forEach(s => {
@@ -1147,6 +1152,18 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         for (let q = 0; q < s.qty; q++) units.push(x);
       });
     }
+    // 4.58: Baubles. Their draw is ramp-box only: in the affinity table without it they stay artifacts, as before
+    const DRAW = !AFF || !!over.withAccel;
+    if (DRAW) {
+      const inUnits = new Set(units.map(u => u.name));
+      r.spells.forEach(s => {
+        if (s.cmd || s.name !== s.base || !BAUBLES.has(s.base) || inUnits.has(s.name)) return;
+        const x = tagUnit({ name: s.name, mv: s.mv, reqs: s.reqs, k: 'perm' }, s, null);
+        for (let q = 0; q < s.qty; q++) units.push(x);
+      });
+      units.forEach(x => { x.bau = BAUBLES.has(x.name); });
+    }
+    const BAU = units.some(x => x.bau), OPAL = units.some(x => x.q === 'art3');
     const colOnly = conds.size === 1 && conds.has('col') && !AFF && !SPIRE; // 4.57: permanents cast for their colours only
     const affSp = AFF ? r.spells.filter(s => s.aff) : [], affFirst = {}, affCast = {}; affSp.forEach(s => { affCast[s.idx] = new Array(7).fill(0); });
     // reducers in the list, the spells and units they make cheaper
@@ -1177,18 +1194,48 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const pay = (avail0, N0, reqs, t, xm, noDrop) => {
       if (reqs.length > N0 + xm.length + xRoom(classesX, N0)) return false;
       const fresh = noDrop ? -1 : freshNow;
-      const key = t + '|' + N0 + '|' + avail0.join(',') + '|' + xm.join(',') + '|' + (noDrop ? 'n' : fresh) + '|' + reqs.join(',') + reqTag(reqs) + (artOnNow ? '|a' : '') + (F && gone ? '|g' + gone.join(',') : '');
+      const key = t + '|' + N0 + '|' + avail0.join(',') + '|' + xm.join(',') + '|' + (noDrop ? 'n' : fresh) + (artMin ? '|m' + artMin : '') + (late ? lateSig : '') + '|' + reqs.join(',') + reqTag(reqs) + (artOnNow ? '|a' : '') + (F && gone ? '|g' + gone.join(',') : '');
       let v = cache.get(key); if (v != null) return v;
       const fa = fetchAdjust(F, classesX, avail0, N0, gone), avail = fa.av, N = N0 - fa.dead, cls = fa.cls;
       v = reqs.length <= N + xm.length + xRoom(cls, N) && someMultiset(avail, N, kv => {
-        const chosen = expand(kv), extras = expand(avail.map((a, i) => a - kv[i])), must = mustPlay(kv, avail0, fresh);
+        if (artMin && kv.reduce((a, k, i) => a + k * artOf[i], 0) < artMin) return false; // 4.58
+        let must = mustPlay(kv, avail0, fresh);
+        if (late) { must = lateMust(kv, avail0); if (must === null) return false; }
+        const chosen = expand(kv), extras = expand(avail.map((a, i) => a - kv[i]));
         if (castableWith(cls, chosen, reqs, t, extras, xm, noDrop, artOnNow, must)) return true;
         if (noDrop || reqs.length >= N + xm.length) return false;
         // the land played this turn enters tapped: pay without it (4.52: also without extra mana, when the lands are more than enough)
         const cl = applyGrant(cls, chosen), m0 = landMasks(cl, chosen, true, reqs, artOnNow);
-        return !(t <= 2 && chosen.some(i => cl[i].etb === 'karoo')) && m0.some((_, j) => !(must >= 0 && chosen[j] !== must) && canPay(m0.filter((_, k) => k !== j).concat(xm), reqs));
+        return !(t <= 2 && chosen.some(i => cl[i].etb === 'karoo')) && m0.some((_, j) => !notPlayed(must, chosen[j]) && canPay(m0.filter((_, k) => k !== j).concat(xm), reqs));
       });
       cache.set(key, v); return v;
+    };
+    /* 4.58: with a Bauble two lands can be drawn on the same turn, but only one is played a turn: the lands that came on
+       turn j or later must fit in the drops of turns j to t. late: the limits that matter this turn, latest j first
+       ({ lim, n: copies of each class that came since j }), null without such a turn. lateMust: null when the lands chosen
+       can't all be in play, else the classes the land played this turn can belong to (-1: any), as mustPlay */
+    let late = null, lateSig = '';
+    const lateMust = (kv, seen) => {
+      for (const L of late) {
+        let k = 0; const c = [];
+        for (let i = 0; i < nb; i++) { const d = kv[i] - (seen[i] - L.n[i]); if (L.n[i] && d > 0) { k += d; c.push(i); } }
+        if (k > L.lim) return null;
+        if (k === L.lim) { for (const M of late) if (M.lim > L.lim) { let q = 0; for (let i = 0; i < nb; i++) q += Math.max(0, M.n[i] ? kv[i] - (seen[i] - M.n[i]) : 0); if (q > M.lim) return null; } return c; }
+      }
+      return -1;
+    };
+    /* 4.58: affinity counts the artifact lands really in play, i.e. among the lands the spell is paid with (before, one still
+       in hand counted too). art: other artifacts in play. Returns the reduction of the best way to pay, -1 when there is none */
+    let artMin = 0;
+    const affPay = (avail, N, reqs, art, key, t, xm, noDrop, most) => {
+      let al = 0; for (let c = 0; c < nb; c++) al += avail[c] * artOf[c];
+      for (let a = Math.min(N, Math.floor(al + 1e-9)); a >= 0; a--) {
+        const q = art + a ? cut(reqs, art + a, key) : reqs;
+        if (q.length > most) return -1;
+        artMin = a; const ok = payX(avail, N, q, t, xm, noDrop); artMin = 0;
+        if (ok) return art + a;
+      }
+      return -1;
     };
     // 4.29: with Chromatic Lantern (or the like) in play every land makes any colour: the lands only have to give
     // enough mana (untapped, as `pay` counts them), the colours are then paid by lands or by the extra mana
@@ -1219,6 +1266,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     const plainCache = new Map();
     // 4.57: lands fetched by spells, own generator, one number a game (same hands); gone: copies they took, for the fetches
     const rndR = units.some(x => x.k === 'ramp') ? rng((seed ^ 0x3c6ef372) >>> 0) : null;
+    const rndB = BAU ? rng((seed ^ 0x71c9a3b5) >>> 0) : null; // 4.58: cards drawn by Baubles, own generator (same hands)
     let artOnNow = false; // 4.45: an artifact (not a land) in play, for Spire of Industry
     for (let it = 0; it < S; it++) {
       const D = dealHand(classesX, lib, need, rnd, mull, true, XD), seq = D.seq; thinDraws(F, D, onDraw, maxMv, rndT);
@@ -1227,18 +1275,34 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
       const hand = cmdHand.slice(), prods = [], petals = [], pending = [], eR = CM && CM.spells.map(() => 0), eL = CM && CM.first[it]; let dug = false;
       const rndG = rndR && rng(1 + Math.floor(rndR() * 4294967294)); if (rndG) rndG(); gone = null;
       let rampIn = 0; prismAt = Infinity;
+      const rndBg = rndB && rng(1 + Math.floor(rndB() * 4294967294)); if (rndBg) rndBg();
+      let bauIn = 0, bauDraw = 0, petalArt = 0, burst = false; const came = BAU ? [] : null; late = null; // 4.58
       const corrupted = rndC() < CORR_P; // 4.47: drawn every game, used or not, so the games stay aligned
       // 4.33: board (legend rule, reducers in play, Mox Opal / Amber / Jasper)
       const inPlay = new Set(), redOn = reds.map(() => 0); let artIn = 0, legMask = 0, dragonIn = false, pow4In = false, elfIn = 0, creIn = 0, defIn = 0, shrIn = 0, enchIn = 0, twin = false, colIn = 0; artOnNow = false;
       if (AFF) for (const s of affSp) affFirst[s.idx] = 0;
       const enter = u => {
-        inPlay.add(u.name); colIn |= u.cols; if (u.art) { artIn++; artOnNow = SPIRE; } if (u.legc) legMask |= u.legMask; if (u.dragon) dragonIn = true; if (u.p4) pow4In = true; if (u.elf) elfIn++; if (u.cre) creIn++; if (u.def) defIn++; if (u.ench) enchIn++; if (u.shr) { if (u.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; if (twin) enchIn++; } // 4.54
+        inPlay.add(u.name); colIn |= u.cols; if (u.art) { artIn++; artOnNow = SPIRE; } if (u.bau) bauIn++; if (u.legc) legMask |= u.legMask; if (u.dragon) dragonIn = true; if (u.p4) pow4In = true; if (u.elf) elfIn++; if (u.cre) creIn++; if (u.def) defIn++; if (u.ench) enchIn++; if (u.shr) { if (u.name === SHRINE_TWIN) twin = true; shrIn += twin ? 2 : 1; if (twin) enchIn++; } // 4.54
         for (let i = 0; i < reds.length; i++) if (u.rs[i]) redOn[i]++;
       };
       const redFor = ri => { let R = 0; for (let i = 0; i < reds.length; i++) if (redOn[i] && ri[i]) R += redOn[i] * reds[i].e.a; return R; };
       for (let t = 1; t <= maxMv; t++) {
         const upto = Math.min(D.hand + t - 1 + (onDraw ? 1 : 0), seq.length); let fresh = -1;
         for (; pos < upto; pos++) { const x = seq[pos]; if (x >= 0) { avail[x]++; seen++; plain[x]++; plainSeen++; if (t > 1) fresh = x; } else if (x <= -2) hand.push(units[-2 - x]); }
+        if (came) { // 4.58: cards of the Baubles cracked last turn, taken from the rest of the library (every other draw stays the same)
+          const now = classes.map(() => 0); let k = 0; if (fresh >= 0) { now[fresh]++; k++; }
+          for (; bauDraw > 0 && D.rest.length > D.bot; bauDraw--) {
+            const x = D.rest.splice(Math.floor(rndBg() * (D.rest.length - D.bot)), 1)[0];
+            if (x >= 0) { avail[x]++; seen++; now[x]++; k++; fresh = x; } else if (x <= -2) hand.push(units[-2 - x]);
+          }
+          if (k > 1) burst = true;
+          came[t] = now; late = null;
+          if (burst) {
+            const n = classes.map(() => 0); let q = 0; late = [];
+            for (let j = t; j > 1; j--) { came[j].forEach((v, i) => { n[i] += v; q += v; }); if (q >= t - j + 1) late.push({ lim: t - j + 1, n: n.slice() }); }
+            if (late.length) lateSig = '|l' + late.map(L => L.lim + ':' + L.n.join(',')).join(';'); else late = null;
+          }
+        }
         freshNow = fresh = freshOf(classes, fresh);
         if (plainSeen < t) plainOk = false;
         const before = played; played = Math.min(played + 1, seen); const noDrop0 = played === before;
@@ -1256,7 +1320,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             }
             prods.push({ at: t, k: 'rock', amount: u.amount, mask: u.mask, q: u.q });
             enter(u);
-          } else if (u.k === 'once') petals.push(u.mask);
+          } else if (u.k === 'once') { petals.push(u.mask); if (u.art) { petalArt++; if (SPIRE) artOnNow = true; } } // 4.58: an artifact in play until it is used
           else if (u.k === 'perm') enter(u);
           else continue;
           hand.splice(i, 1); i--;
@@ -1275,7 +1339,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             if (m) xm.push(m);
           } else if (p.q) { // Mox Opal: three artifacts (artifact lands included), Mox Amber: a legendary creature or planeswalker, Mox Jasper: a Dragon
             let ok = false, mk = p.mask;
-            if (p.q === 'art3') { let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c]; ok = artIn + Math.min(played, Math.floor(al + 1e-9)) >= 3; }
+            if (p.q === 'art3') { let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c]; ok = artIn + petalArt + Math.min(played, Math.floor(al + 1e-9)) >= 3; }
             else if (p.q === 'leg') { ok = !!legMask; mk = legMask; }
             else if (p.q === 'dragon') ok = dragonIn;
             if (ok) for (let a = 0; a < p.amount; a++) xm.push(mk);
@@ -1288,14 +1352,11 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         ones.sort((a, b) => a - b);
         const xmAll = petals.length ? xm.concat(petals) : xm;
         const noDrop = noDrop0 && N > 0;
-        let artNow = 0;
         if (AFF) {
-          let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c];
-          artNow = artIn + Math.min(played, Math.floor(al + 1e-9));
           if (t <= 6) for (const s of affSp) {
             if (!affFirst[s.idx]) {
-              const R = artNow + (reds.length ? redFor(matchS.map(m => m[s.idx])) : 0), reqs = R ? cut(s.reqs, R, 's' + s.idx) : s.reqs;
-              if (payX(avail, N, reqs, t, xmAll, noDrop)) affFirst[s.idx] = t;
+              const R = artIn + petalArt + (reds.length ? redFor(matchS.map(m => m[s.idx])) : 0);
+              if (affPay(avail, N, s.reqs, R, 's' + s.idx, t, xmAll, noDrop, 99) >= 0) affFirst[s.idx] = t;
             }
             if (affFirst[s.idx]) affCast[s.idx][t]++;
           }
@@ -1324,15 +1385,16 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
         hand.sort((a, b) => (a.mv + (a.k === 'perm' ? permLast : 0)) - (b.mv + (b.k === 'perm' ? permLast : 0))); // ramp first, then the permanents for a Mox (4.33)
         for (let i = 0; i < hand.length; i++) {
           const u = hand[i]; if (u.mv === 0) continue;
-          if (u.aff) { let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c]; artNow = artIn + Math.min(played, Math.floor(al + 1e-9)); }
-          const R = (reds.length ? redFor(u.ri) : 0) + (u.aff ? artNow : 0), ureqs = R ? cut(u.reqs, R, 'u' + u.name) : u.reqs, cost = u.mv - (u.reqs.length - ureqs.length);
           const helpA = u.reqs.sp && u.reqs.sp.includes('A') ? manaA : 0;
+          let R = reds.length ? redFor(u.ri) : 0;
+          if (u.aff) { R = affPay(avail, N, u.reqs, R + artIn + petalArt, 'u' + u.name, t, xm, noDrop, mana + helpA); if (R < 0) continue; } // 4.58
+          const ureqs = R ? cut(u.reqs, R, 'u' + u.name) : u.reqs, cost = u.mv - (u.reqs.length - ureqs.length);
           if (cost > mana + helpA) continue;
           if (u.leg && inPlay.has(u.name)) continue; // legend rule (4.33)
           if (colOnly && u.k === 'perm' && !(u.cols & ~colIn)) continue; // 4.57: brings no new colour
           if (u.k === 'ramp' && !u.cre && !landsLeft(D, pos, u.tg)) continue; // 4.57: nothing left to fetch
           if (u.k === 'aura' && (u.need ? !(typesIn & u.need) : !anyLand)) continue;
-          if (!payX(avail, N, ureqs, t, xm, noDrop)) continue;
+          if (!u.aff && !payX(avail, N, ureqs, t, xm, noDrop)) continue;
           { const a = Math.min(helpA, cost); manaA -= a; mana -= cost - a; } enter(u);
           if (u.prism) prismAt = Math.min(prismAt, t + 1);
           if (u.k === 'rock') prods.push(u.corr && corrupted ? { at: t + u.delay, k: 'rock', amount: 3, mask: ALL, one: true } : { at: t + u.delay, k: 'rock', amount: u.amount, mask: u.mask, fer: u.fer, tribe: u.tribe });
@@ -1345,6 +1407,25 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
             if (F && got.length) { gone = gone || classesX.map(() => 0); got.forEach(c => { gone[c]++; }); }
           }
           hand.splice(i, 1); i--;
+        }
+        /* 4.58: Baubles are cracked at the end of the turn, for a card on the next one. Kept: the ones Spire of Industry (one
+           artifact) or Mox Opal (three) needs, and in the affinity table those that make a spell castable next turn, when its
+           colours are there */
+        if (bauIn) {
+          let al = 0; for (let c = 0; c < nb; c++) if (avail[c]) al += avail[c] * artOf[c];
+          const others = artIn - bauIn + petalArt + Math.min(played, Math.floor(al + 1e-9)); let keep = 0;
+          const forN = n => { const k = n - others; if (k > 0 && k <= bauIn) keep = Math.max(keep, k); };
+          if (SPIRE && avail.some((a, c) => a && classesX[c].ca)) forN(1);
+          if (OPAL && prods.some(p => p.q === 'art3')) forN(3);
+          if (AFF) for (const s of affSp) {
+            if (affFirst[s.idx]) continue;
+            const g = genericOf(s.reqs), col = s.reqs.length - g, M = Math.min(played + 1, seen) + rampIn + xm.length + petals.length;
+            if (col && !payX(avail, N, tagReqs(s.reqs.slice(0, col), s.reqs), t, xmAll, noDrop)) continue;
+            const k = g + col - (reds.length ? redFor(matchS.map(m => m[s.idx])) : 0) - others - M;
+            if (k > 0 && k <= Math.min(g, bauIn)) keep = Math.max(keep, k);
+          }
+          bauDraw = bauIn - keep; artIn -= bauDraw; bauIn = keep;
+          if (SPIRE) artOnNow = artIn + petalArt > 0;
         }
       }
       if (CM) firstR.push(eR);
@@ -2299,7 +2380,7 @@ dialog#helpDlg::backdrop{background:rgba(0,0,0,.45)}dialog#helpDlg h2{margin:0 0
     throw new Error('job ' + j.f);
   }
 
-  const api = { pageJob, marginalPlan, deckSections, lineCard, stateScore, packTask, creatureTypesOf, accelState, trimLands, TRIM, fetchExcess, computeDomain, parseDecklist, parseCost, analyze, computeCommander, computeAccel, accelList, marginal, swapGain, addGain, add61Gain, addRun, domainRun, domainScore, baseFor, weight, candidateClass, focusAdd, focusSwap, landClass, runState, optCost, optScore, stateCounts, colourless, OPT_ZONES, optimize, optAddLand, lookup, canPay, COL, fromScryfall };
+  const api = { pageJob, marginalPlan, deckSections, lineCard, stateScore, packTask, creatureTypesOf, accelState, trimLands, TRIM, fetchExcess, computeDomain, parseDecklist, parseCost, analyze, computeCommander, computeAccel, accelList, drawCards, marginal, swapGain, addGain, add61Gain, addRun, domainRun, domainScore, baseFor, weight, candidateClass, focusAdd, focusSwap, landClass, runState, optCost, optScore, stateCounts, colourless, OPT_ZONES, optimize, optAddLand, lookup, canPay, COL, fromScryfall };
   if (typeof module !== 'undefined') module.exports = api; else root.Manabase = api;
   /* 4.52: this file is also the optimiser's worker: { task } (packTask) then { id, st, n } → { id, v },
      and the analysis' since 4.57: { id, f, … } (pageJob); o: what the runs of a job need of r.diag */
@@ -3274,7 +3355,7 @@ function affHTML(r, mine) {
   const body = !A ? `<p class="note">${tt('Calcul en cours…', 'Computing…')}</p>` : A.error ? `<p class="note">${esc(A.error)}</p>`
     : `<div class="scroll" style="margin-top:10px"><table class="dom"><tr><th></th>${T.map(t => `<th>T${t}</th>`).join('')}</tr>${A.list.map(x => `<tr><td>${esc(x.name)} <small class="note" style="margin:0">(${x.mv})</small></td>${T.map(t => cell(x.byTurn[t])).join('')}</tr>`).join('')}</table></div>`;
   return `<details class="panel" id="affP" ${store.get('affOpen', true) ? 'open' : ''}><summary><h2 style="display:inline">${tt('Sorts affinity : jouables au plus tard au tour…', 'Affinity spells: castable at the latest on turn…')}</h2></summary>${body}
-    <p class="note">${tt("Leur coût baisse de 1 par artefact en jeu : terrains-artefacts et artefacts de votre liste, posés dès que possible, les moins chers d'abord. Le mana de couleur reste à payer.", 'Their cost goes down by 1 for each artifact in play: artifact lands and artifacts from your list, cast as soon as possible, cheapest first. Coloured mana still has to be paid.')}<br>${acc ? tt("Accélération ⚡ comptée : le mana des artefacts (rocks, Mox…) aide aussi.", 'Ramp ⚡ counted: the mana from artifacts (rocks, Mox…) helps too.') : tt("Accélération ⚡ non comptée : les artefacts comptent pour réduire le coût, mais leur mana n'est pas utilisé.", 'Ramp ⚡ not counted: artifacts count to reduce the cost, but their mana is not used.')}<br>${tt('Ces cartes ne sont pas dans le P1 moyen ni dans l\'optimiseur, comme les sorts de domaine.', 'These cards are not in the average P1 nor in the optimiser, like domain spells.')}</p></details>`;
+    <p class="note">${tt("Leur coût baisse de 1 par artefact en jeu : terrains-artefacts et artefacts de votre liste, posés dès que possible, les moins chers d'abord. Un terrain-artefact encore en main ne compte pas. Le mana de couleur reste à payer.", 'Their cost goes down by 1 for each artifact in play: artifact lands and artifacts from your list, cast as soon as possible, cheapest first. An artifact land still in hand does not count. Coloured mana still has to be paid.')}<br>${acc ? tt("Accélération ⚡ comptée : le mana des artefacts (rocks, Mox…) aide aussi.", 'Ramp ⚡ counted: the mana from artifacts (rocks, Mox…) helps too.') : tt("Accélération ⚡ non comptée : les artefacts comptent pour réduire le coût, mais leur mana n'est pas utilisé.", 'Ramp ⚡ not counted: artifacts count to reduce the cost, but their mana is not used.')}<br>${tt('Ces cartes ne sont pas dans le P1 moyen ni dans l\'optimiseur, comme les sorts de domaine.', 'These cards are not in the average P1 nor in the optimiser, like domain spells.')}</p></details>`;
 }
 function affNow(mine) { // 4.41
   if (!hasAff(mine.r)) { mine.aff = null; return; }
@@ -3850,7 +3931,7 @@ const landCap = r => { if (hasLandfall(r)) return Infinity; const a = avgMv(r); 
 // 4.45: with Spire of Industry (in the list or checked) and artifacts among the spells, the ⚡ simulation counts too:
 // it casts the artifacts, which give the Spire its colours (Affinity decks often have no ramp at all)
 const spireArt = r => r.spells.some(s => !s.cmd && s.ty && s.ty.includes('A')) && (r.lands.some(L => L.ca) || !!(famPrefs.find(x => x.id === 'spire') || {}).on);
-const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) || spireArt(r)) ? accIgn : null;
+const accFor = r => !isCommander(r) && $('#acc').checked && (Manabase.accelList(r, accIgn).some(u => !u.off && !u.noTarget) || spireArt(r) || Manabase.drawCards(r).length) ? accIgn : null; // 4.58: Baubles too
 const optLands = (r, st) => r.landCount + (st ? st.steps.filter(x => x.spell || x.add61).length : 0);
 function optCfg(r, init) {
   const cmd = isCommander(r), ns = +$('#ns').value;
@@ -4140,13 +4221,15 @@ function accTypeHTML(r, u) { // 4.33: type taken by a "chosen type" reducer, and
   return `<span class="accty">${head} ${pick}</span>`;
 }
 function accHTML(r) {
-  const list = Manabase.accelList(r, accIgn);
+  const list = Manabase.accelList(r, accIgn), draws = Manabase.drawCards(r);
+  const drawLine = draws.length ? `<p class="acc">${tt('Pioche comptée au tour suivant :', 'Draw counted on the next turn:')} ${draws.map(u => (u.qty > 1 ? u.qty + ' × ' : '') + esc(u.name)).join(', ')}</p>` : ''; // 4.58
+  if (!list.length && drawLine) return drawLine;
   if (!list.length) return `<p class="acc">${isCommander(r) ? tt("Aucune carte d'accélération reconnue dans la liste.", 'No ramp card recognised in the list.') : tt("Aucune carte d'accélération reconnue dans la liste : la colonne « P1 ⚡ » reprend le P1 global.", 'No ramp card recognised in the list: the "P1 ⚡" column repeats the overall P1.')}</p>`;
   const items = list.map(u => u.noTarget
     ? `<span title="${tt('Aucun terrain de la liste ne correspond à ce que la carte va chercher', 'No land in the list matches what the card fetches')}">${esc(u.name)} <small>${tt('(rien à aller chercher dans la liste)', '(nothing to fetch in the list)')}</small></span>`
     : `<button type="button" data-accx="${esc(u.name)}" aria-pressed="${!u.off}" title="${u.off ? tt('Ignorée : touchez pour la compter', 'Ignored: tap to count it') : tt('Comptée : touchez pour l’ignorer', 'Counted: tap to ignore it')}">${u.qty > 1 ? u.qty + ' × ' : ''}${esc(u.name)} <small>${u.kind === 'rock' && /E/.test(u.spell.ty) && !/A/.test(u.spell.ty) ? tt('enchantement', 'enchantment') : tt(...ACC_KIND[u.kind])}${u.prism && u.kind !== 'prism' ? ' · ' + tt(...ACC_KIND.prism) : ''}${u.red && u.kind !== 'red' ? ' · ' + tt(...ACC_KIND.red) : ''}${u.cond ? ' ' + tt(...ACC_COND[u.cond]) : ''}${u.corr ? ' · ' + tt('3 mana une partie sur deux (deck poison)', '3 mana in half the games (poison deck)') : ''}${u.tribe ? ' · ' + tt(...TRIBE_TXT[u.tribe]) : ''}${u.fer ? ' · ' + tt(`${u.fer} mana avec une créature de force 4+ en jeu`, `${u.fer} mana with a creature of power 4+ in play`) : ''}</small> ${u.off ? '↺' : '✕'}</button>`).join('');
   const types = list.filter(u => u.choose && !u.off).map(u => accTypeHTML(r, u)).join('');
-  return `<div class="acc"><span>${tt('Accélération comptée :', 'Ramp counted:')}</span>${items}${types}</div>`;
+  return `<div class="acc"><span>${tt('Accélération comptée :', 'Ramp counted:')}</span>${items}${types}</div>${drawLine}`;
 }
 function accHelpHTML() {
   return LANG === 'en' ? `<h2 id="helpDlgT">Counting ramp</h2>
@@ -4157,7 +4240,8 @@ function accHelpHTML() {
     <li><b>Land auras</b> (Utopia Sprawl, Wild Growth, Fertile Ground, Overgrowth…): one more mana each turn from the next turn. The turn they are cast, they pay for themselves if an untapped land is left to enchant. Utopia Sprawl needs a Forest.</li>
     <li><b>Arbor Elf</b> and creatures that untap a land: one more mana, of the colour of a Forest in play (any land for Voyaging Satyr), from the next turn.</li>
     <li><b>0-cost moxen</b>: played as soon as they are drawn, useful the same turn. Mox Diamond discards a land from your hand (if you have one to spare); Chrome Mox is counted without the exiled card.</li>
-    <li><b>Lotus Petal</b>: single use. The tool keeps it for the spell being checked and never uses it to cast other ramp cards.</li>
+    <li><b>Lotus Petal</b>: single use. The tool keeps it for the spell being checked and never uses it to cast other ramp cards. Until then it is an artifact in play: it turns on Spire of Industry, lowers the cost of affinity spells and counts for Mox Opal.</li>
+    <li><b>Mishra's Bauble, Urza's Bauble</b>: played as soon as they are drawn, artifacts during that whole turn, then sacrificed at its end: you have one more card on the next turn. The tool keeps one when Spire of Industry or Mox Opal lacks other artifacts, or when it makes an affinity spell castable on the next turn.</li>
     <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove: from the turn after they arrive, all your lands make any colour (the Lantern also makes its own mana).</li>
     <li><b>Cards that put a land in play</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…): one more land from the next turn, of the most useful colour among the lands they can fetch in your list. The land Cultivate or Kodama's Reach puts in your hand is one more sure land, on top of your normal draws: it secures your next land drop. The fetched lands leave the library: you can't draw them afterwards, and a card with nothing left to fetch brings nothing.</li>
     <li><b>Cost reducers</b> (Goblin Electromancer, Baral, the Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…): once in play, they take generic mana off the spells they affect (every spell, a colour, a spell type or a creature type), never coloured mana. They are cast like rocks. Those that depend on a condition or a count ("for each", "as long as", "this turn", when attacking…) are not counted.</li>
@@ -4174,10 +4258,10 @@ function accHelpHTML() {
     <li>Each spell is checked on its own, as for the overall P1. Mulligans don't change: a hand is kept on its land count.</li></ul>
     <h3>Not counted</h3><ul>
     <li>mana rituals (Dark Ritual, Desperate Ritual…): not yet; spells that put a land in play are counted (see above);</li>
-    <li>treasures, extra card draw;</li>
+    <li>treasures, extra card draw (apart from the two Baubles);</li>
     <li>variable mana, apart from the cards named above;</li>
     <li>a creature that dies before making mana: the tool always counts it alive, so the result is a bit optimistic.</li></ul>
-    <p>The optimiser (with "Try with one more land") and "Too many lands?" then work on P1 ⚡: a spell that your dorks and rocks already make castable no longer pushes for more lands. They still only ever suggest lands, never ramp. It makes them slower (about 5 times; nothing changes in decks without ramp). Land suggestions stay on the P1 without ramp. The ✕ next to a detected card ignores it in this count.</p>
+    <p>The optimiser (with "Try with one more land") and "Too many lands?" then work on P1 ⚡: a spell that your dorks and rocks already make castable no longer pushes for more lands. They still only ever suggest lands, never ramp. It makes them slower (about 5 times; nothing changes in decks without ramp or Baubles). Land suggestions stay on the P1 without ramp. The ✕ next to a detected card ignores it in this count.</p>
 `
   : `<h2 id="helpDlgT">Compter l'accélération</h2>
     <p>Case décochée : l'outil ne compte que les terrains, comme avant. Case cochée : la colonne P1 devient <b>« P1 ⚡ »</b>, accélération comprise (elle remplace le P1 sans accélération). Le P1 ⚡ se calcule sur les mêmes mains, mais le sort peut aussi être payé avec le mana des cartes d'accélération déjà en jeu, et un land drop raté peut être rattrapé.</p>
@@ -4187,7 +4271,8 @@ function accHelpHTML() {
     <li><b>Enchantements de terrain</b> (Utopia Sprawl, Wild Growth, Fertile Ground, Overgrowth…) : un mana de plus par tour à partir du tour suivant. Le tour où ils arrivent, ils se remboursent s'il reste un terrain dégagé à enchanter. Utopia Sprawl demande une Forêt.</li>
     <li><b>Arbor Elf</b> et les créatures qui dégagent un terrain : un mana de plus, de la couleur d'une Forêt en jeu (n'importe quel terrain pour Voyaging Satyr), à partir du tour suivant.</li>
     <li><b>Mox à 0 mana</b> : posés dès qu'on les pioche et utiles le tour même. Mox Diamond défausse un terrain de la main (s'il y en a un en trop) ; Chrome Mox est compté sans la carte exilée.</li>
-    <li><b>Lotus Petal</b> : ne sert qu'une fois. L'outil le garde pour le sort vérifié et ne s'en sert jamais pour lancer d'autres cartes d'accélération.</li>
+    <li><b>Lotus Petal</b> : ne sert qu'une fois. L'outil le garde pour le sort vérifié et ne s'en sert jamais pour lancer d'autres cartes d'accélération. En attendant, c'est un artefact en jeu : il allume Spire of Industry, baisse le coût des sorts affinity et compte pour Mox Opal.</li>
+    <li><b>Mishra's Bauble, Urza's Bauble</b> : posées dès qu'on les pioche, artefacts pendant tout ce tour, puis sacrifiées à la fin : vous avez une carte de plus au tour suivant. L'outil en garde une quand Spire of Industry ou Mox Opal n'a pas assez d'autres artefacts, ou quand elle rend un sort affinity jouable au tour suivant.</li>
     <li><b>Chromatic Lantern</b>, Joiner Adept, Prismatic Omen, Dryad of the Ilysian Grove : dès le tour qui suit leur arrivée, tous vos terrains produisent n'importe quelle couleur (la Lantern donne aussi son propre mana).</li>
     <li><b>Cartes qui mettent un terrain en jeu</b> (Rampant Growth, Farseek, Nature's Lore, Cultivate, Sakura-Tribe Elder…) : un terrain de plus à partir du tour suivant, de la couleur la plus utile parmi les terrains qu'elles peuvent aller chercher dans votre liste. Le terrain que Cultivate ou Kodama's Reach met en main est un terrain de plus, sûr, en plus de votre pioche normale : il assure le land drop suivant. Les terrains cherchés quittent la bibliothèque : vous ne pouvez plus les piocher ensuite, et une carte qui n'a plus rien à chercher n'apporte rien.</li>
     <li><b>Réducteurs de coût</b> (Goblin Electromancer, Baral, les Medallions, Dragonspeaker Shaman, Heartless Summoning, Foundry Inspector…) : une fois en jeu, ils retirent du mana générique aux sorts concernés (tous les sorts, une couleur, un type de sort ou un type de créature), jamais du mana coloré. Ils sont lancés comme les rocks. Ceux qui dépendent d'une condition ou d'un compteur (« pour chaque », « tant que », « ce tour-ci », en attaquant…) ne sont pas comptés.</li>
@@ -4204,10 +4289,10 @@ function accHelpHTML() {
     <li>Chaque sort est vérifié seul, comme pour le P1 global. Les mulligans ne changent pas : une main se garde selon son nombre de terrains.</li></ul>
     <h3>Ce qui n'est pas compté</h3><ul>
     <li>les rituels de mana (Dark Ritual, Desperate Ritual…) : pas encore ; les sorts qui mettent un terrain en jeu, eux, sont comptés (voir plus haut) ;</li>
-    <li>les trésors, la pioche en plus ;</li>
+    <li>les trésors, la pioche en plus (en dehors des deux Bauble) ;</li>
     <li>le mana variable, en dehors des cartes citées plus haut ;</li>
     <li>une créature qui meurt avant de produire : l'outil la compte toujours vivante, le résultat est donc un peu optimiste.</li></ul>
-    <p>L'optimiseur (avec « Essayer avec un terrain de plus ») et « Terrains en trop ? » travaillent alors sur le P1 ⚡ : un sort que vos dorks et rocks rendent déjà jouable ne pousse plus à ajouter des terrains. Ils ne proposent toujours que des terrains, jamais d'accélération. Ils sont alors plus lents (environ 5 fois ; rien ne change pour un deck sans accélération). Les suggestions de terrains restent sur le P1 sans accélération. Le ✕ à côté d'une carte détectée l'ignore dans ce calcul.</p>
+    <p>L'optimiseur (avec « Essayer avec un terrain de plus ») et « Terrains en trop ? » travaillent alors sur le P1 ⚡ : un sort que vos dorks et rocks rendent déjà jouable ne pousse plus à ajouter des terrains. Ils ne proposent toujours que des terrains, jamais d'accélération. Ils sont alors plus lents (environ 5 fois ; rien ne change pour un deck sans accélération ni Bauble). Les suggestions de terrains restent sur le P1 sans accélération. Le ✕ à côté d'une carte détectée l'ignore dans ce calcul.</p>
 `;
 }
 const zonesTable = () => `<table style="margin:6px 0"><thead><tr><th>${tt('Jouabilité de la carte', 'Card castability')}</th><th class="n">${tt("Coût d'un point manquant", 'Cost of one missing point')}</th></tr></thead><tbody>${[['95–100 %', '0,1', '0.1'], ['90–95 %', '0,3', '0.3'], ['85–90 %', '1', '1'], ['80–85 %', '2', '2'], ['76–80 %', '2,5', '2.5'], [tt('sous 76 %', 'under 76%'), '4', '4']].map(([z, f, e]) => `<tr><td>${z}</td><td class="n">${tt(f, e)}</td></tr>`).join('')}</tbody></table>`;
